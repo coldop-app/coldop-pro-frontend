@@ -19,3 +19,7 @@ export const useSessionStore = create<SessionState>()(
     { name: 'session', enabled: import.meta.env.DEV },
   ),
 )
+
+export function isAuthenticated() {
+  return useSessionStore.getState().accessToken !== null
+}
