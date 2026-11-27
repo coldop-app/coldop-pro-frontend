@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { NotFoundPage } from '@/components/not-found-page.tsx'
 import { RouteErrorPage } from '@/components/route-error-page.tsx'
 import { Toaster } from '@/components/ui/toast'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 const devtoolsEnabled = import.meta.env.VITE_ENABLE_DEVTOOLS === 'true'
 
@@ -21,13 +22,15 @@ export const Route = createRootRouteWithContext<{
 
 function RootLayout() {
   return (
-    <Toaster>
-      <Outlet />
-      {devtoolsEnabled ? (
-        <Suspense fallback={null}>
-          <Devtools />
-        </Suspense>
-      ) : null}
-    </Toaster>
+    <TooltipProvider>
+      <Toaster>
+        <Outlet />
+        {devtoolsEnabled ? (
+          <Suspense fallback={null}>
+            <Devtools />
+          </Suspense>
+        ) : null}
+      </Toaster>
+    </TooltipProvider>
   )
 }
