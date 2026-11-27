@@ -15,7 +15,7 @@ export function NotFoundPage() {
       </div>
       <Button
         nativeButton={false}
-        render={<Link to="/login" search={{ redirect: '/' }} />}
+        render={<Link to="/login" search={{ redirect: '/daybook' }} />}
       >
         <LogIn className="size-4" />
         Sign in

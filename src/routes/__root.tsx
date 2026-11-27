@@ -5,7 +5,9 @@ import { NotFoundPage } from '@/components/not-found-page.tsx'
 import { RouteErrorPage } from '@/components/route-error-page.tsx'
 import { Toaster } from '@/components/ui/toast'
 
-const Devtools = import.meta.env.DEV
+const devtoolsEnabled = import.meta.env.VITE_ENABLE_DEVTOOLS === 'true'
+
+const Devtools = devtoolsEnabled
   ? lazy(() => import('@/components/devtools.tsx'))
   : () => null
 
@@ -21,7 +23,7 @@ function RootLayout() {
   return (
     <Toaster>
       <Outlet />
-      {import.meta.env.DEV ? (
+      {devtoolsEnabled ? (
         <Suspense fallback={null}>
           <Devtools />
         </Suspense>

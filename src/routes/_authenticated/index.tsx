@@ -1,9 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_authenticated/')({
-  component: ProtectedPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/daybook', replace: true })
+  },
 })
-
-function ProtectedPage() {
-  return <h1>protected</h1>
-}

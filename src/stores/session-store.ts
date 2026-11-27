@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { devtools } from 'zustand/middleware'
+import { devtools, persist } from 'zustand/middleware'
 
 type SessionState = {
   accessToken: string | null
@@ -9,13 +9,19 @@ type SessionState = {
 
 export const useSessionStore = create<SessionState>()(
   devtools(
-    (set) => ({
-      accessToken: null,
-      setAccessToken: (accessToken) =>
-        set({ accessToken }, undefined, 'session/setAccessToken'),
-      clearSession: () =>
-        set({ accessToken: null }, undefined, 'session/clearSession'),
-    }),
+    persist(
+      (set) => ({
+        accessToken: null,
+        setAccessToken: (accessToken) =>
+          set({ accessToken }, undefined, 'session/setAccessToken'),
+        clearSession: () =>
+          set({ accessToken: null }, undefined, 'session/clearSession'),
+      }),
+      {
+        name: 'session',
+        partialize: (state) => ({ accessToken: state.accessToken }),
+      },
+    ),
     { name: 'session', enabled: import.meta.env.DEV },
   ),
 )

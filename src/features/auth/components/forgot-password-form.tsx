@@ -144,7 +144,7 @@ export function ForgotPasswordForm() {
               <p className="text-center text-sm">
                 <Link
                   to="/login"
-                  search={{ redirect: '/' }}
+                  search={{ redirect: '/daybook' }}
                   className="text-foreground underline-offset-4 hover:underline"
                 >
                   Back to sign in
