@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { LogOut, Moon, Sun } from 'lucide-react'
-import { Fragment, useSyncExternalStore } from 'react'
+import { Check, LogOut, Moon, Sun } from 'lucide-react'
+import { motion, MotionConfig } from 'motion/react'
+import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -23,34 +24,67 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { SidebarTrigger } from '@/components/ui/sidebar'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session-store'
+import { teams, useActiveTeam, useTeamStore, type Team } from '@/stores/team-store'
+
+const tapSpring = { type: 'spring' as const, stiffness: 500, damping: 34, mass: 0.4 }
 
 const THEME_STORAGE_KEY = 'theme'
 
 type ThemeMode = 'light' | 'dark'
-type RegisteredPath = '/daybook'
+
+const THEME_COLOR: Record<ThemeMode, string> = {
+  light: '#ffffff',
+  dark: '#09090b',
+}
+type RegisteredPath =
+  | '/daybook'
+  | '/people'
+  | '/analytics'
+  | '/finances'
+  | '/settings'
 
 type BreadcrumbCrumb = {
   label: string
   to?: RegisteredPath
 }
 
-const registeredPaths = new Set<string>(['/daybook'])
+const registeredPaths = new Set<string>([
+  '/daybook',
+  '/people',
+  '/analytics',
+  '/finances',
+  '/settings',
+])
 
 function readStoredTheme(): ThemeMode | null {
   const stored = localStorage.getItem(THEME_STORAGE_KEY)
   return stored === 'dark' || stored === 'light' ? stored : null
 }
 
+function syncThemeColor(mode: ThemeMode) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[mode])
+}
+
 function applyTheme(mode: ThemeMode) {
   document.documentElement.classList.toggle('dark', mode === 'dark')
   localStorage.setItem(THEME_STORAGE_KEY, mode)
+  syncThemeColor(mode)
 }
 
 if (typeof window !== 'undefined') {
   const stored = readStoredTheme()
   if (stored) {
     document.documentElement.classList.toggle('dark', stored === 'dark')
+    syncThemeColor(stored)
   }
 }
 
@@ -248,93 +282,304 @@ function PageBreadcrumb({ items }: { items: BreadcrumbCrumb[] }) {
   )
 }
 
+function MobileSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        data-motion-press=""
+        className="rounded-t-3xl px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <div aria-hidden className="bg-muted-foreground/30 mx-auto mb-2 h-1 w-10 rounded-full" />
+        <SheetHeader className="px-3 pt-1 pb-2">
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription className="sr-only">{description}</SheetDescription>
+        </SheetHeader>
+        {children}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function SheetAction({
+  icon: Icon,
+  label,
+  onClick,
+  selected = false,
+  destructive = false,
+}: {
+  icon: typeof Sun
+  label: string
+  onClick: () => void
+  selected?: boolean
+  destructive?: boolean
+}) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      transition={tapSpring}
+      onClick={onClick}
+      className={cn(
+        'font-heading flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left text-sm font-medium',
+        selected && 'bg-primary/10 text-primary',
+        destructive && 'text-destructive',
+      )}
+    >
+      <Icon className="size-5 shrink-0" />
+      <span className="flex-1">{label}</span>
+      {selected ? <Check className="size-4" /> : null}
+    </motion.button>
+  )
+}
+
 function ThemeToggle() {
   const mode = useThemeMode()
   const isDark = mode === 'dark'
+  const [open, setOpen] = useState(false)
+
+  function chooseTheme(next: ThemeMode) {
+    applyTheme(next)
+    setOpen(false)
+  }
+
+  const icon = isDark ? <Moon className="size-4" /> : <Sun className="size-4" />
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            aria-label="Change theme"
-            title="Theme"
-          />
-        }
-      >
-        {isDark ? <Moon className="size-4" /> : <Sun className="size-4" />}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          value={mode}
-          onValueChange={(value) => {
-            if (value === 'light' || value === 'dark') {
-              applyTheme(value)
+    <MotionConfig reducedMotion="user">
+      <div className="hidden md:contents">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                aria-label="Change theme"
+                title="Theme"
+              />
             }
-          }}
+          >
+            {icon}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup
+              value={mode}
+              onValueChange={(value) => {
+                if (value === 'light' || value === 'dark') {
+                  applyTheme(value)
+                }
+              }}
+            >
+              <DropdownMenuRadioItem value="light">
+                <Sun />
+                Light
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="dark">
+                <Moon />
+                Dark
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <motion.div
+        data-motion-press=""
+        whileTap={{ scale: 0.92 }}
+        transition={tapSpring}
+        className="md:hidden"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          aria-label="Change theme"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          title="Theme"
+          onClick={() => setOpen(true)}
         >
-          <DropdownMenuRadioItem value="light">
-            <Sun />
-            Light
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="dark">
-            <Moon />
-            Dark
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          {icon}
+        </Button>
+      </motion.div>
+
+      <MobileSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Appearance"
+        description="Choose light or dark mode"
+      >
+        <SheetAction
+          icon={Sun}
+          label="Light"
+          selected={mode === 'light'}
+          onClick={() => chooseTheme('light')}
+        />
+        <SheetAction
+          icon={Moon}
+          label="Dark"
+          selected={mode === 'dark'}
+          onClick={() => chooseTheme('dark')}
+        />
+      </MobileSheet>
+    </MotionConfig>
+  )
+}
+
+function TeamOption({
+  team,
+  selected,
+  onSelect,
+}: {
+  team: Team
+  selected: boolean
+  onSelect: () => void
+}) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.98 }}
+      transition={tapSpring}
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={cn(
+        'font-heading flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-left',
+        selected && 'bg-primary/10',
+      )}
+    >
+      <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-medium">
+        {team.mark}
+      </span>
+      <span className="grid min-w-0 flex-1 leading-tight">
+        <span className="truncate text-sm font-medium">{team.name}</span>
+        <span className="text-muted-foreground truncate text-xs">{team.plan}</span>
+      </span>
+      {selected ? <Check className="text-primary size-4 shrink-0" /> : null}
+    </motion.button>
   )
 }
 
 function UserMenu() {
   const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const activeTeam = useActiveTeam()
+  const setActiveTeamId = useTeamStore((state) => state.setActiveTeamId)
 
   function logout() {
+    setOpen(false)
     useSessionStore.getState().clearSession()
     void navigate({ to: '/login', search: { redirect: '/daybook' } })
   }
 
+  const profile = (
+    <>
+      <Avatar className="size-7">
+        <AvatarFallback className="bg-primary text-primary-foreground text-xs">U</AvatarFallback>
+      </Avatar>
+      <span className="hidden max-w-24 truncate text-sm font-medium lg:inline">User</span>
+    </>
+  )
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            className="hover:bg-accent hover:text-accent-foreground h-9 gap-2 rounded-md px-2"
-          />
-        }
+    <MotionConfig reducedMotion="user">
+      <div className="hidden md:contents">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                className="hover:bg-accent hover:text-accent-foreground h-9 gap-2 rounded-md px-2"
+              />
+            }
+          >
+            {profile}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col gap-1">
+                  <p className="text-foreground text-sm font-medium">User</p>
+                  <span className="bg-secondary text-secondary-foreground mt-1 w-fit rounded-md px-1.5 py-0.5 text-xs">
+                    User
+                  </span>
+                </div>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={logout}>
+              <LogOut />
+              Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <motion.div
+        data-motion-press=""
+        whileTap={{ scale: 0.92 }}
+        transition={tapSpring}
+        className="md:hidden"
       >
-        <Avatar className="size-7">
-          <AvatarFallback className="bg-primary text-primary-foreground text-xs">U</AvatarFallback>
-        </Avatar>
-        <span className="hidden max-w-24 truncate text-sm font-medium lg:inline">User</span>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col gap-1">
-              <p className="text-foreground text-sm font-medium">User</p>
-              <span className="bg-secondary text-secondary-foreground mt-1 w-fit rounded-md px-1.5 py-0.5 text-xs">
-                User
-              </span>
-            </div>
-          </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={logout}>
-          <LogOut />
-          Log out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <Button
+          variant="ghost"
+          className="hover:bg-accent hover:text-accent-foreground h-9 gap-2 rounded-md px-2"
+          aria-label="Account"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {profile}
+        </Button>
+      </motion.div>
+
+      <MobileSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Account"
+        description="Signed-in account, team, and sign out"
+      >
+        <div className="flex items-center gap-3 px-3 pb-2">
+          <Avatar className="size-10">
+            <AvatarFallback className="bg-primary text-primary-foreground text-sm">U</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="font-heading truncate text-sm font-medium">User</p>
+            <span className="bg-secondary text-secondary-foreground mt-1 inline-flex rounded-md px-1.5 py-0.5 text-xs">
+              User
+            </span>
+          </div>
+        </div>
+        <p className="text-muted-foreground font-heading px-3 pt-2 pb-1 text-xs font-medium">Team</p>
+        {teams.map((team) => (
+          <TeamOption
+            key={team.id}
+            team={team}
+            selected={team.id === activeTeam.id}
+            onSelect={() => setActiveTeamId(team.id)}
+          />
+        ))}
+        <div className="bg-border mx-3 my-2 h-px" />
+        <SheetAction icon={LogOut} label="Log out" destructive onClick={logout} />
+      </MobileSheet>
+    </MotionConfig>
   )
 }
 
@@ -359,7 +604,7 @@ export function AppTopbar() {
   const items = getBreadcrumbs(pathname, detailName)
 
   return (
-    <header className="bg-background flex h-14 shrink-0 items-center border-b px-4">
+    <header className="bg-background flex h-14 shrink-0 items-center border-b px-4 max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]">
       <div className="flex min-w-0 flex-1 items-center gap-1">
         <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
         <div

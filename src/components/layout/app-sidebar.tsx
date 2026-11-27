@@ -1,7 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
   BookOpen,
   ChartColumn,
   ChevronRight,
@@ -41,42 +39,47 @@ import {
 } from '@/components/ui/sidebar'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
+import { teams, useActiveTeam, useTeamStore } from '@/stores/team-store'
+
+type AppPath =
+  | '/daybook'
+  | '/people'
+  | '/analytics'
+  | '/finances'
+  | '/settings'
+  | '/reports/incoming'
+  | '/reports/outgoing'
+  | '/reports/transfer-stock'
 
 type NavItem = {
   name: string
   icon: LucideIcon
-  to?: '/daybook'
+  to: AppPath
 }
 
 const coreNavItems: NavItem[] = [
   { name: 'Daybook', to: '/daybook', icon: BookOpen },
-  { name: 'Incoming', icon: ArrowDownToLine },
-  { name: 'Outgoing', icon: ArrowUpFromLine },
-  { name: 'People', icon: Users },
-  { name: 'Analytics', icon: ChartColumn },
-  { name: 'Finances', icon: Wallet },
+  { name: 'People', to: '/people', icon: Users },
+  { name: 'Analytics', to: '/analytics', icon: ChartColumn },
+  { name: 'Finances', to: '/finances', icon: Wallet },
 ]
 
-const reportNavItems = [
-  { name: 'Incoming' },
-  { name: 'Outgoing' },
-  { name: 'Transfer Stock' },
+const reportNavItems: { name: string; to: AppPath }[] = [
+  { name: 'Incoming', to: '/reports/incoming' },
+  { name: 'Outgoing', to: '/reports/outgoing' },
+  { name: 'Transfer Stock', to: '/reports/transfer-stock' },
 ]
 
 const settingsNavItem = {
   name: 'Settings',
+  to: '/settings',
   icon: Settings,
-}
-
-const teams = [
-  { id: 'north', name: 'North Cold Store', plan: 'Operations', mark: 'N' },
-  { id: 'riverside', name: 'Riverside Facility', plan: 'Operations', mark: 'R' },
-  { id: 'metro', name: 'Metro Warehouse', plan: 'View only', mark: 'M' },
-]
+} satisfies NavItem
 
 function TeamSwitcher() {
   const { isMobile, state } = useSidebar()
-  const [activeTeam, setActiveTeam] = useState(teams[0])
+  const activeTeam = useActiveTeam()
+  const setActiveTeamId = useTeamStore((state) => state.setActiveTeamId)
 
   return (
     <DropdownMenu>
@@ -113,7 +116,7 @@ function TeamSwitcher() {
           onValueChange={(value) => {
             const next = teams.find((team) => team.id === value)
             if (next) {
-              setActiveTeam(next)
+              setActiveTeamId(next.id)
             }
           }}
         >
@@ -169,9 +172,8 @@ function ReportsNavMenu({ pathname }: { pathname: string }) {
           {reportNavItems.map((item) => (
             <SidebarMenuSubItem key={item.name}>
               <SidebarMenuSubButton
-                aria-disabled
-                render={<span />}
-                className="pointer-events-none opacity-50"
+                isActive={pathname === item.to}
+                render={<Link to={item.to} />}
               >
                 <span>{item.name}</span>
               </SidebarMenuSubButton>
@@ -199,27 +201,26 @@ function NavMain() {
 
             return (
               <SidebarMenuItem key={item.name}>
-                {item.to ? (
-                  <SidebarMenuButton
-                    isActive={pathname === item.to}
-                    tooltip={item.name}
-                    render={<Link to={item.to} />}
-                  >
-                    <Icon />
-                    <span>{item.name}</span>
-                  </SidebarMenuButton>
-                ) : (
-                  <SidebarMenuButton aria-disabled tooltip={item.name}>
-                    <Icon />
-                    <span>{item.name}</span>
-                  </SidebarMenuButton>
-                )}
+                <SidebarMenuButton
+                  isActive={pathname === item.to || pathname.startsWith(`${item.to}/`)}
+                  tooltip={item.name}
+                  render={<Link to={item.to} />}
+                >
+                  <Icon />
+                  <span>{item.name}</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             )
           })}
           <ReportsNavMenu pathname={pathname} />
           <SidebarMenuItem>
-            <SidebarMenuButton aria-disabled={true} tooltip={settingsNavItem.name}>
+            <SidebarMenuButton
+              isActive={
+                pathname === settingsNavItem.to || pathname.startsWith(`${settingsNavItem.to}/`)
+              }
+              tooltip={settingsNavItem.name}
+              render={<Link to={settingsNavItem.to} />}
+            >
               <SettingsIcon />
               <span>{settingsNavItem.name}</span>
             </SidebarMenuButton>

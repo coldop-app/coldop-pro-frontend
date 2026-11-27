@@ -20,11 +20,14 @@ export const Route = createFileRoute('/_authenticated')({
 
 function AuthenticatedLayout() {
   return (
-    <SidebarProvider>
+    <SidebarProvider className="max-md:h-dvh max-md:min-h-dvh max-md:overflow-hidden">
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="max-md:min-h-0 max-md:overflow-hidden">
         <AppTopbar />
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div
+          data-app-scroll=""
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain max-md:pb-[calc(var(--mobile-tab-bar-height)+env(safe-area-inset-bottom))]"
+        >
           <Outlet />
         </div>
         <div className="md:hidden">

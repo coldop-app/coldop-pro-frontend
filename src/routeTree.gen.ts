@@ -12,9 +12,16 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedDaybookRouteImport } from './routes/_authenticated/daybook'
+import { Route as AuthenticatedFinancesRouteImport } from './routes/_authenticated/finances'
+import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as PublicForgotPasswordRouteImport } from './routes/_public/forgot-password'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as AuthenticatedReportsIncomingRouteImport } from './routes/_authenticated/reports/incoming'
+import { Route as AuthenticatedReportsOutgoingRouteImport } from './routes/_authenticated/reports/outgoing'
+import { Route as AuthenticatedReportsTransferStockRouteImport } from './routes/_authenticated/reports/transfer-stock'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -29,9 +36,29 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedDaybookRoute = AuthenticatedDaybookRouteImport.update({
   id: '/daybook',
   path: '/daybook',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFinancesRoute = AuthenticatedFinancesRouteImport.update({
+  id: '/finances',
+  path: '/finances',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const PublicForgotPasswordRoute = PublicForgotPasswordRouteImport.update({
@@ -44,41 +71,109 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => PublicRoute,
 } as any)
+const AuthenticatedReportsIncomingRoute =
+  AuthenticatedReportsIncomingRouteImport.update({
+    id: '/reports/incoming',
+    path: '/reports/incoming',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedReportsOutgoingRoute =
+  AuthenticatedReportsOutgoingRouteImport.update({
+    id: '/reports/outgoing',
+    path: '/reports/outgoing',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedReportsTransferStockRoute =
+  AuthenticatedReportsTransferStockRouteImport.update({
+    id: '/reports/transfer-stock',
+    path: '/reports/transfer-stock',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
+  '/analytics': typeof AuthenticatedAnalyticsRoute
   '/daybook': typeof AuthenticatedDaybookRoute
+  '/finances': typeof AuthenticatedFinancesRoute
+  '/people': typeof AuthenticatedPeopleRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/login': typeof PublicLoginRoute
+  '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
+  '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
+  '/analytics': typeof AuthenticatedAnalyticsRoute
   '/daybook': typeof AuthenticatedDaybookRoute
+  '/finances': typeof AuthenticatedFinancesRoute
+  '/people': typeof AuthenticatedPeopleRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/login': typeof PublicLoginRoute
+  '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
+  '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
+  '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/daybook': typeof AuthenticatedDaybookRoute
+  '/_authenticated/finances': typeof AuthenticatedFinancesRoute
+  '/_authenticated/people': typeof AuthenticatedPeopleRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_public/forgot-password': typeof PublicForgotPasswordRoute
   '/_public/login': typeof PublicLoginRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/reports/incoming': typeof AuthenticatedReportsIncomingRoute
+  '/_authenticated/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/_authenticated/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/daybook' | '/forgot-password' | '/login'
+  fullPaths:
+    | '/'
+    | '/analytics'
+    | '/daybook'
+    | '/finances'
+    | '/people'
+    | '/settings'
+    | '/forgot-password'
+    | '/login'
+    | '/reports/incoming'
+    | '/reports/outgoing'
+    | '/reports/transfer-stock'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/daybook' | '/forgot-password' | '/login'
+  to:
+    | '/'
+    | '/analytics'
+    | '/daybook'
+    | '/finances'
+    | '/people'
+    | '/settings'
+    | '/forgot-password'
+    | '/login'
+    | '/reports/incoming'
+    | '/reports/outgoing'
+    | '/reports/transfer-stock'
   id:
     | '__root__'
     | '/_authenticated'
     | '/_public'
+    | '/_authenticated/analytics'
     | '/_authenticated/daybook'
+    | '/_authenticated/finances'
+    | '/_authenticated/people'
+    | '/_authenticated/settings'
     | '/_public/forgot-password'
     | '/_public/login'
     | '/_authenticated/'
+    | '/_authenticated/reports/incoming'
+    | '/_authenticated/reports/outgoing'
+    | '/_authenticated/reports/transfer-stock'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -109,11 +204,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/analytics': {
+      id: '/_authenticated/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AuthenticatedAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/daybook': {
       id: '/_authenticated/daybook'
       path: '/daybook'
       fullPath: '/daybook'
       preLoaderRoute: typeof AuthenticatedDaybookRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/finances': {
+      id: '/_authenticated/finances'
+      path: '/finances'
+      fullPath: '/finances'
+      preLoaderRoute: typeof AuthenticatedFinancesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/people': {
+      id: '/_authenticated/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof AuthenticatedPeopleRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_public/forgot-password': {
@@ -130,17 +253,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicLoginRouteImport
       parentRoute: typeof PublicRoute
     }
+    '/_authenticated/reports/incoming': {
+      id: '/_authenticated/reports/incoming'
+      path: '/reports/incoming'
+      fullPath: '/reports/incoming'
+      preLoaderRoute: typeof AuthenticatedReportsIncomingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports/outgoing': {
+      id: '/_authenticated/reports/outgoing'
+      path: '/reports/outgoing'
+      fullPath: '/reports/outgoing'
+      preLoaderRoute: typeof AuthenticatedReportsOutgoingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports/transfer-stock': {
+      id: '/_authenticated/reports/transfer-stock'
+      path: '/reports/transfer-stock'
+      fullPath: '/reports/transfer-stock'
+      preLoaderRoute: typeof AuthenticatedReportsTransferStockRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
   AuthenticatedDaybookRoute: typeof AuthenticatedDaybookRoute
+  AuthenticatedFinancesRoute: typeof AuthenticatedFinancesRoute
+  AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedReportsIncomingRoute: typeof AuthenticatedReportsIncomingRoute
+  AuthenticatedReportsOutgoingRoute: typeof AuthenticatedReportsOutgoingRoute
+  AuthenticatedReportsTransferStockRoute: typeof AuthenticatedReportsTransferStockRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedDaybookRoute: AuthenticatedDaybookRoute,
+  AuthenticatedFinancesRoute: AuthenticatedFinancesRoute,
+  AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedReportsIncomingRoute: AuthenticatedReportsIncomingRoute,
+  AuthenticatedReportsOutgoingRoute: AuthenticatedReportsOutgoingRoute,
+  AuthenticatedReportsTransferStockRoute:
+    AuthenticatedReportsTransferStockRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
