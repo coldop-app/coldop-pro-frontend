@@ -26,9 +26,10 @@ function AuthenticatedLayout() {
         <AppTopbar />
         <div
           data-app-scroll=""
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain max-md:pb-[calc(var(--mobile-tab-bar-height)+env(safe-area-inset-bottom))]"
+          className="mx-auto min-h-0 w-full max-w-7xl flex-1 max-md:overflow-y-auto max-md:overscroll-y-contain"
         >
           <Outlet />
+          <div aria-hidden className="h-(--mobile-tab-bar-clearance) shrink-0 md:hidden" />
         </div>
         <div className="md:hidden">
           <MobileBottomNav />

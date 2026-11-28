@@ -200,8 +200,7 @@ function MoreSheet({
   )
 }
 
-const toastOffsetWithNav =
-  'calc(var(--mobile-tab-bar-height) + env(safe-area-inset-bottom) + 0.75rem)'
+const toastOffsetWithNav = 'var(--mobile-tab-bar-clearance)'
 
 export function MobileBottomNav() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -227,9 +226,9 @@ export function MobileBottomNav() {
         <nav
           aria-label="Primary"
           data-motion-press=""
-          className="border-border/80 bg-background/80 font-heading fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl select-none"
+          className="font-heading fixed inset-x-3 z-40 bottom-(--mobile-tab-bar-inset) select-none"
         >
-          <div className="flex items-stretch">
+          <div className="border-border/80 bg-background/80 flex items-stretch overflow-hidden rounded-full border shadow-lg backdrop-blur-xl">
             {tabs.map((tab) => {
               const active = !moreActive && matchesPath(pathname, tab.to)
               const Icon = tab.icon
