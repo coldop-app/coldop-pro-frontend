@@ -32,3 +32,63 @@ export type RequestPasswordResetInput = {
 export type RequestPasswordResetResult = {
   message: string
 }
+
+export type CommodityPreference = {
+  name: string
+  varieties: string[]
+  sizes: string[]
+}
+
+export type StockFilterPreference = {
+  enabled: boolean
+  options: string[]
+}
+
+export type Preferences = {
+  _id: string
+  commodities: CommodityPreference[]
+  reportFormat: string
+  showFinances: boolean
+  showViewFilters?: boolean
+  labourCost: number
+  stockFilter?: StockFilterPreference
+  customMarka?: boolean
+  markaType?: string
+  customFields: Record<string, unknown>
+  createdAt: string
+  updatedAt: string
+}
+
+export type Chamber = {
+  name: string
+  capacity: number
+}
+
+export type StorageLayoutFloor = {
+  _id?: string
+  name: string
+  capacity: number
+}
+
+export type StorageLayoutChamber = {
+  _id?: string
+  name: string
+  floors: StorageLayoutFloor[]
+}
+
+export type ColdStorage = {
+  _id: string
+  preferencesId: string
+  name: string
+  address: string
+  mobileNumber: string
+  capacity: number
+  chambers?: Chamber[]
+  storageLayout?: StorageLayoutChamber[]
+  imageUrl: string
+  isPaid: boolean
+  isActive: boolean
+  plan: string
+  createdAt: string
+  updatedAt: string
+}
