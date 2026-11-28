@@ -7,7 +7,6 @@ export const objectId = z.string().length(24, 'Select a valid record from the li
 export type IncomingFormSchemaConfig = {
   requireCommodity: boolean;
   requireStockFilter: boolean;
-  requireCustomMarka: boolean;
   bagSizes: string[];
 };
 
@@ -17,10 +16,6 @@ function commoditySchema(requireCommodity: boolean) {
 
 function stockFilterSchema(requireStockFilter: boolean) {
   return requireStockFilter ? z.string().min(1, 'Select a stock filter.') : z.string();
-}
-
-function customMarkaSchema(requireCustomMarka: boolean) {
-  return requireCustomMarka ? z.string().min(1, 'Enter a custom marka.') : z.string();
 }
 
 export function createIncomingFormSchema(config: IncomingFormSchemaConfig) {
@@ -35,7 +30,6 @@ export function createIncomingFormSchema(config: IncomingFormSchemaConfig) {
     commodity: commoditySchema(config.requireCommodity),
     variety: z.string().min(1, 'Select a variety.'),
     stockFilter: stockFilterSchema(config.requireStockFilter),
-    customMarka: customMarkaSchema(config.requireCustomMarka),
     date: z.string().datetime('Select a valid date.'),
     truckNumber: z
       .string()
@@ -52,7 +46,6 @@ export function createIncomingFormSchema(config: IncomingFormSchemaConfig) {
 export const incomingFormSchema = createIncomingFormSchema({
   requireCommodity: false,
   requireStockFilter: false,
-  requireCustomMarka: false,
   bagSizes: [],
 });
 

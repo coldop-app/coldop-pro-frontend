@@ -36,10 +36,6 @@ export function shouldShowStockFilter(stockFilter: StockFilterPreference | undef
   return Boolean(stockFilter?.enabled && stockFilter.options.length > 0);
 }
 
-export function shouldShowCustomMarka(customMarka: boolean | undefined): boolean {
-  return customMarka === true;
-}
-
 export function getBagSizesForCommodity(commodity: CommodityPreference | undefined): string[] {
   return commodity?.sizes ?? [];
 }
@@ -130,7 +126,6 @@ export function buildIncomingFormSchemaConfig(
   return {
     requireCommodity: commodities.length > 0,
     requireStockFilter: shouldShowStockFilter(preferences?.stockFilter),
-    requireCustomMarka: shouldShowCustomMarka(preferences?.customMarka),
     bagSizes,
   };
 }

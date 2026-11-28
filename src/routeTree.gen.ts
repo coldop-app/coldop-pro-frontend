@@ -16,7 +16,6 @@ import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDaybookRouteImport } from './routes/_authenticated/daybook'
 import { Route as AuthenticatedFinancesRouteImport } from './routes/_authenticated/finances'
 import { Route as AuthenticatedPeopleRouteImport } from './routes/_authenticated/people'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as PublicForgotPasswordRouteImport } from './routes/_public/forgot-password'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthenticatedIncomingEditRouteImport } from './routes/_authenticated/incoming/edit'
@@ -24,6 +23,9 @@ import { Route as AuthenticatedIncomingNewRouteImport } from './routes/_authenti
 import { Route as AuthenticatedReportsIncomingRouteImport } from './routes/_authenticated/reports/incoming'
 import { Route as AuthenticatedReportsOutgoingRouteImport } from './routes/_authenticated/reports/outgoing'
 import { Route as AuthenticatedReportsTransferStockRouteImport } from './routes/_authenticated/reports/transfer-stock'
+import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
+import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
+import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -56,11 +58,6 @@ const AuthenticatedFinancesRoute = AuthenticatedFinancesRouteImport.update({
 const AuthenticatedPeopleRoute = AuthenticatedPeopleRouteImport.update({
   id: '/people',
   path: '/people',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const PublicForgotPasswordRoute = PublicForgotPasswordRouteImport.update({
@@ -103,6 +100,24 @@ const AuthenticatedReportsTransferStockRoute =
     path: '/reports/transfer-stock',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSettingsIndexRoute =
+  AuthenticatedSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsPreferencesRoute =
+  AuthenticatedSettingsPreferencesRouteImport.update({
+    id: '/settings/preferences',
+    path: '/settings/preferences',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsProfileRoute =
+  AuthenticatedSettingsProfileRouteImport.update({
+    id: '/settings/profile',
+    path: '/settings/profile',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -110,7 +125,6 @@ export interface FileRoutesByFullPath {
   '/daybook': typeof AuthenticatedDaybookRoute
   '/finances': typeof AuthenticatedFinancesRoute
   '/people': typeof AuthenticatedPeopleRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/login': typeof PublicLoginRoute
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
@@ -118,6 +132,9 @@ export interface FileRoutesByFullPath {
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
+  '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/settings/profile': typeof AuthenticatedSettingsProfileRoute
+  '/settings/': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
@@ -125,7 +142,6 @@ export interface FileRoutesByTo {
   '/daybook': typeof AuthenticatedDaybookRoute
   '/finances': typeof AuthenticatedFinancesRoute
   '/people': typeof AuthenticatedPeopleRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/forgot-password': typeof PublicForgotPasswordRoute
   '/login': typeof PublicLoginRoute
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
@@ -133,6 +149,9 @@ export interface FileRoutesByTo {
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
+  '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/settings/profile': typeof AuthenticatedSettingsProfileRoute
+  '/settings': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -142,7 +161,6 @@ export interface FileRoutesById {
   '/_authenticated/daybook': typeof AuthenticatedDaybookRoute
   '/_authenticated/finances': typeof AuthenticatedFinancesRoute
   '/_authenticated/people': typeof AuthenticatedPeopleRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_public/forgot-password': typeof PublicForgotPasswordRoute
   '/_public/login': typeof PublicLoginRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -151,6 +169,9 @@ export interface FileRoutesById {
   '/_authenticated/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/_authenticated/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/_authenticated/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
+  '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
+  '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
+  '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -160,7 +181,6 @@ export interface FileRouteTypes {
     | '/daybook'
     | '/finances'
     | '/people'
-    | '/settings'
     | '/forgot-password'
     | '/login'
     | '/incoming/edit'
@@ -168,6 +188,9 @@ export interface FileRouteTypes {
     | '/reports/incoming'
     | '/reports/outgoing'
     | '/reports/transfer-stock'
+    | '/settings/preferences'
+    | '/settings/profile'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -175,7 +198,6 @@ export interface FileRouteTypes {
     | '/daybook'
     | '/finances'
     | '/people'
-    | '/settings'
     | '/forgot-password'
     | '/login'
     | '/incoming/edit'
@@ -183,6 +205,9 @@ export interface FileRouteTypes {
     | '/reports/incoming'
     | '/reports/outgoing'
     | '/reports/transfer-stock'
+    | '/settings/preferences'
+    | '/settings/profile'
+    | '/settings'
   id:
     | '__root__'
     | '/_authenticated'
@@ -191,7 +216,6 @@ export interface FileRouteTypes {
     | '/_authenticated/daybook'
     | '/_authenticated/finances'
     | '/_authenticated/people'
-    | '/_authenticated/settings'
     | '/_public/forgot-password'
     | '/_public/login'
     | '/_authenticated/'
@@ -200,6 +224,9 @@ export interface FileRouteTypes {
     | '/_authenticated/reports/incoming'
     | '/_authenticated/reports/outgoing'
     | '/_authenticated/reports/transfer-stock'
+    | '/_authenticated/settings/preferences'
+    | '/_authenticated/settings/profile'
+    | '/_authenticated/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -258,13 +285,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPeopleRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_public/forgot-password': {
       id: '/_public/forgot-password'
       path: '/forgot-password'
@@ -314,6 +334,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsTransferStockRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings/': {
+      id: '/_authenticated/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AuthenticatedSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings/preferences': {
+      id: '/_authenticated/settings/preferences'
+      path: '/settings/preferences'
+      fullPath: '/settings/preferences'
+      preLoaderRoute: typeof AuthenticatedSettingsPreferencesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings/profile': {
+      id: '/_authenticated/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof AuthenticatedSettingsProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -322,13 +363,15 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDaybookRoute: typeof AuthenticatedDaybookRoute
   AuthenticatedFinancesRoute: typeof AuthenticatedFinancesRoute
   AuthenticatedPeopleRoute: typeof AuthenticatedPeopleRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedIncomingEditRoute: typeof AuthenticatedIncomingEditRoute
   AuthenticatedIncomingNewRoute: typeof AuthenticatedIncomingNewRoute
   AuthenticatedReportsIncomingRoute: typeof AuthenticatedReportsIncomingRoute
   AuthenticatedReportsOutgoingRoute: typeof AuthenticatedReportsOutgoingRoute
   AuthenticatedReportsTransferStockRoute: typeof AuthenticatedReportsTransferStockRoute
+  AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
+  AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
+  AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -336,7 +379,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDaybookRoute: AuthenticatedDaybookRoute,
   AuthenticatedFinancesRoute: AuthenticatedFinancesRoute,
   AuthenticatedPeopleRoute: AuthenticatedPeopleRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedIncomingEditRoute: AuthenticatedIncomingEditRoute,
   AuthenticatedIncomingNewRoute: AuthenticatedIncomingNewRoute,
@@ -344,6 +386,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedReportsOutgoingRoute: AuthenticatedReportsOutgoingRoute,
   AuthenticatedReportsTransferStockRoute:
     AuthenticatedReportsTransferStockRoute,
+  AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
+  AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
+  AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

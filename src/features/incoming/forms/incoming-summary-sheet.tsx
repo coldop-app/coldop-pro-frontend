@@ -206,9 +206,6 @@ function IncomingReviewSummary({
           {values.stockFilter ? (
             <DetailRow label="Stock filter" value={values.stockFilter} />
           ) : null}
-          {values.customMarka ? (
-            <DetailRow label="Custom marka" value={values.customMarka} />
-          ) : null}
           <DetailRow label="Date" value={formatReviewDate(values.date)} icon={Calendar} />
           {values.truckNumber.trim() ? (
             <DetailRow label="Truck number" value={values.truckNumber.trim()} />

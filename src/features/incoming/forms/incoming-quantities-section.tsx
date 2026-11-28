@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import * as z from 'zod';
 import {
@@ -11,12 +11,10 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  SearchableOptionCombobox,
+  filterAndSortOptions,
+  type ComboboxOption,
+} from '@/components/searchable-option-combobox';
 import { BagSizeSelectField, FixedBagSizeLabel } from '@/components/bag-quantity-size-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,65 +42,61 @@ const compactInputClass =
 
 const locationInputClass = `${compactInputClass} text-center uppercase`;
 
-const locationSelectTriggerClass = 'h-8 w-full min-w-0 px-1.5 text-xs sm:h-9 sm:px-2 sm:text-sm';
-
 const INCOMING_CHAMBER_OPTIONS = ['1', '2', '3', '4'] as const;
 const INCOMING_FLOOR_OPTIONS = ['1', '2', '3', '4', '5'] as const;
 
-function toSelectItems(options: readonly string[]) {
-  return options.map((option) => ({ value: option, label: option }));
+function toComboboxOptions(values: readonly string[]): ComboboxOption[] {
+  return values.map((value) => ({ id: value, label: value }));
 }
 
-const INCOMING_CHAMBER_ITEMS = toSelectItems(INCOMING_CHAMBER_OPTIONS);
-const INCOMING_FLOOR_ITEMS = toSelectItems(INCOMING_FLOOR_OPTIONS);
-
-type LocationSelectProps = {
+type LocationOptionComboboxProps = {
   id: string;
   name: string;
   value: string;
-  items: ReadonlyArray<{ value: string; label: string }>;
-  placeholder: string;
-  isInvalid: boolean;
-  onBlur: () => void;
   onValueChange: (value: string) => void;
+  onBlur: () => void;
+  isInvalid: boolean;
+  optionValues: readonly string[];
+  placeholder: string;
+  popupSearchPlaceholder: string;
+  emptyMessage: string;
 };
 
-function LocationSelect({
+function LocationOptionCombobox({
   id,
   name,
   value,
-  items,
-  placeholder,
-  isInvalid,
-  onBlur,
   onValueChange,
-}: LocationSelectProps) {
+  onBlur,
+  isInvalid,
+  optionValues,
+  placeholder,
+  popupSearchPlaceholder,
+  emptyMessage,
+}: LocationOptionComboboxProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const options = useMemo(() => toComboboxOptions(optionValues), [optionValues]);
+  const sortedOptions = useMemo(() => filterAndSortOptions(search, options), [search, options]);
+
   return (
-    <Select
-      value={value || null}
-      items={items}
-      onValueChange={(next) => {
-        if (next == null) return;
-        onValueChange(String(next));
-      }}
-    >
-      <SelectTrigger
-        id={id}
-        name={name}
-        className={locationSelectTriggerClass}
-        onBlur={onBlur}
-        aria-invalid={isInvalid}
-      >
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchableOptionCombobox
+      id={id}
+      name={name}
+      value={value}
+      onValueChange={onValueChange}
+      onBlur={onBlur}
+      isInvalid={isInvalid}
+      placeholder={placeholder}
+      popupSearchPlaceholder={popupSearchPlaceholder}
+      emptyMessage={emptyMessage}
+      options={options}
+      sortedOptions={sortedOptions}
+      search={search}
+      setSearch={setSearch}
+      open={open}
+      setOpen={setOpen}
+    />
   );
 }
 
@@ -365,15 +359,17 @@ export function IncomingQuantitiesSection({
                               <FieldLabel htmlFor={subField.name} className="sr-only">
                                 Chamber ({sizeLabel})
                               </FieldLabel>
-                              <LocationSelect
+                              <LocationOptionCombobox
                                 id={subField.name}
                                 name={subField.name}
                                 value={subField.state.value}
-                                items={INCOMING_CHAMBER_ITEMS}
-                                placeholder="Ch"
-                                isInvalid={isInvalid}
-                                onBlur={subField.handleBlur}
                                 onValueChange={subField.handleChange}
+                                onBlur={subField.handleBlur}
+                                isInvalid={isInvalid}
+                                optionValues={INCOMING_CHAMBER_OPTIONS}
+                                placeholder="Ch"
+                                popupSearchPlaceholder="Search chamber..."
+                                emptyMessage="No chambers found."
                               />
                               {isInvalid && <FieldError errors={subField.state.meta.errors} />}
                             </Field>
@@ -398,15 +394,17 @@ export function IncomingQuantitiesSection({
                               <FieldLabel htmlFor={subField.name} className="sr-only">
                                 Floor ({sizeLabel})
                               </FieldLabel>
-                              <LocationSelect
+                              <LocationOptionCombobox
                                 id={subField.name}
                                 name={subField.name}
                                 value={subField.state.value}
-                                items={INCOMING_FLOOR_ITEMS}
-                                placeholder="Fl"
-                                isInvalid={isInvalid}
-                                onBlur={subField.handleBlur}
                                 onValueChange={subField.handleChange}
+                                onBlur={subField.handleBlur}
+                                isInvalid={isInvalid}
+                                optionValues={INCOMING_FLOOR_OPTIONS}
+                                placeholder="Fl"
+                                popupSearchPlaceholder="Search floor..."
+                                emptyMessage="No floors found."
                               />
                               {isInvalid && <FieldError errors={subField.state.meta.errors} />}
                             </Field>

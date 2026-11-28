@@ -42,7 +42,6 @@ import {
   getBagSizesForCommodity,
   getCommodityByName,
   shouldShowCommoditySelect,
-  shouldShowCustomMarka,
   shouldShowStockFilter,
   toComboboxOptions,
 } from '@/features/incoming/utils/incoming-preferences';
@@ -108,7 +107,6 @@ const MOCK_PREFERENCES = {
     enabled: true,
     options: ['A Grade', 'B Grade', 'Mix'],
   },
-  customMarka: true,
   customFields: {},
   createdAt: '',
   updatedAt: '',
@@ -147,7 +145,6 @@ export function CreateIncomingForm() {
       commodity: initialCommodity,
       variety: '',
       stockFilter: '',
-      customMarka: '',
       date: todayIso,
       truckNumber: '',
       quantities: createDefaultIncomingQuantities(initialBagSizes),
@@ -166,7 +163,6 @@ export function CreateIncomingForm() {
 
   const showCommoditySelect = shouldShowCommoditySelect(commodities);
   const showStockFilter = shouldShowStockFilter(MOCK_PREFERENCES.stockFilter);
-  const showCustomMarka = shouldShowCustomMarka(MOCK_PREFERENCES.customMarka);
 
   const selectedCommodity = useMemo(
     () => getCommodityByName(commodities, resolvedCommodityName),
@@ -236,7 +232,6 @@ export function CreateIncomingForm() {
       setSelectedCommodityName(commodityName);
       form.setFieldValue('variety', '');
       form.setFieldValue('stockFilter', '');
-      form.setFieldValue('customMarka', '');
       form.setFieldValue('quantities', createQuantitiesForSizes(commodity?.sizes ?? []));
       resetCropComboboxState();
     },
@@ -530,34 +525,6 @@ export function CreateIncomingForm() {
                             setSearch={setStockFilterSearch}
                             open={stockFilterComboboxOpen}
                             setOpen={setStockFilterComboboxOpen}
-                          />
-                          {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                        </Field>
-                      );
-                    }}
-                  </form.Field>
-                ) : null}
-
-                {showCustomMarka ? (
-                  <form.Field
-                    name="customMarka"
-                    validators={{ onChange: formSchema.shape.customMarka }}
-                  >
-                    {(field) => {
-                      const isInvalid = isFieldInvalid(field.state.meta);
-                      return (
-                        <Field data-invalid={isInvalid}>
-                          <FieldLabel htmlFor="create-incoming-custom-marka">
-                            Custom marka
-                          </FieldLabel>
-                          <Input
-                            id="create-incoming-custom-marka"
-                            name={field.name}
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                            aria-invalid={isInvalid}
-                            placeholder="Enter marka identifier"
                           />
                           {isInvalid && <FieldError errors={field.state.meta.errors} />}
                         </Field>
