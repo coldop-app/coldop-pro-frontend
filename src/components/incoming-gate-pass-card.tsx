@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import {
   Card,
   CardContent,
@@ -249,10 +250,12 @@ export function IncomingGatePassCard() {
             <QrCode />
           </Button>
           <Button
+            nativeButton={false}
             variant="outline"
             size="sm"
             className="bg-background h-8 px-2 sm:px-3"
             aria-label="Edit"
+            render={<Link to="/incoming/edit" />}
           >
             <Pencil className="h-3.5 w-3.5 sm:mr-2" />
             <span className="hidden sm:inline">Edit</span>

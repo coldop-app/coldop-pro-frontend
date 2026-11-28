@@ -148,6 +148,20 @@ function getBreadcrumbs(pathname: string, detailName?: string): BreadcrumbCrumb[
     )
   }
 
+  if (path === '/incoming/new') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Create incoming form' },
+    )
+  }
+
+  if (path === '/incoming/edit') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Edit incoming form' },
+    )
+  }
+
   if (path.startsWith('/incoming-gate-pass/')) {
     return crumbs({ label: 'Incoming Gate Pass', path: '/incoming' })
   }

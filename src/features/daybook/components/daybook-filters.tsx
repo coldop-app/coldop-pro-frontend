@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
 import {
   ArrowLeftRightIcon,
   ArrowRightFromLineIcon,
@@ -65,8 +66,8 @@ const typeOptions = [
   { value: "outgoing", label: "Outgoing" },
 ] as const
 
-const createActions: { label: string; icon: LucideIcon }[] = [
-  { label: "Add Incoming", icon: ArrowUpFromLineIcon },
+const createActions: { label: string; icon: LucideIcon; to?: "/incoming/new" }[] = [
+  { label: "Add Incoming", icon: ArrowUpFromLineIcon, to: "/incoming/new" },
   { label: "Add Outgoing", icon: ArrowRightFromLineIcon },
   { label: "Transfer stock", icon: ArrowLeftRightIcon },
 ]
@@ -453,7 +454,11 @@ export function DaybookFilters() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <Button type="button" className="w-full min-w-0 sm:w-auto">
+            <Button
+              nativeButton={false}
+              render={<Link to="/incoming/new" />}
+              className="w-full min-w-0 sm:w-auto"
+            >
               <ArrowUpFromLineIcon />
               <span className="truncate">Add Incoming</span>
             </Button>
@@ -608,26 +613,49 @@ export function DaybookFilters() {
           {actionsOpen
             ? createActions.map((action, index) => {
                 const Icon = action.icon
-                return (
-                  <motion.button
-                    key={action.label}
-                    type="button"
-                    className="flex items-center gap-3"
-                    initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{
-                      ...tapSpring,
-                      delay: (createActions.length - 1 - index) * 0.045,
-                    }}
-                    onClick={() => setActionsOpen(false)}
-                  >
+                const row = (
+                  <>
                     <span className="bg-popover text-popover-foreground ring-foreground/5 rounded-full px-3 py-2 text-sm font-medium shadow-lg ring-1">
                       {action.label}
                     </span>
                     <span className="bg-secondary text-secondary-foreground flex size-11 shrink-0 items-center justify-center rounded-full shadow-md">
                       <Icon className="size-5" />
                     </span>
+                  </>
+                )
+                const motionProps = {
+                  initial: { opacity: 0, y: 12, scale: 0.96 },
+                  animate: { opacity: 1, y: 0, scale: 1 },
+                  exit: { opacity: 0, y: 8, scale: 0.96 },
+                  transition: {
+                    ...tapSpring,
+                    delay: (createActions.length - 1 - index) * 0.045,
+                  },
+                }
+
+                if (action.to) {
+                  return (
+                    <motion.div key={action.label} {...motionProps}>
+                      <Link
+                        to={action.to}
+                        className="flex items-center gap-3"
+                        onClick={() => setActionsOpen(false)}
+                      >
+                        {row}
+                      </Link>
+                    </motion.div>
+                  )
+                }
+
+                return (
+                  <motion.button
+                    key={action.label}
+                    type="button"
+                    className="flex items-center gap-3"
+                    onClick={() => setActionsOpen(false)}
+                    {...motionProps}
+                  >
+                    {row}
                   </motion.button>
                 )
               })
