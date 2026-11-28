@@ -31,6 +31,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { toast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session-store'
 import { teams, useActiveTeam, useTeamStore, type Team } from '@/stores/team-store'
@@ -500,6 +501,7 @@ function UserMenu() {
   function logout() {
     setOpen(false)
     useSessionStore.getState().clearSession()
+    toast.add({ type: 'success', title: 'Logged out' })
     void navigate({ to: '/login', search: { redirect: '/daybook' } })
   }
 
