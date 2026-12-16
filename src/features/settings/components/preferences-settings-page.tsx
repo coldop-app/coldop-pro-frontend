@@ -1,5 +1,1 @@
-import { PageContent } from '@/components/layout/page-content'
-
-export function PreferencesSettingsPage() {
-  return <PageContent />
-}
+export { PreferencesSettingsPage } from '@/features/settings/components/preferences-settings/preferences-settings-page'

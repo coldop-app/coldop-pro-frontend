@@ -17,6 +17,8 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   return true
 }
 
+export const settingsListStaleTime = 5 * 60_000
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

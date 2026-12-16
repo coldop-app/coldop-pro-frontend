@@ -1,3 +1,5 @@
+import { HistoryBackButton } from '@/components/layout/history-back-button'
+import { PageContent } from '@/components/layout/page-content'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -21,6 +23,7 @@ function pulse(delayMs: number) {
   return { animationDelay: `${delayMs}ms` } as const
 }
 
+/** Members list / table skeleton — used inside the users page shell. */
 export function UsersSettingsPageSkeleton() {
   return (
     <div
@@ -28,8 +31,6 @@ export function UsersSettingsPageSkeleton() {
       aria-busy="true"
       aria-label="Loading users"
     >
-      <Skeleton className="h-8 w-24 rounded-xl" style={pulse(0)} />
-
       <div className="flex flex-wrap items-end justify-between gap-3">
         <Skeleton className="h-5 w-48 max-w-full" style={pulse(40)} />
         <Skeleton className="h-9 w-28 rounded-4xl" style={pulse(80)} />
@@ -111,5 +112,15 @@ export function UsersSettingsPageSkeleton() {
         </Table>
       </div>
     </div>
+  )
+}
+
+/** Route pendingComponent — page chrome + layout-matched skeleton. */
+export function UsersSettingsPending() {
+  return (
+    <PageContent>
+      <HistoryBackButton fallbackTo="/settings" />
+      <UsersSettingsPageSkeleton />
+    </PageContent>
   )
 }

@@ -1,5 +1,1 @@
-import { PageContent } from '@/components/layout/page-content'
-
-export function ProfileSettingsPage() {
-  return <PageContent />
-}
+export { ProfileSettingsPage } from '@/features/settings/components/profile-settings/profile-settings-page'

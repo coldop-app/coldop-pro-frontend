@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowLeftIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { HistoryBackButton } from '@/components/layout/history-back-button'
 import { PageContent } from '@/components/layout/page-content'
 import {
   filterAndSortOptions,
@@ -57,6 +57,9 @@ export function UsersSettingsPage() {
   const [switching, setSwitching] = useState(false)
 
   const members = membersQuery.data ?? []
+  const membersLoading = Boolean(coldStorageId) && membersQuery.isPending
+  const facilitiesLoading =
+    isCompanyOwner && !coldStorageId && listStatus === 'Loading cold storages'
   const canManage = members.some(
     (member) =>
       member.userId === currentUserId && isOwnerRole(member.role),
@@ -98,92 +101,86 @@ export function UsersSettingsPage() {
     }
   }
 
-  if (coldStorageId && membersQuery.isPending) {
-    return (
-      <PageContent>
-        <UsersSettingsPageSkeleton />
-      </PageContent>
-    )
-  }
-
-  if (isCompanyOwner && !coldStorageId && listStatus === 'Loading cold storages') {
-    return (
-      <PageContent>
-        <UsersSettingsPageSkeleton />
-      </PageContent>
-    )
-  }
-
   return (
     <PageContent>
-      <Button
-        nativeButton={false}
-        variant="ghost"
-        size="sm"
-        className="text-muted-foreground w-fit gap-1.5 px-0 hover:bg-transparent"
-        render={<Link to="/settings" />}
-      >
-        <ArrowLeftIcon className="size-4" />
-        Settings
-      </Button>
+      <HistoryBackButton fallbackTo="/settings" />
 
-      {coldStorageId ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <p className="text-muted-foreground min-w-0 text-sm">
-            {storageName}
-            {membersQuery.data ? ` · ${peopleLabel(members.length)}` : null}
-          </p>
-          {canManage ? (
-            <Button onClick={() => setCreating(true)}>
-              <PlusIcon />
-              Add user
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
-      {coldStorageId ? (
-        membersQuery.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-destructive text-sm" role="alert">
-              {membersQuery.error instanceof ApiError &&
-              membersQuery.error.message
-                ? membersQuery.error.message
-                : 'Could not load users.'}
+      {membersLoading || facilitiesLoading ? (
+        <UsersSettingsPageSkeleton />
+      ) : coldStorageId ? (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <p className="text-muted-foreground min-w-0 text-sm">
+              {storageName}
+              {membersQuery.data ? ` · ${peopleLabel(members.length)}` : null}
             </p>
-            <Button
-              variant="outline"
-              onClick={() => void membersQuery.refetch()}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : members.length === 0 ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>No people yet</CardTitle>
-              <CardDescription>
-                Nobody can access {storageName} yet.
-              </CardDescription>
-            </CardHeader>
             {canManage ? (
-              <CardContent>
-                <Button onClick={() => setCreating(true)}>
-                  <PlusIcon />
-                  Add user
-                </Button>
-              </CardContent>
+              <Button onClick={() => setCreating(true)}>
+                <PlusIcon />
+                Add user
+              </Button>
             ) : null}
-          </Card>
-        ) : (
-          <MembersList
-            members={members}
-            currentUserId={currentUserId}
-            canManage={canManage}
-            onEdit={setEditing}
-            onRemove={setRemoving}
+          </div>
+
+          {membersQuery.isError ? (
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-destructive text-sm" role="alert">
+                {membersQuery.error instanceof ApiError &&
+                membersQuery.error.message
+                  ? membersQuery.error.message
+                  : 'Could not load users.'}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void membersQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : members.length === 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>No people yet</CardTitle>
+                <CardDescription>
+                  Nobody can access {storageName} yet.
+                </CardDescription>
+              </CardHeader>
+              {canManage ? (
+                <CardContent>
+                  <Button onClick={() => setCreating(true)}>
+                    <PlusIcon />
+                    Add user
+                  </Button>
+                </CardContent>
+              ) : null}
+            </Card>
+          ) : (
+            <MembersList
+              members={members}
+              currentUserId={currentUserId}
+              canManage={canManage}
+              onEdit={setEditing}
+              onRemove={setRemoving}
+            />
+          )}
+
+          <MemberFormDialog
+            key={editing?.userId ?? (creating ? 'create' : 'closed')}
+            organizationId={coldStorageId}
+            member={editing}
+            open={creating || editing !== null}
+            onOpenChange={closeForm}
           />
-        )
+
+          <RemoveMemberDialog
+            organizationId={coldStorageId}
+            member={removing}
+            open={removing !== null}
+            onOpenChange={(open) => {
+              if (!open) setRemoving(null)
+            }}
+          />
+        </>
       ) : isCompanyOwner && listStatus && storages.length === 0 ? (
         <Card>
           <CardHeader>
@@ -241,27 +238,6 @@ export function UsersSettingsPage() {
           </CardHeader>
         </Card>
       )}
-
-      {coldStorageId ? (
-        <MemberFormDialog
-          key={editing?.userId ?? (creating ? 'create' : 'closed')}
-          organizationId={coldStorageId}
-          member={editing}
-          open={creating || editing !== null}
-          onOpenChange={closeForm}
-        />
-      ) : null}
-
-      {coldStorageId ? (
-        <RemoveMemberDialog
-          organizationId={coldStorageId}
-          member={removing}
-          open={removing !== null}
-          onOpenChange={(open) => {
-            if (!open) setRemoving(null)
-          }}
-        />
-      ) : null}
     </PageContent>
   )
 }

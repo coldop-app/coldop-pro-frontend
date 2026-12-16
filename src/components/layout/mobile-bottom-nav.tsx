@@ -18,9 +18,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import {
+  pressScaleCompact,
+  pressScaleRow,
+  tapSpring,
+} from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
-const tapSpring = { type: 'spring' as const, stiffness: 500, damping: 34, mass: 0.4 }
 const indicatorSpring = { type: 'spring' as const, stiffness: 420, damping: 34 }
 
 type AppPath =
@@ -125,7 +129,7 @@ function MoreLink({
   onNavigate: () => void
 }) {
   return (
-    <motion.div whileTap={{ scale: 0.98 }} transition={tapSpring}>
+    <motion.div whileTap={{ scale: pressScaleRow }} transition={tapSpring}>
       <Link
         to={to}
         aria-current={active ? 'page' : undefined}
@@ -237,7 +241,7 @@ export function MobileBottomNav() {
                 <motion.div
                   key={tab.name}
                   className="flex min-w-0 flex-1"
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: pressScaleCompact }}
                   transition={tapSpring}
                 >
                   <Link
@@ -255,7 +259,7 @@ export function MobileBottomNav() {
               className={tabClassName}
               aria-expanded={moreOpen}
               aria-haspopup="dialog"
-              whileTap={{ scale: 0.92 }}
+              whileTap={{ scale: pressScaleCompact }}
               transition={tapSpring}
               onClick={() => setMoreOpen(true)}
             >
