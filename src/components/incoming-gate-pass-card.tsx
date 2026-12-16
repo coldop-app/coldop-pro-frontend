@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatInr } from '@/features/finances/shared/format-currency';
 import { usePrintIncomingGatePassPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-pdf';
+import { usePrintIncomingGatePassQrPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-qr-pdf';
 import type { IncomingGatePassSummary } from '@/features/incoming/types';
 
 const EMPTY = '—';
@@ -104,6 +105,7 @@ type IncomingGatePassCardProps = {
 export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const { printGatePass, isPrinting } = usePrintIncomingGatePassPdf();
+  const { printGatePassQr, isPrintingQr } = usePrintIncomingGatePassQrPdf();
 
   const isVoided = gatePass.status === 'voided';
   const lotNumbers = [
@@ -384,8 +386,10 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
             size="icon-sm"
             className="bg-background"
             aria-label="Print QR code"
+            disabled={isPrintingQr}
+            onClick={() => void printGatePassQr(gatePass)}
           >
-            <QrCode />
+            {isPrintingQr ? <Loader2 className="animate-spin" /> : <QrCode />}
           </Button>
           <Button
             nativeButton={false}
