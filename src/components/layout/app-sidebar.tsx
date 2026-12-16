@@ -1,4 +1,9 @@
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import {
+  Link,
+  useLocation,
+  useMatchRoute,
+  useNavigate,
+} from '@tanstack/react-router'
 import {
   BookOpen,
   ChartColumn,
@@ -11,11 +16,26 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useState } from 'react'
+import {
+  LayoutGroup,
+  motion,
+  MotionConfig,
+} from 'motion/react'
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
+import { SlidingIndicator } from '@/components/motion/sliding-indicator'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -43,6 +63,7 @@ import { toast } from '@/components/ui/toast'
 import { useOwnerDashboardSelected } from '@/features/auth/session.ts'
 import { useFacilityOptions } from '@/features/owner/hooks/use-facility-options.ts'
 import { switchWorkspace } from '@/features/owner/switch-workspace.ts'
+import { pressScaleCompact, tapSpring } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session-store.ts'
 
@@ -81,6 +102,77 @@ const settingsNavItem = {
   to: '/settings',
   icon: Settings,
 } satisfies NavItem
+
+const daybookRelatedPaths = ['/incoming/new', '/incoming/edit'] as const
+
+// Keep button background transparent — hover wash lives on NavHoverGhost so it
+// never fights the sliding active pill (optimistic data-active before layout).
+const navButtonActiveClass =
+  'group/menu-button relative overflow-visible transition-colors duration-[180ms] ease-out hover:bg-transparent hover:text-primary data-active:bg-transparent data-active:text-primary-foreground data-active:hover:bg-transparent data-active:hover:text-primary-foreground dark:data-active:bg-transparent dark:data-active:hover:bg-transparent dark:data-active:hover:text-primary-foreground'
+
+const reportSubButtonClass =
+  'group/menu-button relative overflow-visible transition-colors duration-[180ms] ease-out hover:bg-transparent hover:text-primary data-active:bg-transparent data-active:hover:bg-transparent'
+
+const navIconClass =
+  'relative z-10 transition-transform duration-[180ms] ease-out motion-reduce:transition-none [@media(hover:hover)]:group-hover/menu-button:translate-x-px group-data-active/menu-button:!translate-x-0'
+
+type PendingNavContextValue = {
+  pendingTo: AppPath | null
+  setPendingTo: (to: AppPath | null) => void
+}
+
+const PendingNavContext = createContext<PendingNavContextValue>({
+  pendingTo: null,
+  setPendingTo: () => {},
+})
+
+function PendingNavProvider({ children }: { children: ReactNode }) {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const [pending, setPending] = useState<{ to: AppPath; fromPath: string } | null>(
+    null,
+  )
+
+  // Drop optimistic selection once the URL has moved (incl. back/forward).
+  if (pending && pending.fromPath !== pathname) {
+    setPending(null)
+  }
+
+  const setPendingTo = useCallback(
+    (to: AppPath | null) => {
+      setPending(to ? { to, fromPath: pathname } : null)
+    },
+    [pathname],
+  )
+
+  return (
+    <PendingNavContext.Provider
+      value={{ pendingTo: pending?.to ?? null, setPendingTo }}
+    >
+      {children}
+    </PendingNavContext.Provider>
+  )
+}
+
+/** Neutral tone-step wash — opacity only; hidden on active / pending rows. */
+const NavHoverGhost = memo(function NavHoverGhost() {
+  return (
+    <span
+      aria-hidden
+      className="bg-sidebar-accent pointer-events-none absolute inset-0 z-0 rounded-xl opacity-0 transition-opacity duration-[180ms] ease-out motion-reduce:transition-none [@media(hover:hover)]:group-hover/menu-button:opacity-100 group-data-active/menu-button:!opacity-0"
+    />
+  )
+})
+
+function useOptimisticNavActive(to: AppPath, routeActive: boolean) {
+  const { pendingTo, setPendingTo } = useContext(PendingNavContext)
+  const isActive = pendingTo ? pendingTo === to : routeActive
+
+  const onNavigate = useCallback(() => {
+    setPendingTo(to)
+  }, [setPendingTo, to])
+
+  return { isActive, onNavigate }
+}
 
 function TeamSwitcher() {
   const navigate = useNavigate()
@@ -163,126 +255,270 @@ function TeamSwitcher() {
   )
 }
 
-function isReportsNavActive(pathname: string) {
-  return pathname === '/reports' || pathname.startsWith('/reports/')
-}
-
-function ReportsNavMenu({ pathname }: { pathname: string }) {
-  const reportsActive = isReportsNavActive(pathname)
-  const [open, setOpen] = useState(reportsActive)
-  const [wasActive, setWasActive] = useState(reportsActive)
-
-  if (reportsActive !== wasActive) {
-    setWasActive(reportsActive)
-    if (reportsActive) {
-      setOpen(true)
-    }
-  }
+const SidebarNavItem = memo(function SidebarNavItem({
+  to,
+  tooltip,
+  icon: Icon,
+  label,
+  exact = false,
+}: {
+  to: AppPath
+  tooltip: string
+  icon: LucideIcon
+  label: string
+  exact?: boolean
+}) {
+  const matchRoute = useMatchRoute()
+  const routeActive =
+    Boolean(matchRoute({ to, fuzzy: !exact })) ||
+    (to === '/daybook' &&
+      daybookRelatedPaths.some((path) => Boolean(matchRoute({ to: path }))))
+  const { isActive, onNavigate } = useOptimisticNavActive(to, routeActive)
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        tooltip="Reports"
-        isActive={reportsActive}
-        data-state={open ? 'open' : 'closed'}
-        onClick={() => setOpen((current) => !current)}
+      <motion.div
+        className="w-full"
+        data-motion-press=""
+        whileTap={{ scale: pressScaleCompact }}
+        transition={tapSpring}
       >
-        <FileBarChart />
-        <span>Reports</span>
-        <ChevronRight
-          className={cn(
-            'ml-auto size-4 shrink-0 transition-transform duration-200',
-            open && 'rotate-90',
-          )}
-        />
-      </SidebarMenuButton>
-      {open ? (
-        <SidebarMenuSub>
-          {reportNavItems.map((item) => (
-            <SidebarMenuSubItem key={item.name}>
-              <SidebarMenuSubButton
-                isActive={pathname === item.to}
-                render={<Link to={item.to} />}
-              >
-                <span>{item.name}</span>
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          ))}
-        </SidebarMenuSub>
-      ) : null}
+        <SidebarMenuButton
+          isActive={isActive}
+          tooltip={tooltip}
+          className={navButtonActiveClass}
+          render={<Link to={to} preload={false} onClick={onNavigate} />}
+        >
+          <NavHoverGhost />
+          {isActive ? (
+            <SlidingIndicator
+              layoutId="sidebar-nav-indicator"
+              className="bg-primary"
+            />
+          ) : null}
+          <Icon className={navIconClass} />
+          <span className="relative z-10 group-data-[collapsible=icon]:hidden">
+            {label}
+          </span>
+        </SidebarMenuButton>
+      </motion.div>
+    </SidebarMenuItem>
+  )
+})
+
+const ReportNavItem = memo(function ReportNavItem({
+  to,
+  label,
+}: {
+  to: AppPath
+  label: string
+}) {
+  const matchRoute = useMatchRoute()
+  const routeActive = Boolean(matchRoute({ to, fuzzy: false }))
+  const { isActive, onNavigate } = useOptimisticNavActive(to, routeActive)
+
+  return (
+    <SidebarMenuSubItem>
+      <motion.div
+        className="w-full"
+        data-motion-press=""
+        whileTap={{ scale: pressScaleCompact }}
+        transition={tapSpring}
+      >
+        <SidebarMenuSubButton
+          isActive={isActive}
+          className={reportSubButtonClass}
+          render={<Link to={to} preload={false} onClick={onNavigate} />}
+        >
+          <NavHoverGhost />
+          {isActive ? (
+            <SlidingIndicator
+              layoutId="sidebar-report-indicator"
+              className="bg-sidebar-accent"
+            />
+          ) : null}
+          <span className="relative z-10">{label}</span>
+        </SidebarMenuSubButton>
+      </motion.div>
+    </SidebarMenuSubItem>
+  )
+})
+
+function ReportsNavMenu() {
+  const navigate = useNavigate()
+  const matchRoute = useMatchRoute()
+  const { isMobile, state } = useSidebar()
+  const { pendingTo, setPendingTo } = useContext(PendingNavContext)
+  const collapsed = state === 'collapsed' && !isMobile
+  const reportsRouteActive = reportNavItems.some((item) =>
+    Boolean(matchRoute({ to: item.to, fuzzy: true })),
+  )
+  const reportsPending = pendingTo
+    ? reportNavItems.some((item) => item.to === pendingTo)
+    : false
+  const reportsActive = pendingTo ? reportsPending : reportsRouteActive
+  const [open, setOpen] = useState(reportsActive)
+
+  useEffect(() => {
+    if (reportsActive) setOpen(true)
+  }, [reportsActive])
+
+  return (
+    <SidebarMenuItem>
+      {collapsed ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <SidebarMenuButton
+                aria-label="Reports"
+                isActive={reportsActive}
+                className={navButtonActiveClass}
+              />
+            }
+          >
+            <NavHoverGhost />
+            {reportsActive ? (
+              <SlidingIndicator
+                layoutId="sidebar-nav-indicator"
+                className="bg-primary"
+              />
+            ) : null}
+            <FileBarChart className={navIconClass} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className="font-heading min-w-44"
+            side="right"
+            align="start"
+            sideOffset={8}
+          >
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Reports</DropdownMenuLabel>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            {reportNavItems.map((item) => {
+              const routeActive = Boolean(
+                matchRoute({ to: item.to, fuzzy: false }),
+              )
+              const isActive = pendingTo ? pendingTo === item.to : routeActive
+              return (
+                <DropdownMenuItem
+                  key={item.name}
+                  className={cn(isActive && 'bg-accent')}
+                  onClick={() => {
+                    setPendingTo(item.to)
+                    void navigate({ to: item.to })
+                  }}
+                >
+                  {item.name}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <>
+          <SidebarMenuButton
+            tooltip="Reports"
+            isActive={reportsActive}
+            className={navButtonActiveClass}
+            data-state={open ? 'open' : 'closed'}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <NavHoverGhost />
+            {reportsActive ? (
+              <SlidingIndicator
+                layoutId="sidebar-nav-indicator"
+                className="bg-primary"
+              />
+            ) : null}
+            <FileBarChart className={navIconClass} />
+            <span className="relative z-10">Reports</span>
+            <ChevronRight
+              className={cn(
+                'relative z-10 ml-auto size-4 shrink-0 transition-transform duration-200 ease-out',
+                open && 'rotate-90',
+              )}
+            />
+          </SidebarMenuButton>
+          {open ? (
+            <SidebarMenuSub>
+              {reportNavItems.map((item) => (
+                <ReportNavItem key={item.name} to={item.to} label={item.name} />
+              ))}
+            </SidebarMenuSub>
+          ) : null}
+        </>
+      )}
     </SidebarMenuItem>
   )
 }
 
 function NavMain() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const SettingsIcon = settingsNavItem.icon
-
   return (
-    <SidebarGroup className="font-heading px-2 py-3">
-      <SidebarGroupLabel className="text-muted-foreground font-heading h-7 px-3 text-xs font-medium tracking-normal normal-case">
-        Core operations
-      </SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu className="gap-1">
-          {coreNavItems.map((item) => {
-            const Icon = item.icon
-
-            return (
-              <SidebarMenuItem key={item.name}>
-                <SidebarMenuButton
-                  isActive={pathname === item.to || pathname.startsWith(`${item.to}/`)}
-                  tooltip={item.name}
-                  render={<Link to={item.to} />}
-                >
-                  <Icon />
-                  <span>{item.name}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )
-          })}
-          <ReportsNavMenu pathname={pathname} />
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              isActive={
-                pathname === settingsNavItem.to || pathname.startsWith(`${settingsNavItem.to}/`)
-              }
-              tooltip={settingsNavItem.name}
-              render={<Link to={settingsNavItem.to} />}
-            >
-              <SettingsIcon />
-              <span>{settingsNavItem.name}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <MotionConfig reducedMotion="user">
+      <PendingNavProvider>
+        <LayoutGroup id="sidebar-nav">
+          <SidebarGroup
+            className="font-heading px-2 py-3"
+            data-motion-press=""
+          >
+            <SidebarGroupLabel className="text-muted-foreground font-heading h-7 px-3 text-xs font-medium tracking-normal normal-case">
+              Core operations
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1 select-none">
+                {coreNavItems.map((item) => (
+                  <SidebarNavItem
+                    key={item.name}
+                    to={item.to}
+                    tooltip={item.name}
+                    icon={item.icon}
+                    label={item.name}
+                  />
+                ))}
+                <ReportsNavMenu />
+                <SidebarNavItem
+                  to={settingsNavItem.to}
+                  tooltip={settingsNavItem.name}
+                  icon={settingsNavItem.icon}
+                  label={settingsNavItem.name}
+                />
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </LayoutGroup>
+      </PendingNavProvider>
+    </MotionConfig>
   )
 }
 
 function OwnerNavMain() {
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-
   return (
-    <SidebarGroup className="font-heading px-2 py-3">
-      <SidebarGroupLabel className="text-muted-foreground font-heading h-7 px-3 text-xs font-medium tracking-normal normal-case">
-        Owner
-      </SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu className="gap-1">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              isActive={pathname === '/dashboard'}
-              tooltip="Dashboard"
-              render={<Link to="/dashboard" />}
-            >
-              <LayoutDashboard />
-              <span>Dashboard</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <MotionConfig reducedMotion="user">
+      <PendingNavProvider>
+        <LayoutGroup id="sidebar-owner-nav">
+          <SidebarGroup
+            className="font-heading px-2 py-3"
+            data-motion-press=""
+          >
+            <SidebarGroupLabel className="text-muted-foreground font-heading h-7 px-3 text-xs font-medium tracking-normal normal-case">
+              Owner
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1 select-none">
+                <SidebarNavItem
+                  to="/dashboard"
+                  tooltip="Dashboard"
+                  icon={LayoutDashboard}
+                  label="Dashboard"
+                  exact
+                />
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </LayoutGroup>
+      </PendingNavProvider>
+    </MotionConfig>
   )
 }
 

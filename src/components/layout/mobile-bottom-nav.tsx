@@ -19,13 +19,12 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import {
+  indicatorSpring,
   pressScaleCompact,
   pressScaleRow,
   tapSpring,
 } from '@/lib/motion'
 import { cn } from '@/lib/utils'
-
-const indicatorSpring = { type: 'spring' as const, stiffness: 420, damping: 34 }
 
 type AppPath =
   | '/daybook'

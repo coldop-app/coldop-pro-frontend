@@ -1,18 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageContent } from '@/components/layout/page-content'
+import { PeoplePage } from '@/features/people/components/people-page'
+import { PeoplePageSkeleton } from '@/features/people/components/people-page-skeleton'
+import { farmersQueryOptions } from '@/features/people/hooks/use-farmers'
+import { facilityProfileQueryOptions } from '@/features/settings/hooks/use-facility-profile'
+import { useSessionStore } from '@/stores/session-store'
 
 export const Route = createFileRoute('/_authenticated/people')({
+  loader: ({ context }) => {
+    const { activeOrganizationId } = useSessionStore.getState()
+    if (!activeOrganizationId) return
+
+    void context.queryClient.prefetchQuery(
+      farmersQueryOptions(activeOrganizationId),
+    )
+    void context.queryClient.prefetchQuery(
+      facilityProfileQueryOptions(activeOrganizationId),
+    )
+  },
+  pendingComponent: PeoplePageSkeleton,
   component: PeoplePage,
 })
-
-function PeoplePage() {
-  return (
-    <PageContent className="bg-muted">
-      <h1 className="text-lg font-medium tracking-tight">People</h1>
-      <div
-        aria-hidden
-        className="bg-card min-h-64 flex-1 rounded-xl ring-1 ring-foreground/5"
-      />
-    </PageContent>
-  )
-}
