@@ -20,4 +20,9 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    // Expose on LAN so phones / other devices on the same Wi‑Fi can open the app.
+    host: true,
+    port: 5173,
+  },
 })

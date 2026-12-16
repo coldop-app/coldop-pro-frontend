@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { UserPlus } from 'lucide-react';
+import { PageContent } from '@/components/layout/page-content';
 import {
   Card,
   CardContent,
@@ -277,7 +278,7 @@ export function CreateIncomingForm() {
   }, [createDefaultValues, form, resetCropComboboxState]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+    <PageContent>
     <Card className="mx-auto w-full max-w-4xl shadow-sm">
       <CardHeader className="bg-muted/30 border-b px-4 pb-6 sm:px-6">
         <CardTitle className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">
@@ -621,6 +622,6 @@ export function CreateIncomingForm() {
         }}
       />
     </Card>
-    </div>
+    </PageContent>
   );
 }

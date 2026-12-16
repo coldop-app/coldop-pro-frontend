@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { PageContent } from '@/components/layout/page-content'
 
 export const Route = createFileRoute('/_authenticated/analytics')({
   component: AnalyticsPage,
@@ -6,9 +7,12 @@ export const Route = createFileRoute('/_authenticated/analytics')({
 
 function AnalyticsPage() {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 bg-muted p-4">
+    <PageContent className="bg-muted">
       <h1 className="text-lg font-medium tracking-tight">Analytics</h1>
-      <div aria-hidden className="bg-card min-h-64 flex-1 rounded-xl ring-1 ring-foreground/5" />
-    </div>
+      <div
+        aria-hidden
+        className="bg-card min-h-64 flex-1 rounded-xl ring-1 ring-foreground/5"
+      />
+    </PageContent>
   )
 }

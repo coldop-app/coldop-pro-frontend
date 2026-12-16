@@ -1,5 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  ChevronRight,
+  SlidersHorizontal,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { PageContent } from '@/components/layout/page-content'
 import {
   Card,
   CardAction,
@@ -11,7 +18,7 @@ import {
 const settingsModules: {
   title: string
   description: string
-  to: '/settings/profile' | '/settings/preferences'
+  to: '/settings/profile' | '/settings/preferences' | '/settings/users'
   icon: LucideIcon
 }[] = [
   {
@@ -26,11 +33,17 @@ const settingsModules: {
     to: '/settings/preferences',
     icon: SlidersHorizontal,
   },
+  {
+    title: 'Manage Users',
+    description: 'People who can access this cold storage',
+    to: '/settings/users',
+    icon: Users,
+  },
 ]
 
 export function SettingsPage() {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
+    <PageContent>
       <nav aria-label="Settings">
         <ul className="grid gap-3 md:grid-cols-2">
           {settingsModules.map((item) => {
@@ -54,7 +67,10 @@ export function SettingsPage() {
                         </div>
                       </div>
                       <CardAction className="self-center">
-                        <ChevronRight className="text-muted-foreground size-4" aria-hidden />
+                        <ChevronRight
+                          className="text-muted-foreground size-4"
+                          aria-hidden
+                        />
                       </CardAction>
                     </CardHeader>
                   </Card>
@@ -64,6 +80,6 @@ export function SettingsPage() {
           })}
         </ul>
       </nav>
-    </div>
+    </PageContent>
   )
 }

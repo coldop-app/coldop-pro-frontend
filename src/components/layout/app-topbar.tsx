@@ -183,6 +183,10 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     return crumbs({ label: 'Settings', path: '/settings' }, { label: 'Profile' })
   }
 
+  if (path === '/settings/users') {
+    return crumbs({ label: 'Settings', path: '/settings' }, { label: 'Manage Users' })
+  }
+
   if (path.startsWith('/settings')) {
     return crumbs({ label: 'Settings', path: '/settings' })
   }
