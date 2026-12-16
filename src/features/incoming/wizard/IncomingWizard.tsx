@@ -15,7 +15,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { CreateIncomingFormSkeleton } from '@/features/incoming/components/create-incoming-form-skeleton'
 import { useCreateIncomingGatePass } from '@/features/incoming/hooks/use-create-incoming-gate-pass'
 import { useNextGatePassNumber } from '@/features/incoming/hooks/use-next-gate-pass-number'
+import { useUpdateIncomingGatePass } from '@/features/incoming/hooks/use-update-incoming-gate-pass'
 import { createIncomingFormSchema } from '@/features/incoming/schemas/incoming-form-schema'
+import type { IncomingGatePassDetails } from '@/features/incoming/types'
 import {
   activeStockFilterOptions,
   buildIncomingFormSchemaConfig,
@@ -28,6 +30,11 @@ import {
   toComboboxOptions,
 } from '@/features/incoming/utils/incoming-preferences'
 import { toCreateIncomingGatePassInput } from '@/features/incoming/utils/to-create-incoming-gate-pass-input'
+import {
+  stockMovedLotIds,
+  toEditIncomingWizardValues,
+} from '@/features/incoming/utils/to-edit-incoming-wizard-values'
+import { toUpdateIncomingGatePassInput } from '@/features/incoming/utils/to-update-incoming-gate-pass-input'
 import { ChargesStep } from '@/features/incoming/wizard/charges-step'
 import {
   clearIncomingWizardDraft,
@@ -72,6 +79,9 @@ type Props = {
   step: StepId | undefined
   onStepChange: (step: StepId, options?: { replace?: boolean }) => void
   onComplete: () => Promise<void> | void
+  /** Edit mode: prefill from an existing posted gate pass. */
+  mode?: 'create' | 'edit'
+  editGatePass?: IncomingGatePassDetails
 }
 
 /**
@@ -85,11 +95,13 @@ export function IncomingWizard(props: Props) {
   const farmersQuery = useFarmers(organizationId)
   const chambersQuery = useChambers(organizationId)
 
+  const mode = props.mode ?? 'create'
+
   if (!organizationId) {
     return (
       <div className="mx-auto w-full max-w-4xl p-4">
         <p className="text-muted-foreground text-sm">
-          Select a cold storage to create an incoming gate pass.
+          Select a cold storage to {mode === 'edit' ? 'edit' : 'create'} an incoming gate pass.
         </p>
       </div>
     )
@@ -213,7 +225,10 @@ function IncomingWizardForm({
   commodities,
   farmers,
   chambers,
+  mode = 'create',
+  editGatePass,
 }: FormProps) {
+  const isEdit = mode === 'edit' && editGatePass != null
   const userId = useSessionStore((state) => state.user?.id)
   const draftKey = incomingDraftKey(organizationId, userId)
 
@@ -221,11 +236,23 @@ function IncomingWizardForm({
   const chargesQuery = useCharges(organizationId)
   const charges = chargesQuery.data
   const createGatePass = useCreateIncomingGatePass(organizationId)
-  const { data: nextGatePass, isPending: isNextGatePassPending } =
-    useNextGatePassNumber(organizationId)
-  const nextGatePassLabel = nextGatePass
-    ? `#${nextGatePass.gatePassNumber.toLocaleString('en-IN')}`
-    : 'New'
+  const updateGatePass = useUpdateIncomingGatePass(organizationId)
+  const { data: nextGatePass, isPending: isNextGatePassPending } = useNextGatePassNumber(
+    isEdit ? null : organizationId,
+  )
+  const quantityLockedRowIds = useMemo(
+    () => (editGatePass ? stockMovedLotIds(editGatePass) : undefined),
+    [editGatePass],
+  )
+  const existingLotIds = useMemo(
+    () => new Set(editGatePass?.lots.map((lot) => lot.id) ?? []),
+    [editGatePass],
+  )
+  const nextGatePassLabel = isEdit
+    ? `#${editGatePass.gatePassNumber.toLocaleString('en-IN')}`
+    : nextGatePass
+      ? `#${nextGatePass.gatePassNumber.toLocaleString('en-IN')}`
+      : 'New'
 
   const enableWeightTracking = coldStoragePreferences.enableWeightTracking
   const stockFilterEnabled = coldStoragePreferences.stockFilterEnabled
@@ -242,6 +269,7 @@ function IncomingWizardForm({
   )
 
   const [initialDraft] = useState(() => {
+    if (isEdit) return null
     const draft = readIncomingWizardDraft(draftKey)
     if (!hasMeaningfulDraft(draft)) return null
     return {
@@ -262,8 +290,28 @@ function IncomingWizardForm({
     }
   })
 
+  const editBagSizeIds = useMemo(
+    () =>
+      editGatePass
+        ? getBagSizeIdsForCommodity(
+            getCommodityById(activeCommodities, editGatePass.commodityId) ??
+              getCommodityById(commodities, editGatePass.commodityId),
+          )
+        : [],
+    [activeCommodities, commodities, editGatePass],
+  )
+
+  const editInitialValues = useMemo(
+    () =>
+      editGatePass ? toEditIncomingWizardValues(editGatePass, editBagSizeIds) : null,
+    [editBagSizeIds, editGatePass],
+  )
+
   const [selectedCommodityId, setSelectedCommodityId] = useState(
-    () => initialDraft?.values.gatePass.commodity || initialCommodityId,
+    () =>
+      editInitialValues?.gatePass.commodity ||
+      initialDraft?.values.gatePass.commodity ||
+      initialCommodityId,
   )
   const resolvedCommodityId = selectedCommodityId || initialCommodityId
 
@@ -283,6 +331,7 @@ function IncomingWizardForm({
 
   const [initialValues] = useState(
     () =>
+      editInitialValues ??
       initialDraft?.values ??
       createEmptyIncomingWizardValues(initialCommodityId, initialBagSizeIds, todayIso),
   )
@@ -318,47 +367,59 @@ function IncomingWizardForm({
         chargeIdSet.has(id),
       )
 
+      const mappingOptions = {
+        stockFilterEnabled,
+        enableWeightTracking,
+        labourThekedarLedgerId:
+          chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
+        chargeIds,
+        recoverChargeIds,
+      }
+
       try {
-        await createGatePass.mutateAsync(
-          toCreateIncomingGatePassInput(payload.gatePass, {
-            stockFilterEnabled,
-            enableWeightTracking,
-            labourThekedarLedgerId:
-              chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-            chargeIds,
-            recoverChargeIds,
-          }),
-        )
+        if (isEdit && editGatePass) {
+          await updateGatePass.mutateAsync({
+            gatePassId: editGatePass.id,
+            input: toUpdateIncomingGatePassInput(payload.gatePass, {
+              ...mappingOptions,
+              existingLotIds,
+            }),
+          })
+        } else {
+          await createGatePass.mutateAsync(
+            toCreateIncomingGatePassInput(payload.gatePass, mappingOptions),
+          )
+        }
       } catch (error) {
         // The mutation already raised a toast; keep the reason visible next to the form too.
         setSubmitError(
           error instanceof ApiError && error.message
             ? error.message
-            : 'We could not create the gate pass. Please try again.',
+            : `We could not ${isEdit ? 'update' : 'create'} the gate pass. Please try again.`,
         )
         return
       }
 
       skipDraftPersistRef.current = true
-      clearIncomingWizardDraft(draftKey)
+      if (!isEdit) clearIncomingWizardDraft(draftKey)
       await onComplete()
     },
   })
 
   useEffect(() => {
     const subscription = form.store.subscribe(() => {
-      if (skipDraftPersistRef.current) return
       const values = form.store.state.values
       const commodity = values.gatePass.commodity
       if (commodity && commodity !== selectedCommodityId) {
         setSelectedCommodityId(commodity)
       }
+      if (isEdit || skipDraftPersistRef.current) return
       saveDraft(draftKey, values, activeStepRef.current)
     })
     return () => {
       subscription.unsubscribe()
     }
-  }, [form.store, saveDraft, draftKey, selectedCommodityId])
+  }, [form.store, saveDraft, draftKey, selectedCommodityId, isEdit])
 
   const furthest = useSelector(form.store, (s) => getFurthestStepIndex(s.values, gatePassSchema))
   const requested = step ?? initialDraft?.step ?? 'gatePass'
@@ -371,9 +432,9 @@ function IncomingWizardForm({
   }, [activeStep, step, onStepChange])
 
   useEffect(() => {
-    if (skipDraftPersistRef.current) return
+    if (isEdit || skipDraftPersistRef.current) return
     saveStep(draftKey, activeStep)
-  }, [activeStep, saveStep, draftKey])
+  }, [activeStep, saveStep, draftKey, isEdit])
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef(activeStep)
@@ -476,26 +537,39 @@ function IncomingWizardForm({
   const handleReset = useCallback(() => {
     skipDraftPersistRef.current = true
 
-    const emptyValues = createEmptyIncomingWizardValues(
-      initialCommodityId,
-      getBagSizeIdsForCommodity(getCommodityById(activeCommodities, initialCommodityId)),
-      new Date().toISOString(),
-    )
+    const resetValues =
+      isEdit && editGatePass
+        ? toEditIncomingWizardValues(editGatePass, editBagSizeIds)
+        : createEmptyIncomingWizardValues(
+            initialCommodityId,
+            getBagSizeIdsForCommodity(getCommodityById(activeCommodities, initialCommodityId)),
+            new Date().toISOString(),
+          )
 
-    form.reset(emptyValues)
-    setSelectedCommodityId(initialCommodityId)
+    form.reset(resetValues)
+    setSelectedCommodityId(resetValues.gatePass.commodity || initialCommodityId)
     setSubmitError(null)
     setWizardResetKey((key) => key + 1)
-    clearIncomingWizardDraft(draftKey)
+    if (!isEdit) clearIncomingWizardDraft(draftKey)
     onStepChange('gatePass', { replace: true })
 
     // Re-enable draft persistence after reset side-effects settle.
     queueMicrotask(() => {
       skipDraftPersistRef.current = false
     })
-  }, [activeCommodities, draftKey, form, initialCommodityId, onStepChange])
+  }, [
+    activeCommodities,
+    draftKey,
+    editBagSizeIds,
+    editGatePass,
+    form,
+    initialCommodityId,
+    isEdit,
+    onStepChange,
+  ])
 
-  const isBusy = form.state.isSubmitting || createGatePass.isPending
+  const isBusy =
+    form.state.isSubmitting || createGatePass.isPending || updateGatePass.isPending
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -524,7 +598,7 @@ function IncomingWizardForm({
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                   Incoming Gate Pass{' '}
-                  {isNextGatePassPending ? (
+                  {!isEdit && isNextGatePassPending ? (
                     <Skeleton className="inline-block h-3 w-[4ch] align-middle" />
                   ) : (
                     <span className="text-primary tabular-nums">{nextGatePassLabel}</span>
@@ -539,7 +613,7 @@ function IncomingWizardForm({
             <div className="hidden md:block">
               <CardTitle className="font-heading text-xl font-semibold tracking-tight sm:text-2xl">
                 Incoming Gate Pass{' '}
-                {isNextGatePassPending ? (
+                {!isEdit && isNextGatePassPending ? (
                   <Skeleton
                     className="inline-block h-[1.1em] w-[5ch] align-[-0.15em]"
                     aria-label="Loading gate pass number"
@@ -549,7 +623,9 @@ function IncomingWizardForm({
                 )}
               </CardTitle>
               <CardDescription className="mt-1.5">
-                Create an incoming gate pass in four steps.
+                {isEdit
+                  ? 'Edit this incoming gate pass in four steps.'
+                  : 'Create an incoming gate pass in four steps.'}
               </CardDescription>
             </div>
 
@@ -589,6 +665,7 @@ function IncomingWizardForm({
                 enableWeightTracking={enableWeightTracking}
                 customMarkaEnabled={customMarkaEnabled}
                 markaFormat={markaFormat}
+                quantityLockedRowIds={quantityLockedRowIds}
               />
             ) : null}
 
@@ -667,7 +744,15 @@ function IncomingWizardForm({
               Reset form
             </Button>
             <Button type="button" disabled={isBusy} onClick={submitCurrentStep} className="min-w-28">
-              {activeStep === 'review' ? (isBusy ? 'Submitting…' : 'Confirm & submit') : 'Next'}
+              {activeStep === 'review'
+                ? isBusy
+                  ? isEdit
+                    ? 'Saving…'
+                    : 'Submitting…'
+                  : isEdit
+                    ? 'Save changes'
+                    : 'Confirm & submit'
+                : 'Next'}
             </Button>
           </div>
         </div>

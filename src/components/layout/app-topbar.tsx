@@ -151,6 +151,13 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     )
   }
 
+  if (path === '/incoming/edit-history') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Incoming edit history' },
+    )
+  }
+
   if (path === '/people') {
     return crumbs({ label: 'People', path: '/people' })
   }

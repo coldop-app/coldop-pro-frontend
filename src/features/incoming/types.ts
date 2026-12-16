@@ -140,6 +140,16 @@ export type CreateIncomingGatePassInput = {
   recoverChargeIds?: string[]
 }
 
+export type UpdateIncomingGatePassLotInput = CreateIncomingGatePassLotInput & {
+  /** Existing lot id — omit for newly added lots. */
+  id?: string
+}
+
+/** PATCH body for `/incoming-gate-passes/:id` (without `organizationId`). */
+export type UpdateIncomingGatePassInput = Omit<CreateIncomingGatePassInput, 'lots'> & {
+  lots: UpdateIncomingGatePassLotInput[]
+}
+
 export type VoidIncomingGatePassInput = {
   reason?: string
 }
@@ -148,5 +158,37 @@ export type ListIncomingGatePassesParams = {
   q?: string
   farmerAccountId?: string
   status?: GatePassStatus
+  limit?: number
+}
+
+export type IncomingGatePassEditChange = {
+  path: string
+  from: unknown
+  to: unknown
+}
+
+export type IncomingGatePassEditLogEntry = {
+  id: string
+  organizationId: string
+  gatePassId: string
+  gatePassNumber: number
+  manualParchiNumber: string | null
+  entryDate: string
+  farmerName: string
+  actorUserId: string
+  actorName: string
+  ipAddress: string | null
+  userAgent: string | null
+  changes: IncomingGatePassEditChange[]
+  createdAt: string
+}
+
+export type IncomingGatePassEditLogPage = {
+  items: IncomingGatePassEditLogEntry[]
+  nextCursor: string | null
+}
+
+export type ListIncomingGatePassEditLogsParams = {
+  gatePassId?: string
   limit?: number
 }

@@ -72,9 +72,13 @@ const createActions: { label: string; icon: LucideIcon; to?: "/incoming/new" }[]
   { label: "Transfer stock", icon: ArrowLeftRightIcon },
 ]
 
-const moreActions: { label: string; icon: LucideIcon }[] = [
+const moreActions: {
+  label: string
+  icon: LucideIcon
+  to?: "/incoming/edit-history"
+}[] = [
   { label: "Get Reports", icon: FileTextIcon },
-  { label: "Incoming edit history", icon: HistoryIcon },
+  { label: "Incoming edit history", icon: HistoryIcon, to: "/incoming/edit-history" },
   { label: "Outgoing edit history", icon: HistoryIcon },
 ]
 
@@ -494,18 +498,22 @@ export function DaybookFilters({
                 <MoreHorizontalIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem>
-                  <FileTextIcon />
-                  Get Reports
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <HistoryIcon />
-                  Incoming edit history
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <HistoryIcon />
-                  Outgoing edit history
-                </DropdownMenuItem>
+                {moreActions.map((action) =>
+                  action.to ? (
+                    <DropdownMenuItem
+                      key={action.label}
+                      render={<Link to={action.to} />}
+                    >
+                      <action.icon />
+                      {action.label}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={action.label}>
+                      <action.icon />
+                      {action.label}
+                    </DropdownMenuItem>
+                  ),
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

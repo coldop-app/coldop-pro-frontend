@@ -103,7 +103,11 @@ const settingsNavItem = {
   icon: Settings,
 } satisfies NavItem
 
-const daybookRelatedPaths = ['/incoming/new', '/incoming/edit'] as const
+const daybookRelatedPaths = [
+  '/incoming/new',
+  '/incoming/edit',
+  '/incoming/edit-history',
+] as const
 
 // Keep button background transparent — hover wash lives on NavHoverGhost so it
 // never fights the sliding active pill (optimistic data-active before layout).

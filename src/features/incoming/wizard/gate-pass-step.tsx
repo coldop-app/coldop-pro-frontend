@@ -66,6 +66,7 @@ export const GatePassStep = withForm({
     enableWeightTracking: false,
     customMarkaEnabled: false,
     markaFormat: null as string | null,
+    quantityLockedRowIds: undefined as ReadonlySet<string> | undefined,
   },
   render: function GatePassStepRender({
     form,
@@ -78,6 +79,7 @@ export const GatePassStep = withForm({
     coldStoragePreferences,
     organizationId,
     nextGatePassNumber,
+    quantityLockedRowIds,
     enableWeightTracking,
     customMarkaEnabled,
     markaFormat,
@@ -505,6 +507,7 @@ export const GatePassStep = withForm({
                         enableWeightTracking={enableWeightTracking}
                         customMarkaEnabled={customMarkaEnabled}
                         markaPrefix={markaPrefix}
+                        quantityLockedRowIds={quantityLockedRowIds}
                       />
                     )
                   }}

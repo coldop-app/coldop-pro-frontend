@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
   Ban,
+  Calendar,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -42,6 +43,18 @@ function formatQty(value: number) {
 
 function formatWeight(value: number | null) {
   return value == null ? null : `${value.toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
+}
+
+/** Date-only Asia/Kolkata en-IN for gate pass `entryDate` (`YYYY-MM-DD`). */
+function formatEntryDate(entryDate: string) {
+  const parsed = new Date(`${entryDate}T00:00:00+05:30`);
+  if (Number.isNaN(parsed.getTime())) return entryDate;
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(parsed);
 }
 
 function formatVoidedAt(iso: string | null) {
@@ -148,7 +161,7 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
             ) : null}
             {isVoided ? <Badge variant="destructive">Voided</Badge> : null}
           </div>
-          <CardDescription className="text-xs">{gatePass.displayDate}</CardDescription>
+          <CardDescription className="text-xs">System {gatePass.displayDate}</CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -183,11 +196,15 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
 
       <CardContent className="pt-5">
         <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-          <SummaryField label="Farmer" value={gatePass.farmerName} icon={User} />
           <SummaryField
-            label="Account"
-            value={`#${gatePass.accountNumber}`}
-            valueClassName="font-mono tabular-nums"
+            label="Farmer"
+            value={`${gatePass.farmerName} (#${gatePass.accountNumber})`}
+            icon={User}
+          />
+          <SummaryField
+            label="Date"
+            value={formatEntryDate(gatePass.entryDate)}
+            icon={Calendar}
           />
           <SummaryField label="Variety" value={gatePass.varietyLabel ?? EMPTY} icon={Package} />
           <SummaryField label="Lot No" value={lotNumberLabel} valueClassName="font-mono tabular-nums" />
@@ -398,7 +415,9 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
             className="bg-background h-8 px-2 sm:px-3"
             aria-label="Edit"
             disabled={isVoided}
-            render={<Link to="/incoming/edit" />}
+            render={
+              <Link to="/incoming/edit" search={{ gatePassId: gatePass.id }} />
+            }
           >
             <Pencil className="h-3.5 w-3.5 sm:mr-2" />
             <span className="hidden sm:inline">Edit</span>

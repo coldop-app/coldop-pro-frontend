@@ -120,6 +120,8 @@ type IncomingQuantitiesSectionProps = {
   enableWeightTracking?: boolean;
   /** Disable quantity/structure edits while still allowing location and paltai. */
   lockQuantities?: boolean;
+  /** Per-row quantity locks (stock already moved on that lot). */
+  quantityLockedRowIds?: ReadonlySet<string>;
   /** When true and markaPrefix is set, auto-fill lotNumber as prefix/qty. */
   customMarkaEnabled?: boolean;
   markaPrefix?: string | null;
@@ -235,6 +237,7 @@ export function IncomingQuantitiesSection({
   enablePaltai = false,
   enableWeightTracking = false,
   lockQuantities = false,
+  quantityLockedRowIds,
   customMarkaEnabled = false,
   markaPrefix = null,
 }: IncomingQuantitiesSectionProps) {
@@ -245,9 +248,12 @@ export function IncomingQuantitiesSection({
     () => new Map(bagSizeOptions.map((option) => [option.id, option.label])),
     [bagSizeOptions],
   );
+  const isRowQuantityLocked = (rowId: string) =>
+    lockQuantities || Boolean(quantityLockedRowIds?.has(rowId));
+  const hasAnyQuantityLock = lockQuantities || (quantityLockedRowIds?.size ?? 0) > 0;
 
   const applyAutoLotForRow = (rowId: string, index: number, qty: number | undefined) => {
-    if (!customMarkaEnabled || lockQuantities) return;
+    if (!customMarkaEnabled || isRowQuantityLocked(rowId)) return;
 
     const nextAuto = buildMarkaLotNumber(markaPrefix, qty);
     if (!nextAuto) return;
@@ -271,7 +277,7 @@ export function IncomingQuantitiesSection({
       applyAutoLotForRow(row.id, index, row.qty);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when marka inputs change
-  }, [customMarkaEnabled, markaPrefix, lockQuantities]);
+  }, [customMarkaEnabled, markaPrefix, lockQuantities, quantityLockedRowIds]);
 
   const allowedSizeSchema = z
     .string()
@@ -307,8 +313,8 @@ export function IncomingQuantitiesSection({
         another row with the same size but a different location. Use Apply to all to copy the first
         completed location to every row. Rows with zero or empty quantity are ignored on submit.
         {enableWeightTracking ? ' Enter weight for each line with a quantity.' : null}
-        {lockQuantities
-          ? ' Bag quantities are locked because stock has moved; you can still update location and add paltai.'
+        {hasAnyQuantityLock
+          ? ' Some bag quantities are locked because stock has moved; you can still update location and lot number on those lines.'
           : null}
         {enablePaltai
           ? ' Use Add Paltai to move stock to a new location and keep the previous location in history.'
@@ -379,7 +385,9 @@ export function IncomingQuantitiesSection({
                   </div>
 
                   <div className="divide-border divide-y">
-                    {field.state.value.map((row, index) => (
+                    {field.state.value.map((row, index) => {
+                      const quantityLocked = isRowQuantityLocked(row.id);
+                      return (
                       <div
                         key={row.id}
                         className={`${rowShellClass} ${gridClass}`}
@@ -403,7 +411,7 @@ export function IncomingQuantitiesSection({
                                 errors={subField.state.meta.errors}
                                 onBlur={subField.handleBlur}
                                 onValueChange={subField.handleChange}
-                                disabled={lockQuantities}
+                                disabled={quantityLocked}
                               />
                             )}
                           </form.Field>
@@ -446,9 +454,9 @@ export function IncomingQuantitiesSection({
                                     applyAutoLotForRow(row.id, index, nextQty);
                                   }}
                                   aria-invalid={isInvalid}
-                                  disabled={lockQuantities}
+                                  disabled={quantityLocked}
                                   title={
-                                    lockQuantities
+                                    quantityLocked
                                       ? 'Quantity cannot be changed because stock has moved'
                                       : undefined
                                   }
@@ -491,9 +499,9 @@ export function IncomingQuantitiesSection({
                                       subField.handleChange(parseOptionalNumber(e.target.value))
                                     }
                                     aria-invalid={isInvalid}
-                                    disabled={lockQuantities}
+                                    disabled={quantityLocked}
                                     title={
-                                      lockQuantities
+                                      quantityLocked
                                         ? 'Weight cannot be changed because stock has moved'
                                         : undefined
                                     }
@@ -619,7 +627,7 @@ export function IncomingQuantitiesSection({
                                 </FieldLabel>
                                 <div
                                   className={
-                                    row.isExtra && !lockQuantities
+                                    row.isExtra && !quantityLocked
                                       ? 'flex min-w-0 items-start gap-1'
                                       : 'min-w-0'
                                   }
@@ -636,12 +644,12 @@ export function IncomingQuantitiesSection({
                                     placeholder="R"
                                     autoComplete="off"
                                     className={
-                                      row.isExtra && !lockQuantities
+                                      row.isExtra && !quantityLocked
                                         ? `${locationInputClass} min-w-0 flex-1`
                                         : `${locationInputClass} w-full min-w-0`
                                     }
                                   />
-                                  {row.isExtra && !lockQuantities ? (
+                                  {row.isExtra && !quantityLocked ? (
                                     <Button
                                       type="button"
                                       variant="outline"
@@ -719,7 +727,8 @@ export function IncomingQuantitiesSection({
                         </form.Field>
                       </div>
                     </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 
