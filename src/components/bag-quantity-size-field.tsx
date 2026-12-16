@@ -1,29 +1,35 @@
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { useMemo, useState } from 'react';
+
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  filterAndSortOptions,
+  SearchableOptionCombobox,
+} from '@/components/searchable-option-combobox';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 
 export type BagSizeSelectValue = string;
 
+export type BagSizeOption = {
+  id: string;
+  label: string;
+};
+
 type FixedBagSizeLabelProps = {
   size: string;
+  label?: string;
   rowIndex: number;
 };
 
-/** Default bag-size rows: fixed label, order from BAG_SIZES. */
-export function FixedBagSizeLabel({ size, rowIndex }: FixedBagSizeLabelProps) {
+/** Default bag-size rows: fixed label, order from configured sizes. */
+export function FixedBagSizeLabel({ size, label, rowIndex }: FixedBagSizeLabelProps) {
+  const display = label?.trim() || size;
   return (
     <div
       className="flex min-h-8 min-w-0 items-center sm:min-h-9"
-      aria-label={`Size (row ${rowIndex + 1}): ${size}`}
+      aria-label={`Size (row ${rowIndex + 1}): ${display}`}
     >
-      <span className="text-foreground truncate text-xs font-medium sm:text-sm" title={size}>
-        {size}
+      <span className="text-foreground truncate text-xs font-medium sm:text-sm" title={display}>
+        {display}
       </span>
     </div>
   );
@@ -34,7 +40,8 @@ type BagSizeSelectFieldProps = {
   name: string;
   value: string;
   rowIndex: number;
-  sizes: string[];
+  sizes?: string[];
+  options?: BagSizeOption[];
   isInvalid: boolean;
   errors?: Array<{ message?: string } | undefined>;
   labelClassName?: string;
@@ -51,6 +58,7 @@ export function BagSizeSelectField({
   value,
   rowIndex,
   sizes,
+  options,
   isInvalid,
   errors,
   labelClassName = 'md:sr-only',
@@ -59,34 +67,48 @@ export function BagSizeSelectField({
   onBlur,
   onValueChange,
 }: BagSizeSelectFieldProps) {
+  const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
+
+  const resolvedOptions: BagSizeOption[] = useMemo(
+    () =>
+      options ??
+      (sizes ?? []).map((size) => ({
+        id: size,
+        label: size,
+      })),
+    [options, sizes],
+  );
+
+  const sortedOptions = useMemo(
+    () => filterAndSortOptions(search, resolvedOptions),
+    [search, resolvedOptions],
+  );
+
   return (
     <Field data-invalid={isInvalid}>
       <FieldLabel htmlFor={id} className={cn(labelClassName)}>
         Size (row {rowIndex + 1})
       </FieldLabel>
-      <Select
-        value={value || undefined}
+      <SearchableOptionCombobox
+        id={id}
+        name={name}
+        value={value}
         onValueChange={(next) => onValueChange(next as BagSizeSelectValue)}
+        onBlur={onBlur}
+        isInvalid={isInvalid}
+        placeholder="Select size"
+        popupSearchPlaceholder="Search sizes"
+        emptyMessage="No sizes found."
+        options={resolvedOptions}
+        sortedOptions={sortedOptions}
+        search={search}
+        setSearch={setSearch}
+        open={open}
+        setOpen={setOpen}
         disabled={disabled}
-      >
-        <SelectTrigger
-          id={id}
-          name={name}
-          className={cn('w-full', triggerClassName)}
-          onBlur={onBlur}
-          aria-invalid={isInvalid}
-          disabled={disabled}
-        >
-          <SelectValue placeholder="Select size" />
-        </SelectTrigger>
-        <SelectContent>
-          {sizes.map((size) => (
-            <SelectItem key={size} value={size}>
-              {size}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        triggerClassName={triggerClassName}
+      />
       {isInvalid && <FieldError errors={errors} />}
     </Field>
   );

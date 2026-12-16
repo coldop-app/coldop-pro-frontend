@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import {
+  Ban,
   ChevronDown,
   ChevronUp,
   FileText,
@@ -27,6 +28,30 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatInr } from '@/features/finances/shared/format-currency';
+import type { IncomingGatePassSummary } from '@/features/incoming/types';
+
+const EMPTY = '—';
+
+function formatQty(value: number) {
+  return value.toLocaleString('en-IN');
+}
+
+function formatWeight(value: number | null) {
+  return value == null ? null : `${value.toLocaleString('en-IN', { maximumFractionDigits: 3 })} kg`;
+}
+
+function formatVoidedAt(iso: string | null) {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
+}
 
 interface InfoBlockProps {
   label: string;
@@ -68,53 +93,102 @@ const SummaryField = ({ label, value, icon: Icon, valueClassName }: SummaryField
   </div>
 );
 
-export function IncomingGatePassCard() {
+type IncomingGatePassCardProps = {
+  gatePass: IncomingGatePassSummary;
+  /** Opens the void flow for this gate pass. Hidden when omitted or already voided. */
+  onVoid?: (gatePass: IncomingGatePassSummary) => void;
+};
+
+export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const isVoided = gatePass.status === 'voided';
+  const lotNumbers = [
+    ...new Set(gatePass.lots.map((lot) => lot.lotNumber?.trim()).filter((value): value is string => !!value)),
+  ];
+  const lotNumberLabel = lotNumbers.length > 0 ? lotNumbers.join(', ') : EMPTY;
+  const totalWeightLabel = formatWeight(gatePass.totalWeight);
+  const hasWeight = gatePass.lots.some((lot) => lot.initialWeight != null);
+  const hasLotNumbers = lotNumbers.length > 0;
+  const voidedOn = formatVoidedAt(gatePass.voidedAt);
+  const showCharges = gatePass.rentAmount > 0 || gatePass.labourAmount > 0;
+
   return (
-    <Card className="card-hover border-border/60 overflow-hidden">
+    <Card className={cn('card-hover border-border/60 overflow-hidden', isVoided && 'opacity-80')}>
       <CardHeader className="border-border/40 bg-muted/10 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <span className="bg-primary h-2 w-2 rounded-full" />
-              IGP <span className="text-primary font-mono tabular-nums">#111</span>
+              <span
+                className={cn('h-2 w-2 rounded-full', isVoided ? 'bg-destructive' : 'bg-primary')}
+              />
+              IGP{' '}
+              <span
+                className={cn(
+                  'font-mono tabular-nums',
+                  isVoided ? 'text-muted-foreground line-through' : 'text-primary',
+                )}
+              >
+                #{gatePass.gatePassNumber.toLocaleString('en-IN')}
+              </span>
             </CardTitle>
-            <Badge
-              variant="outline"
-              className="bg-background font-mono text-xs uppercase tabular-nums"
-            >
-              Manual: 78
-            </Badge>
+            {gatePass.manualParchiNumber ? (
+              <Badge
+                variant="outline"
+                className="bg-background max-w-40 truncate font-mono text-xs uppercase tabular-nums"
+                title={gatePass.manualParchiNumber}
+              >
+                Parchi: {gatePass.manualParchiNumber}
+              </Badge>
+            ) : null}
+            {isVoided ? <Badge variant="destructive">Voided</Badge> : null}
           </div>
-          <CardDescription className="text-xs">19 Nov 2026, 03:06 pm</CardDescription>
+          <CardDescription className="text-xs">{gatePass.displayDate}</CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Badge variant="outline" className="bg-background max-w-36 truncate text-xs" title="OWNED">
-            OWNED
-          </Badge>
-          <Badge variant="outline" className="bg-background text-xs" title="K. Jyoti">
-            K. Jyoti
-          </Badge>
-          <Badge variant="outline" className="bg-background text-xs" title="OPEN">
-            OPEN
-          </Badge>
+          {gatePass.stockFilterLabel ? (
+            <Badge
+              variant="outline"
+              className="bg-background max-w-36 truncate text-xs"
+              title={gatePass.stockFilterLabel}
+            >
+              {gatePass.stockFilterLabel}
+            </Badge>
+          ) : null}
+          {gatePass.varietyLabel ? (
+            <Badge
+              variant="outline"
+              className="bg-background max-w-36 truncate text-xs"
+              title={gatePass.varietyLabel}
+            >
+              {gatePass.varietyLabel}
+            </Badge>
+          ) : null}
           <Badge variant="outline" className="bg-background text-xs tabular-nums">
-            100 Bags
+            {formatQty(gatePass.totalBags)} {gatePass.totalBags === 1 ? 'Bag' : 'Bags'}
           </Badge>
+          {totalWeightLabel ? (
+            <Badge variant="outline" className="bg-background text-xs tabular-nums">
+              {totalWeightLabel}
+            </Badge>
+          ) : null}
         </div>
       </CardHeader>
 
       <CardContent className="pt-5">
         <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-          <SummaryField label="Farmer" value="Rishi" icon={User} />
-          <SummaryField label="Account" value="#3" valueClassName="font-mono tabular-nums" />
-          <SummaryField label="Variety" value="K. Jyoti" icon={Package} />
-          <SummaryField label="Lot No" value="78/100" valueClassName="font-mono tabular-nums" />
+          <SummaryField label="Farmer" value={gatePass.farmerName} icon={User} />
+          <SummaryField
+            label="Account"
+            value={`#${gatePass.accountNumber}`}
+            valueClassName="font-mono tabular-nums"
+          />
+          <SummaryField label="Variety" value={gatePass.varietyLabel ?? EMPTY} icon={Package} />
+          <SummaryField label="Lot No" value={lotNumberLabel} valueClassName="font-mono tabular-nums" />
           <SummaryField
             label="Truck No"
-            value="—"
+            value={gatePass.truckNumber?.trim() || EMPTY}
             icon={Truck}
             valueClassName="font-mono uppercase tabular-nums"
           />
@@ -131,10 +205,10 @@ export function IncomingGatePassCard() {
                     Farmer information
                   </h4>
                   <div className="border-border/50 bg-muted/20 grid grid-cols-2 gap-4 rounded-xl border p-4">
-                    <InfoBlock label="Name" value="Rishi" />
-                    <InfoBlock label="Mobile" value="9872355883" />
+                    <InfoBlock label="Name" value={gatePass.farmerName} />
+                    <InfoBlock label="Mobile" value={gatePass.farmerPhone ?? EMPTY} />
                     <div className="col-span-2">
-                      <InfoBlock label="Address" value="New grain market" />
+                      <InfoBlock label="Address" value={gatePass.farmerAddress || EMPTY} />
                     </div>
                   </div>
                 </div>
@@ -145,9 +219,25 @@ export function IncomingGatePassCard() {
                     Remarks
                   </h4>
                   <div className="border-border/50 bg-muted/20 rounded-xl border p-4">
-                    <p className="text-muted-foreground text-sm italic">—</p>
+                    <p
+                      className={cn(
+                        'text-sm whitespace-pre-wrap',
+                        gatePass.remarks ? 'text-foreground' : 'text-muted-foreground italic',
+                      )}
+                    >
+                      {gatePass.remarks || EMPTY}
+                    </p>
                   </div>
                 </div>
+
+                {isVoided ? (
+                  <div className="border-destructive/30 bg-destructive/5 rounded-xl border p-4">
+                    <InfoBlock
+                      label={voidedOn ? `Voided on ${voidedOn}` : 'Voided'}
+                      value={gatePass.voidedReason || 'No reason given'}
+                    />
+                  </div>
+                ) : null}
               </div>
 
               <div className="space-y-6">
@@ -163,54 +253,87 @@ export function IncomingGatePassCard() {
                           <th className="text-muted-foreground h-10 px-3 text-left text-xs font-medium">
                             Size
                           </th>
-                          <th className="text-muted-foreground h-10 px-3 text-left text-xs font-medium">
-                            Lot No
-                          </th>
+                          {hasLotNumbers ? (
+                            <th className="text-muted-foreground h-10 px-3 text-left text-xs font-medium">
+                              Lot No
+                            </th>
+                          ) : null}
                           <th className="text-muted-foreground h-10 px-3 text-right text-xs font-medium">
                             Initial qty
                           </th>
                           <th className="text-muted-foreground h-10 px-3 text-right text-xs font-medium">
                             Current qty
                           </th>
+                          {hasWeight ? (
+                            <th className="text-muted-foreground h-10 px-3 text-right text-xs font-medium">
+                              Weight
+                            </th>
+                          ) : null}
                           <th className="text-muted-foreground h-10 px-3 text-left text-xs font-medium">
                             Location
                           </th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr className="border-border/40 border-b last:border-0">
-                          <td className="text-foreground px-3 py-2.5 font-medium">Number-12</td>
-                          <td className="text-foreground px-3 py-2.5 font-mono font-medium tabular-nums">
-                            78/100
-                          </td>
-                          <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
-                            100
-                          </td>
-                          <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
-                            100
-                          </td>
-                          <td className="px-3 py-2.5 align-top">
-                            <ol className="min-w-48" aria-label="Location">
-                              <li className="relative flex gap-2">
-                                <div className="flex w-3.5 shrink-0 flex-col items-center pt-0.5" aria-hidden>
-                                  <MapPin className="text-primary size-3.5 shrink-0" />
-                                </div>
-                                <p className="text-foreground inline-flex flex-wrap items-center gap-1.5 text-xs leading-snug font-semibold sm:text-sm">
-                                  <span title="Chamber 3 / Floor 2 / Row 4">
-                                    Chamber 3 / Floor 2 / Row 4
-                                  </span>
-                                </p>
-                              </li>
-                            </ol>
-                          </td>
-                        </tr>
+                        {gatePass.lots.map((lot) => (
+                          <tr key={lot.id} className="border-border/40 border-b last:border-0">
+                            <td className="text-foreground px-3 py-2.5 font-medium">{lot.sizeLabel}</td>
+                            {hasLotNumbers ? (
+                              <td className="text-foreground px-3 py-2.5 font-mono font-medium tabular-nums">
+                                {lot.lotNumber ?? EMPTY}
+                              </td>
+                            ) : null}
+                            <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
+                              {formatQty(lot.initialQuantity)}
+                            </td>
+                            <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
+                              {formatQty(lot.currentQuantity)}
+                            </td>
+                            {hasWeight ? (
+                              <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
+                                {formatWeight(lot.initialWeight) ?? EMPTY}
+                              </td>
+                            ) : null}
+                            <td className="px-3 py-2.5 align-top">
+                              <ol className="min-w-48" aria-label="Location">
+                                <li className="relative flex gap-2">
+                                  <div
+                                    className="flex w-3.5 shrink-0 flex-col items-center pt-0.5"
+                                    aria-hidden
+                                  >
+                                    <MapPin className="text-primary size-3.5 shrink-0" />
+                                  </div>
+                                  <p className="text-foreground inline-flex flex-wrap items-center gap-1.5 text-xs leading-snug font-semibold sm:text-sm">
+                                    <span title={lot.locationLabel}>{lot.locationLabel}</span>
+                                  </p>
+                                </li>
+                              </ol>
+                            </td>
+                          </tr>
+                        ))}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
+                {showCharges ? (
+                  <div className="border-border/50 bg-muted/20 grid grid-cols-3 gap-4 rounded-xl border p-4">
+                    <InfoBlock label="Rent" value={formatInr(gatePass.rentAmount)} valueClassName="tabular-nums" />
+                    <InfoBlock
+                      label="Labour"
+                      value={formatInr(gatePass.labourAmount)}
+                      valueClassName="tabular-nums"
+                    />
+                    <InfoBlock
+                      label="Recovered"
+                      value={formatInr(gatePass.labourRecoveredAmount)}
+                      valueClassName="tabular-nums"
+                    />
+                  </div>
+                ) : null}
+
                 <div className="border-border/50 bg-muted/20 rounded-xl border p-4">
-                  <InfoBlock label="Created by" value="Dhairya" />
+                  <InfoBlock label="Created by" value={gatePass.createdByName} />
                 </div>
               </div>
             </div>
@@ -223,6 +346,7 @@ export function IncomingGatePassCard() {
           variant="ghost"
           size="sm"
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
           className="text-muted-foreground hover:text-foreground h-8 min-w-0 shrink px-2 text-xs sm:px-3"
         >
           {isExpanded ? (
@@ -241,6 +365,17 @@ export function IncomingGatePassCard() {
         </Button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {onVoid && !isVoided ? (
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              aria-label={`Void gate pass ${gatePass.gatePassNumber}`}
+              title="Void gate pass"
+              onClick={() => onVoid(gatePass)}
+            >
+              <Ban />
+            </Button>
+          ) : null}
           <Button
             variant="outline"
             size="icon-sm"
@@ -255,6 +390,7 @@ export function IncomingGatePassCard() {
             size="sm"
             className="bg-background h-8 px-2 sm:px-3"
             aria-label="Edit"
+            disabled={isVoided}
             render={<Link to="/incoming/edit" />}
           >
             <Pencil className="h-3.5 w-3.5 sm:mr-2" />

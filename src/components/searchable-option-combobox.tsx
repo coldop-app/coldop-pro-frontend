@@ -35,6 +35,7 @@ export type SearchableOptionComboboxProps = {
   setOpen: (open: boolean) => void;
   portalContainer?: RefObject<HTMLElement | null>;
   disabled?: boolean;
+  triggerClassName?: string;
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -74,11 +75,18 @@ export function SearchableOptionCombobox({
   setOpen,
   portalContainer,
   disabled = false,
+  triggerClassName,
 }: SearchableOptionComboboxProps) {
   const selected = options.find((option) => option.id === value) ?? null;
   const popupPlaceholder = popupSearchPlaceholder ?? placeholder;
-  // After selecting an option, focus returns to the trigger — skip reopening once.
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // Ignore the focus we restore after close so the popup does not reopen.
   const suppressOpenOnFocusRef = useRef(false);
+
+  const focusTriggerWithoutOpening = () => {
+    suppressOpenOnFocusRef.current = true;
+    triggerRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <Combobox
@@ -87,11 +95,28 @@ export function SearchableOptionCombobox({
       value={selected}
       inputValue={search}
       open={open}
-      onOpenChange={(nextOpen) => {
+      onOpenChange={(nextOpen, eventDetails) => {
         setOpen(nextOpen);
         if (nextOpen) {
           setSearch('');
+          return;
         }
+
+        const reason = eventDetails.reason;
+        // After select / Escape, put focus back on the trigger so Tab continues
+        // to the next field. Outside click leaves focus where the user clicked.
+        if (reason === 'item-press' || reason === 'escape-key' || reason === 'close-press') {
+          queueMicrotask(() => {
+            focusTriggerWithoutOpening();
+          });
+          return;
+        }
+
+        // Guard against any accidental focus bounce reopening the popup.
+        suppressOpenOnFocusRef.current = true;
+        queueMicrotask(() => {
+          suppressOpenOnFocusRef.current = false;
+        });
       }}
       disabled={disabled}
       autoHighlight={'always' as unknown as boolean}
@@ -101,16 +126,21 @@ export function SearchableOptionCombobox({
       onValueChange={(val) => {
         onValueChange(val ? val.id : '');
         setSearch('');
-        suppressOpenOnFocusRef.current = true;
         setOpen(false);
       }}
     >
-      <InputGroup className="w-full">
+      <InputGroup className="w-full min-w-0">
         <ComboboxTrigger
+          ref={triggerRef}
           id={id}
           name={name}
+          type="button"
           aria-invalid={isInvalid}
           onBlur={onBlur}
+          onPointerDown={() => {
+            // Intentional press — always allow this focus/click to open.
+            suppressOpenOnFocusRef.current = false;
+          }}
           onFocus={() => {
             if (suppressOpenOnFocusRef.current) {
               suppressOpenOnFocusRef.current = false;
@@ -124,12 +154,13 @@ export function SearchableOptionCombobox({
           className={cn(
             'focus-visible:border-ring focus-visible:ring-ring/30 flex h-9 min-h-9 w-full min-w-0 flex-1 cursor-default items-center justify-between gap-2 rounded-4xl border border-transparent bg-transparent px-3 py-0 text-left text-sm font-normal shadow-none focus-visible:ring-3',
             !selected && 'text-muted-foreground',
+            triggerClassName,
           )}
         >
           <span className="min-w-0 flex-1 truncate">{selected?.label ?? placeholder}</span>
         </ComboboxTrigger>
       </InputGroup>
-      <ComboboxContent container={portalContainer}>
+      <ComboboxContent container={portalContainer} finalFocus={false}>
         <ComboboxInput
           showTrigger={false}
           placeholder={popupPlaceholder}

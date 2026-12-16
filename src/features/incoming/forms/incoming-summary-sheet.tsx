@@ -11,7 +11,6 @@ import {
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -33,7 +32,13 @@ type IncomingSummarySheetProps = {
   values: IncomingSummaryValues | null;
   farmerLabel: string;
   costPerBag?: number;
+  commodityLabel?: string;
+  varietyLabel?: string;
+  stockFilterLabel?: string;
+  sizeLabelById?: Map<string, string>;
+  chamberLabelById?: Map<string, string>;
   showCommodity?: boolean;
+  enableWeightTracking?: boolean;
   onBack: () => void;
   onSubmit: () => void;
   canSubmit: boolean;
@@ -107,88 +112,45 @@ function activeQuantityRows(quantities: IncomingSummaryValues['quantities']) {
   return quantities.filter((row) => (row.qty ?? 0) > 0);
 }
 
-function formatLocationCell(value: string) {
+function formatLocationCell(value: string, labels?: Map<string, string>) {
   const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : '—';
+  if (!trimmed) return '—';
+  return labels?.get(trimmed) ?? trimmed;
 }
 
-function IncomingReviewSummary({
+export function IncomingReviewSummary({
   values,
   farmerLabel,
   costPerBag,
+  commodityLabel,
+  varietyLabel,
+  stockFilterLabel,
+  sizeLabelById,
+  chamberLabelById,
   showCommodity = false,
+  enableWeightTracking = false,
 }: {
   values: IncomingSummaryValues;
   farmerLabel: string;
   costPerBag?: number;
+  commodityLabel?: string;
+  varietyLabel?: string;
+  stockFilterLabel?: string;
+  sizeLabelById?: Map<string, string>;
+  chamberLabelById?: Map<string, string>;
   showCommodity?: boolean;
+  enableWeightTracking?: boolean;
 }) {
   const rows = activeQuantityRows(values.quantities);
   const totalBags = rows.reduce((sum, row) => sum + (row.qty ?? 0), 0);
+  const totalWeight = rows.reduce((sum, row) => sum + (row.weight ?? 0), 0);
   const showTotalRent = typeof costPerBag === 'number';
   const totalRent = showTotalRent ? totalBags * costPerBag : 0;
-
-  const hasPassMeta =
-    values.gatePassNo > 0 || values.manualGatePassNumber != null || Boolean(values.stockFilter);
+  const varietyDisplay = varietyLabel || values.variety;
+  const stockFilterDisplay = stockFilterLabel || values.stockFilter;
 
   return (
     <div className="space-y-7">
-      <div className="border-border/50 from-primary/[0.07] via-card to-muted/25 overflow-hidden rounded-xl border bg-linear-to-br shadow-sm">
-        <div className="flex flex-col gap-3.5 p-4">
-          <div className="flex items-start gap-3.5">
-            <span className="bg-primary/10 text-primary ring-primary/15 flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset">
-              <Package2 className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <h3
-                className="font-heading text-foreground truncate text-base font-semibold tracking-tight"
-                title={values.variety}
-              >
-                {values.variety}
-              </h3>
-              <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                <Calendar className="size-3.5 shrink-0 opacity-70" aria-hidden />
-                <span>{formatReviewDate(values.date)}</span>
-              </p>
-            </div>
-          </div>
-
-          {hasPassMeta ? (
-            <div className="border-border/35 flex flex-wrap items-center gap-2 border-t pt-3.5">
-              {values.gatePassNo > 0 ? (
-                <Badge
-                  variant="outline"
-                  className="border-primary/30 bg-primary/5 gap-1.5 px-2.5 font-normal"
-                >
-                  <span className="bg-primary size-1.5 shrink-0 rounded-full" aria-hidden />
-                  <span className="text-foreground/80">IGP</span>
-                  <span className="text-primary font-mono font-semibold tabular-nums">
-                    #{values.gatePassNo.toLocaleString('en-IN')}
-                  </span>
-                </Badge>
-              ) : null}
-              {values.manualGatePassNumber != null && (
-                <Badge variant="outline" className="bg-background/80 gap-1 px-2.5 font-normal">
-                  <span className="text-muted-foreground">Manual</span>
-                  <span className="text-foreground font-mono tabular-nums">
-                    #{values.manualGatePassNumber.toLocaleString('en-IN')}
-                  </span>
-                </Badge>
-              )}
-              {values.stockFilter ? (
-                <Badge
-                  variant="secondary"
-                  className="bg-background/60 max-w-full truncate px-2.5 font-normal"
-                  title={values.stockFilter}
-                >
-                  {values.stockFilter}
-                </Badge>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       <div className="space-y-2">
         <SectionLabel icon={User2}>Farmer</SectionLabel>
         <SummaryCard>
@@ -199,12 +161,12 @@ function IncomingReviewSummary({
       <div className="space-y-2">
         <SectionLabel icon={Package2}>Crop details</SectionLabel>
         <SummaryCard>
-          {showCommodity && values.commodity ? (
-            <DetailRow label="Commodity" value={values.commodity} />
+          {showCommodity && (commodityLabel || values.commodity) ? (
+            <DetailRow label="Commodity" value={commodityLabel || values.commodity} />
           ) : null}
-          <DetailRow label="Variety" value={values.variety} />
-          {values.stockFilter ? (
-            <DetailRow label="Stock filter" value={values.stockFilter} />
+          <DetailRow label="Variety" value={varietyDisplay} />
+          {stockFilterDisplay ? (
+            <DetailRow label="Stock filter" value={stockFilterDisplay} />
           ) : null}
           <DetailRow label="Date" value={formatReviewDate(values.date)} icon={Calendar} />
           {values.truckNumber.trim() ? (
@@ -216,38 +178,70 @@ function IncomingReviewSummary({
       <div className="space-y-2">
         <SectionLabel icon={Scale}>Bag quantities</SectionLabel>
         {rows.length > 0 ? (
-          <div className="border-border/50 overflow-x-auto rounded-xl border">
-            <table className="w-full caption-bottom text-sm">
+          <div className="border-border/50 overflow-hidden rounded-xl border">
+            <table className="w-full table-fixed caption-bottom text-sm">
+              <colgroup>
+                <col className="w-[34%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[14%]" />
+                <col className="w-[24%]" />
+              </colgroup>
               <thead className="border-border/40 bg-muted/30 border-b">
-                <tr className="text-left">
-                  <th className="text-muted-foreground h-10 px-3 font-medium">Size</th>
-                  <th className="text-muted-foreground h-10 px-3 text-right font-medium">Qty</th>
-                  <th className="text-muted-foreground h-10 px-3 font-medium">Chamber</th>
-                  <th className="text-muted-foreground h-10 px-3 font-medium">Floor</th>
-                  <th className="text-muted-foreground h-10 px-3 font-medium">Row</th>
+                <tr>
+                  <th className="text-muted-foreground h-9 px-3 text-left font-medium">Size</th>
+                  <th className="text-muted-foreground h-9 px-1 text-center font-medium">Qty</th>
+                  <th className="text-muted-foreground h-9 px-1 text-center font-medium">Ch</th>
+                  <th className="text-muted-foreground h-9 px-1 text-center font-medium">Fl</th>
+                  <th className="text-muted-foreground h-9 px-1.5 text-center font-medium">Row</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, index) => (
-                  <tr
-                    key={`${row.size}-${index}`}
-                    className="border-border/40 border-b last:border-0"
-                  >
-                    <td className="px-3 py-2.5 font-medium">{row.size}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {(row.qty ?? 0).toLocaleString('en-IN')}
-                    </td>
-                    <td className="text-muted-foreground px-3 py-2.5 tabular-nums">
-                      {formatLocationCell(row.chamber)}
-                    </td>
-                    <td className="text-muted-foreground px-3 py-2.5 tabular-nums">
-                      {formatLocationCell(row.floor)}
-                    </td>
-                    <td className="text-muted-foreground px-3 py-2.5 tabular-nums">
-                      {formatLocationCell(row.row)}
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((row, index) => {
+                  const sizeLabel = sizeLabelById?.get(row.size) ?? row.size;
+                  const lotNumber = row.lotNumber.trim();
+                  const weight =
+                    enableWeightTracking && row.weight != null
+                      ? row.weight.toLocaleString('en-IN')
+                      : null;
+
+                  return (
+                    <tr
+                      key={`${row.size}-${index}`}
+                      className="border-border/40 border-b last:border-0"
+                    >
+                      <td className="px-3 py-2.5">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="truncate font-medium leading-tight">{sizeLabel}</p>
+                          {lotNumber ? (
+                            <p className="text-muted-foreground truncate text-[11px] leading-tight tracking-wide tabular-nums">
+                              <span className="text-muted-foreground/70">Lot</span>{' '}
+                              <span className="text-foreground/80 font-medium">{lotNumber}</span>
+                            </p>
+                          ) : null}
+                          {weight ? (
+                            <p className="text-muted-foreground truncate text-[11px] leading-tight tracking-wide tabular-nums">
+                              <span className="text-muted-foreground/70">Wt</span>{' '}
+                              <span className="text-foreground/80 font-medium">{weight}</span>
+                            </p>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-1 py-2.5 text-center align-middle tabular-nums">
+                        {(row.qty ?? 0).toLocaleString('en-IN')}
+                      </td>
+                      <td className="text-muted-foreground px-1 py-2.5 text-center align-middle break-words tabular-nums">
+                        {formatLocationCell(row.chamber, chamberLabelById)}
+                      </td>
+                      <td className="text-muted-foreground px-1 py-2.5 text-center align-middle break-words tabular-nums">
+                        {formatLocationCell(row.floor, chamberLabelById)}
+                      </td>
+                      <td className="text-muted-foreground px-1.5 py-2.5 text-center align-middle break-words whitespace-normal tabular-nums">
+                        {formatLocationCell(row.row)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -264,6 +258,14 @@ function IncomingReviewSummary({
             icon={Warehouse}
             valueClassName="font-semibold tabular-nums"
           />
+          {enableWeightTracking ? (
+            <DetailRow
+              label="Total weight"
+              value={totalWeight.toLocaleString('en-IN')}
+              icon={Scale}
+              valueClassName="font-semibold tabular-nums"
+            />
+          ) : null}
           {showTotalRent ? (
             <DetailRow
               label="Total rent"
@@ -301,7 +303,13 @@ export function IncomingSummarySheet({
   values,
   farmerLabel,
   costPerBag,
+  commodityLabel,
+  varietyLabel,
+  stockFilterLabel,
+  sizeLabelById,
+  chamberLabelById,
   showCommodity = false,
+  enableWeightTracking = false,
   onBack,
   onSubmit,
   canSubmit,
@@ -336,7 +344,13 @@ export function IncomingSummarySheet({
               values={values}
               farmerLabel={farmerLabel}
               costPerBag={costPerBag}
+              commodityLabel={commodityLabel}
+              varietyLabel={varietyLabel}
+              stockFilterLabel={stockFilterLabel}
+              sizeLabelById={sizeLabelById}
+              chamberLabelById={chamberLabelById}
               showCommodity={showCommodity}
+              enableWeightTracking={enableWeightTracking}
             />
           ) : (
             <div className="border-border/50 bg-muted/20 flex min-h-48 flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-6 text-center">

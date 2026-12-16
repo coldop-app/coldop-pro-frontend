@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 import * as z from 'zod';
 import {
@@ -15,7 +15,11 @@ import {
   filterAndSortOptions,
   type ComboboxOption,
 } from '@/components/searchable-option-combobox';
-import { BagSizeSelectField, FixedBagSizeLabel } from '@/components/bag-quantity-size-field';
+import {
+  BagSizeSelectField,
+  FixedBagSizeLabel,
+  type BagSizeOption,
+} from '@/components/bag-quantity-size-field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { AddPaltaiDialog } from '@/features/incoming/forms/add-paltai-dialog';
@@ -29,7 +33,12 @@ import {
   incomingQuantityRowSchema,
   type IncomingQuantityRow,
 } from '@/features/incoming/schemas/incoming-quantities-schema';
+import {
+  buildMarkaLotNumber,
+  shouldReplaceLotNumber,
+} from '@/features/incoming/utils/marka-lot-number';
 import type { FarmerStorageLink } from '@/features/people/types';
+import type { ChamberWithFloors } from '@/features/settings/types';
 import { formatInr } from '@/features/finances/shared/format-currency';
 import { numericInputProps, normalizeUppercase, parseOptionalNumber } from '@/lib/form-utils';
 
@@ -37,17 +46,11 @@ function isFieldInvalid(meta: { isTouched: boolean; isValid: boolean }) {
   return meta.isTouched && !meta.isValid;
 }
 
+// text-base on mobile (≥16px) prevents iOS Safari zoom-on-focus; sm:text-sm is fine on desktop.
 const compactInputClass =
-  'h-8 px-1.5 text-xs placeholder:text-xs sm:h-9 sm:px-3 sm:text-sm sm:placeholder:text-sm';
+  'h-9 px-1.5 text-base placeholder:text-base sm:px-2 sm:text-sm sm:placeholder:text-sm';
 
 const locationInputClass = `${compactInputClass} text-center uppercase`;
-
-const INCOMING_CHAMBER_OPTIONS = ['1', '2', '3', '4'] as const;
-const INCOMING_FLOOR_OPTIONS = ['1', '2', '3', '4', '5'] as const;
-
-function toComboboxOptions(values: readonly string[]): ComboboxOption[] {
-  return values.map((value) => ({ id: value, label: value }));
-}
 
 type LocationOptionComboboxProps = {
   id: string;
@@ -56,11 +59,16 @@ type LocationOptionComboboxProps = {
   onValueChange: (value: string) => void;
   onBlur: () => void;
   isInvalid: boolean;
-  optionValues: readonly string[];
+  options: ComboboxOption[];
   placeholder: string;
   popupSearchPlaceholder: string;
   emptyMessage: string;
+  disabled?: boolean;
 };
+
+/** Compact trigger so chamber/floor values stay visible in narrow quantity columns. */
+const locationComboboxTriggerClassName =
+  'h-9 min-h-9 justify-center gap-0 px-1 text-center text-base sm:justify-between sm:gap-1.5 sm:px-2 sm:text-left sm:text-sm [&_svg]:hidden sm:[&_svg]:block sm:[&_svg]:size-4';
 
 function LocationOptionCombobox({
   id,
@@ -69,14 +77,14 @@ function LocationOptionCombobox({
   onValueChange,
   onBlur,
   isInvalid,
-  optionValues,
+  options,
   placeholder,
   popupSearchPlaceholder,
   emptyMessage,
+  disabled = false,
 }: LocationOptionComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const options = useMemo(() => toComboboxOptions(optionValues), [optionValues]);
   const sortedOptions = useMemo(() => filterAndSortOptions(search, options), [search, options]);
 
   return (
@@ -96,6 +104,8 @@ function LocationOptionCombobox({
       setSearch={setSearch}
       open={open}
       setOpen={setOpen}
+      triggerClassName={locationComboboxTriggerClassName}
+      disabled={disabled}
     />
   );
 }
@@ -103,10 +113,16 @@ function LocationOptionCombobox({
 type IncomingQuantitiesSectionProps = {
   form: IncomingFormApi;
   bagSizes: string[];
+  bagSizeOptions: BagSizeOption[];
+  chambers: ChamberWithFloors[];
   farmerStorageLinks: FarmerStorageLink[];
   enablePaltai?: boolean;
+  enableWeightTracking?: boolean;
   /** Disable quantity/structure edits while still allowing location and paltai. */
   lockQuantities?: boolean;
+  /** When true and markaPrefix is set, auto-fill lotNumber as prefix/qty. */
+  customMarkaEnabled?: boolean;
+  markaPrefix?: string | null;
 };
 
 type QuantitiesBulkActionsProps = {
@@ -140,7 +156,7 @@ function QuantitiesBulkActionsContent({
         onClick={() => {
           if (!sourceRow) return;
           form.setFieldValue(
-            'quantities',
+            'gatePass.quantities',
             applyIncomingQuantityLocationToAll(quantities, {
               chamber: sourceRow.chamber,
               floor: sourceRow.floor,
@@ -158,7 +174,7 @@ function QuantitiesBulkActionsContent({
         disabled={lockQuantities}
         onClick={() => {
           resetCompletionOrder();
-          form.setFieldValue('quantities', createDefaultIncomingQuantities(bagSizes));
+          form.setFieldValue('gatePass.quantities', createDefaultIncomingQuantities(bagSizes));
         }}
       >
         Clear quantities
@@ -174,7 +190,7 @@ function QuantitiesBulkActions({
   lockQuantities = false,
 }: Omit<QuantitiesBulkActionsProps, 'quantities'>) {
   return (
-    <form.Subscribe selector={(state) => state.values.quantities}>
+    <form.Subscribe selector={(state) => state.values.gatePass.quantities}>
       {(quantities) => (
         <QuantitiesBulkActionsContent
           form={form}
@@ -188,14 +204,74 @@ function QuantitiesBulkActions({
   );
 }
 
+function chamberOptionsFromLayout(chambers: ChamberWithFloors[]): ComboboxOption[] {
+  return chambers
+    .filter((group) => group.chamber.active)
+    .map((group) => ({
+      id: group.chamber.id,
+      label: group.chamber.name?.trim() || group.chamber.id,
+    }));
+}
+
+function floorOptionsForChamber(
+  chambers: ChamberWithFloors[],
+  chamberId: string,
+): ComboboxOption[] {
+  if (!chamberId) return [];
+  const group = chambers.find((item) => item.chamber.id === chamberId);
+  if (!group) return [];
+  return group.floors.map((floor) => ({
+    id: floor.id,
+    label: floor.name?.trim() || floor.id,
+  }));
+}
+
 export function IncomingQuantitiesSection({
   form,
   bagSizes,
+  bagSizeOptions,
+  chambers,
   farmerStorageLinks,
   enablePaltai = false,
+  enableWeightTracking = false,
   lockQuantities = false,
+  customMarkaEnabled = false,
+  markaPrefix = null,
 }: IncomingQuantitiesSectionProps) {
   const [paltaiRowIndex, setPaltaiRowIndex] = useState<number | null>(null);
+  const lastAutoLotByRowIdRef = useRef<Map<string, string>>(new Map());
+  const chamberOptions = useMemo(() => chamberOptionsFromLayout(chambers), [chambers]);
+  const sizeLabelById = useMemo(
+    () => new Map(bagSizeOptions.map((option) => [option.id, option.label])),
+    [bagSizeOptions],
+  );
+
+  const applyAutoLotForRow = (rowId: string, index: number, qty: number | undefined) => {
+    if (!customMarkaEnabled || lockQuantities) return;
+
+    const nextAuto = buildMarkaLotNumber(markaPrefix, qty);
+    if (!nextAuto) return;
+
+    const current =
+      (form.getFieldValue(`gatePass.quantities[${index}].lotNumber`) as string | undefined) ?? '';
+    const lastAuto = lastAutoLotByRowIdRef.current.get(rowId);
+    if (!shouldReplaceLotNumber(current, lastAuto)) return;
+
+    lastAutoLotByRowIdRef.current.set(rowId, nextAuto);
+    form.setFieldValue(`gatePass.quantities[${index}].lotNumber`, nextAuto);
+  };
+
+  // When marka prefix changes (farmer / parchi / next GP), refresh auto lots that were not edited.
+  useEffect(() => {
+    if (!customMarkaEnabled || lockQuantities) return;
+
+    const rows =
+      (form.getFieldValue('gatePass.quantities') as IncomingQuantityRow[] | undefined) ?? [];
+    rows.forEach((row, index) => {
+      applyAutoLotForRow(row.id, index, row.qty);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when marka inputs change
+  }, [customMarkaEnabled, markaPrefix, lockQuantities]);
 
   const allowedSizeSchema = z
     .string()
@@ -205,10 +281,23 @@ export function IncomingQuantitiesSection({
       'Select a valid bag size.',
     );
 
-  const sizeColClass = enablePaltai ? 'col-span-2' : 'col-span-3';
-  const qtyColClass = enablePaltai ? 'col-span-2' : 'col-span-3';
-  const locationColClass = 'col-span-2';
-  const paltaiColClass = 'col-span-2';
+  // Mobile: existing columns fill the viewport; Lot peeks with light scroll.
+  // Desktop: no horizontal scroll — Lot sits in a normal compact column.
+  const visibleColumnCount = 5 + (enableWeightTracking ? 1 : 0) + (enablePaltai ? 1 : 0);
+  const gridClass =
+    visibleColumnCount === 7
+      ? 'grid w-full min-w-[calc(100%+4.5rem)] grid-cols-[repeat(7,minmax(0,1fr))_4.5rem] sm:min-w-0 sm:grid-cols-8'
+      : visibleColumnCount === 6
+        ? 'grid w-full min-w-[calc(100%+4.5rem)] grid-cols-[repeat(6,minmax(0,1fr))_4.5rem] sm:min-w-0 sm:grid-cols-7'
+        : 'grid w-full min-w-[calc(100%+4.5rem)] grid-cols-[minmax(0,3fr)_minmax(0,3fr)_minmax(0,2fr)_minmax(0,2fr)_minmax(0,2fr)_4.5rem] sm:min-w-0 sm:grid-cols-[minmax(0,2.4fr)_minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.8fr)]';
+  const sizeColClass = 'min-w-0';
+  const qtyColClass = 'min-w-0';
+  const weightColClass = 'min-w-0';
+  const locationColClass = 'min-w-0';
+  const paltaiColClass = 'min-w-0';
+  const lotColClass = 'min-w-0';
+  const rowShellClass =
+    'items-start gap-1 px-2 py-2 sm:gap-1.5 sm:px-2.5 sm:py-2';
 
   return (
     <FieldSet>
@@ -217,6 +306,7 @@ export function IncomingQuantitiesSection({
         Enter bag counts by size and assign chamber, floor, and row for each line. Use Add more for
         another row with the same size but a different location. Use Apply to all to copy the first
         completed location to every row. Rows with zero or empty quantity are ignored on submit.
+        {enableWeightTracking ? ' Enter weight for each line with a quantity.' : null}
         {lockQuantities
           ? ' Bag quantities are locked because stock has moved; you can still update location and add paltai.'
           : null}
@@ -225,216 +315,390 @@ export function IncomingQuantitiesSection({
           : null}
       </FieldDescription>
 
-      <div className="border-border mt-5 overflow-x-auto rounded-lg border">
-        <div className="border-border bg-muted/50 grid grid-cols-12 gap-1 border-b px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
-          <div className={`text-muted-foreground ${sizeColClass} text-xs font-medium sm:text-sm`}>
-            Size
-          </div>
-          <div className={`text-muted-foreground ${qtyColClass} text-xs font-medium sm:text-sm`}>
-            Qty
-          </div>
-          <div
-            className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
-          >
-            <span className="sm:hidden">Ch</span>
-            <span className="hidden sm:inline">Chamber</span>
-          </div>
-          <div
-            className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
-          >
-            <span className="sm:hidden">Fl</span>
-            <span className="hidden sm:inline">Floor</span>
-          </div>
-          <div
-            className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
-          >
-            <span className="sm:hidden">R</span>
-            <span className="hidden sm:inline">Row</span>
-          </div>
-          {enablePaltai ? (
-            <div
-              className={`text-muted-foreground ${paltaiColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
-            >
-              Paltai
-            </div>
-          ) : null}
-        </div>
-
-        <form.Field name="quantities" mode="array">
+      <div className="border-border mt-5 overflow-hidden rounded-lg border">
+        <form.Field name="gatePass.quantities" mode="array">
           {(field) => {
             const paltaiRow =
               paltaiRowIndex != null ? (field.state.value[paltaiRowIndex] ?? null) : null;
 
             return (
-            <>
-              <div className="divide-border divide-y">
-                {field.state.value.map((row, index) => (
+              <>
+                <div className="overflow-x-auto sm:overflow-x-visible">
                   <div
-                    key={row.id}
-                    className="grid grid-cols-12 items-start gap-1 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5"
+                    className={`border-border bg-muted/50 border-b ${rowShellClass} ${gridClass}`}
                   >
-                    <div className={`${sizeColClass} min-w-0`}>
-                      {row.isExtra ? (
-                        <form.Field
-                          name={`quantities[${index}].size`}
-                          validators={{ onChange: allowedSizeSchema }}
-                        >
-                          {(subField) => (
-                            <BagSizeSelectField
-                              id={subField.name}
-                              name={subField.name}
-                              value={subField.state.value}
-                              rowIndex={index}
-                              sizes={bagSizes}
-                              labelClassName="sr-only"
-                              triggerClassName="h-8 px-1.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
-                              isInvalid={isFieldInvalid(subField.state.meta)}
-                              errors={subField.state.meta.errors}
-                              onBlur={subField.handleBlur}
-                              onValueChange={subField.handleChange}
-                              disabled={lockQuantities}
-                            />
-                          )}
-                        </form.Field>
-                      ) : (
-                        <FixedBagSizeLabel size={row.size} rowIndex={index} />
-                      )}
+                    <div
+                      className={`text-muted-foreground ${sizeColClass} text-xs font-medium sm:text-sm`}
+                    >
+                      Size
                     </div>
-
-                    <div className={qtyColClass}>
-                      <form.Field
-                        name={`quantities[${index}].qty`}
-                        validators={{
-                          onChange: incomingQuantityRowSchema.shape.qty,
-                        }}
+                    <div
+                      className={`text-muted-foreground ${qtyColClass} text-xs font-medium sm:text-sm`}
+                    >
+                      Qty
+                    </div>
+                    {enableWeightTracking ? (
+                      <div
+                        className={`text-muted-foreground ${weightColClass} text-xs font-medium sm:text-sm`}
                       >
-                        {(subField) => {
-                          const isInvalid = isFieldInvalid(subField.state.meta);
-                          const sizeLabel = row.size || `row ${index + 1}`;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor={subField.name} className="sr-only">
-                                Qty ({sizeLabel})
-                              </FieldLabel>
-                              <Input
-                                {...numericInputProps}
+                        <span className="sm:hidden">Wt</span>
+                        <span className="hidden sm:inline">Weight</span>
+                      </div>
+                    ) : null}
+                    <div
+                      className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
+                    >
+                      <span className="sm:hidden">Ch</span>
+                      <span className="hidden sm:inline">Chamber</span>
+                    </div>
+                    <div
+                      className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
+                    >
+                      <span className="sm:hidden">Fl</span>
+                      <span className="hidden sm:inline">Floor</span>
+                    </div>
+                    <div
+                      className={`text-muted-foreground ${locationColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
+                    >
+                      <span className="sm:hidden">R</span>
+                      <span className="hidden sm:inline">Row</span>
+                    </div>
+                    {enablePaltai ? (
+                      <div
+                        className={`text-muted-foreground ${paltaiColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
+                      >
+                        Paltai
+                      </div>
+                    ) : null}
+                    <div
+                      className={`text-muted-foreground ${lotColClass} text-center text-xs font-medium sm:text-left sm:text-sm`}
+                    >
+                      <span className="sm:hidden">Lot</span>
+                      <span className="hidden sm:inline">Lot #</span>
+                    </div>
+                  </div>
+
+                  <div className="divide-border divide-y">
+                    {field.state.value.map((row, index) => (
+                      <div
+                        key={row.id}
+                        className={`${rowShellClass} ${gridClass}`}
+                      >
+                      <div className={`${sizeColClass} min-w-0`}>
+                        {row.isExtra ? (
+                          <form.Field
+                            name={`gatePass.quantities[${index}].size`}
+                            validators={{ onChange: allowedSizeSchema }}
+                          >
+                            {(subField) => (
+                              <BagSizeSelectField
                                 id={subField.name}
                                 name={subField.name}
-                                inputMode="numeric"
-                                placeholder="Qty"
-                                value={subField.state.value ?? ''}
+                                value={subField.state.value}
+                                rowIndex={index}
+                                options={bagSizeOptions}
+                                labelClassName="sr-only"
+                                triggerClassName="h-9 px-1.5 text-base sm:px-2 sm:text-sm"
+                                isInvalid={isFieldInvalid(subField.state.meta)}
+                                errors={subField.state.meta.errors}
                                 onBlur={subField.handleBlur}
-                                onChange={(e) =>
-                                  subField.handleChange(parseOptionalNumber(e.target.value))
-                                }
-                                aria-invalid={isInvalid}
+                                onValueChange={subField.handleChange}
                                 disabled={lockQuantities}
-                                title={
-                                  lockQuantities
-                                    ? 'Quantity cannot be changed because stock has moved'
-                                    : undefined
-                                }
-                                className={`${compactInputClass} tabular-nums`}
                               />
-                              {isInvalid && <FieldError errors={subField.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
+                            )}
+                          </form.Field>
+                        ) : (
+                          <FixedBagSizeLabel
+                            size={row.size}
+                            label={sizeLabelById.get(row.size)}
+                            rowIndex={index}
+                          />
+                        )}
+                      </div>
 
-                    <div className={locationColClass}>
-                      <form.Field
-                        name={`quantities[${index}].chamber`}
-                        validators={{
-                          onChange: incomingQuantityRowSchema.shape.chamber,
-                        }}
-                      >
-                        {(subField) => {
-                          const isInvalid = isFieldInvalid(subField.state.meta);
-                          const sizeLabel = row.size || `row ${index + 1}`;
+                      <div className={qtyColClass}>
+                        <form.Field
+                          name={`gatePass.quantities[${index}].qty`}
+                          validators={{
+                            onChange: incomingQuantityRowSchema.shape.qty,
+                          }}
+                        >
+                          {(subField) => {
+                            const isInvalid = isFieldInvalid(subField.state.meta);
+                            const sizeLabel =
+                              sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
+                            return (
+                              <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                <FieldLabel htmlFor={subField.name} className="sr-only">
+                                  Qty ({sizeLabel})
+                                </FieldLabel>
+                                <Input
+                                  {...numericInputProps}
+                                  id={subField.name}
+                                  name={subField.name}
+                                  inputMode="numeric"
+                                  placeholder="Qty"
+                                  value={subField.state.value ?? ''}
+                                  onBlur={subField.handleBlur}
+                                  onChange={(e) => {
+                                    const nextQty = parseOptionalNumber(e.target.value);
+                                    subField.handleChange(nextQty);
+                                    applyAutoLotForRow(row.id, index, nextQty);
+                                  }}
+                                  aria-invalid={isInvalid}
+                                  disabled={lockQuantities}
+                                  title={
+                                    lockQuantities
+                                      ? 'Quantity cannot be changed because stock has moved'
+                                      : undefined
+                                  }
+                                  className={`${compactInputClass} w-full min-w-0 tabular-nums`}
+                                />
+                                {isInvalid && <FieldError errors={subField.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                      </div>
 
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor={subField.name} className="sr-only">
-                                Chamber ({sizeLabel})
-                              </FieldLabel>
-                              <LocationOptionCombobox
-                                id={subField.name}
-                                name={subField.name}
-                                value={subField.state.value}
-                                onValueChange={subField.handleChange}
-                                onBlur={subField.handleBlur}
-                                isInvalid={isInvalid}
-                                optionValues={INCOMING_CHAMBER_OPTIONS}
-                                placeholder="Ch"
-                                popupSearchPlaceholder="Search chamber..."
-                                emptyMessage="No chambers found."
-                              />
-                              {isInvalid && <FieldError errors={subField.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
+                      {enableWeightTracking ? (
+                        <div className={weightColClass}>
+                          <form.Field
+                            name={`gatePass.quantities[${index}].weight`}
+                            validators={{
+                              onChange: incomingQuantityRowSchema.shape.weight,
+                            }}
+                          >
+                            {(subField) => {
+                              const isInvalid = isFieldInvalid(subField.state.meta);
+                              const sizeLabel =
+                                sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
+                              return (
+                                <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                  <FieldLabel htmlFor={subField.name} className="sr-only">
+                                    Weight ({sizeLabel})
+                                  </FieldLabel>
+                                  <Input
+                                    {...numericInputProps}
+                                    id={subField.name}
+                                    name={subField.name}
+                                    inputMode="decimal"
+                                    step="0.001"
+                                    placeholder="Wt"
+                                    value={subField.state.value ?? ''}
+                                    onBlur={subField.handleBlur}
+                                    onChange={(e) =>
+                                      subField.handleChange(parseOptionalNumber(e.target.value))
+                                    }
+                                    aria-invalid={isInvalid}
+                                    disabled={lockQuantities}
+                                    title={
+                                      lockQuantities
+                                        ? 'Weight cannot be changed because stock has moved'
+                                        : undefined
+                                    }
+                                    className={`${compactInputClass} w-full min-w-0 tabular-nums`}
+                                  />
+                                  {isInvalid && <FieldError errors={subField.state.meta.errors} />}
+                                </Field>
+                              );
+                            }}
+                          </form.Field>
+                        </div>
+                      ) : null}
 
-                    <div className={locationColClass}>
-                      <form.Field
-                        name={`quantities[${index}].floor`}
-                        validators={{
-                          onChange: incomingQuantityRowSchema.shape.floor,
-                        }}
-                      >
-                        {(subField) => {
-                          const isInvalid = isFieldInvalid(subField.state.meta);
-                          const sizeLabel = row.size || `row ${index + 1}`;
+                      <div className={locationColClass}>
+                        <form.Field
+                          name={`gatePass.quantities[${index}].chamber`}
+                          validators={{
+                            onChange: incomingQuantityRowSchema.shape.chamber,
+                          }}
+                        >
+                          {(subField) => {
+                            const isInvalid = isFieldInvalid(subField.state.meta);
+                            const sizeLabel =
+                              sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
 
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor={subField.name} className="sr-only">
-                                Floor ({sizeLabel})
-                              </FieldLabel>
-                              <LocationOptionCombobox
-                                id={subField.name}
-                                name={subField.name}
-                                value={subField.state.value}
-                                onValueChange={subField.handleChange}
-                                onBlur={subField.handleBlur}
-                                isInvalid={isInvalid}
-                                optionValues={INCOMING_FLOOR_OPTIONS}
-                                placeholder="Fl"
-                                popupSearchPlaceholder="Search floor..."
-                                emptyMessage="No floors found."
-                              />
-                              {isInvalid && <FieldError errors={subField.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
+                            return (
+                              <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                <FieldLabel htmlFor={subField.name} className="sr-only">
+                                  Chamber ({sizeLabel})
+                                </FieldLabel>
+                                <LocationOptionCombobox
+                                  id={subField.name}
+                                  name={subField.name}
+                                  value={subField.state.value}
+                                  onValueChange={(chamberId) => {
+                                    subField.handleChange(chamberId);
+                                    form.setFieldValue(`gatePass.quantities[${index}].floor`, '');
+                                  }}
+                                  onBlur={subField.handleBlur}
+                                  isInvalid={isInvalid}
+                                  options={chamberOptions}
+                                  placeholder="Ch"
+                                  popupSearchPlaceholder="Search chamber..."
+                                  emptyMessage="No chambers found."
+                                />
+                                {isInvalid && <FieldError errors={subField.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                      </div>
 
-                    <div className={locationColClass}>
-                      <form.Field
-                        name={`quantities[${index}].row`}
-                        validators={{
-                          onChange: incomingQuantityRowSchema.shape.row,
-                        }}
-                      >
-                        {(subField) => {
-                          const isInvalid = isFieldInvalid(subField.state.meta);
-                          const sizeLabel = row.size || `row ${index + 1}`;
-                          return (
-                            <Field data-invalid={isInvalid}>
-                              <FieldLabel htmlFor={subField.name} className="sr-only">
-                                Row ({sizeLabel})
-                              </FieldLabel>
-                              <div
-                                className={
-                                  row.isExtra && !lockQuantities
-                                    ? 'flex items-start gap-1'
-                                    : undefined
-                                }
+                      <div className={locationColClass}>
+                        <form.Subscribe
+                          selector={(state) => state.values.gatePass.quantities[index]?.chamber ?? ''}
+                        >
+                          {(chamberId) => {
+                            const floorOptions = floorOptionsForChamber(chambers, chamberId);
+                            const sizeLabel =
+                              sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
+
+                            return (
+                              <form.Field
+                                name={`gatePass.quantities[${index}].floor`}
+                                validators={{
+                                  onChange: incomingQuantityRowSchema.shape.floor,
+                                }}
                               >
+                                {(subField) => {
+                                  const isInvalid = isFieldInvalid(subField.state.meta);
+
+                                  return (
+                                    <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                      <FieldLabel htmlFor={subField.name} className="sr-only">
+                                        Floor ({sizeLabel})
+                                      </FieldLabel>
+                                      {/* Remount when chamber changes so Combobox picks up new floor items. */}
+                                      <LocationOptionCombobox
+                                        key={`floor-${index}-${chamberId || 'none'}`}
+                                        id={subField.name}
+                                        name={subField.name}
+                                        value={subField.state.value}
+                                        onValueChange={subField.handleChange}
+                                        onBlur={subField.handleBlur}
+                                        isInvalid={isInvalid}
+                                        options={floorOptions}
+                                        placeholder="Fl"
+                                        popupSearchPlaceholder="Search floor..."
+                                        emptyMessage={
+                                          chamberId
+                                            ? 'No floors found.'
+                                            : 'Select a chamber first.'
+                                        }
+                                        disabled={!chamberId}
+                                      />
+                                      {isInvalid && (
+                                        <FieldError errors={subField.state.meta.errors} />
+                                      )}
+                                    </Field>
+                                  );
+                                }}
+                              </form.Field>
+                            );
+                          }}
+                        </form.Subscribe>
+                      </div>
+
+                      <div className={locationColClass}>
+                        <form.Field
+                          name={`gatePass.quantities[${index}].row`}
+                          validators={{
+                            onChange: incomingQuantityRowSchema.shape.row,
+                          }}
+                        >
+                          {(subField) => {
+                            const isInvalid = isFieldInvalid(subField.state.meta);
+                            const sizeLabel =
+                              sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
+                            return (
+                              <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                <FieldLabel htmlFor={subField.name} className="sr-only">
+                                  Row ({sizeLabel})
+                                </FieldLabel>
+                                <div
+                                  className={
+                                    row.isExtra && !lockQuantities
+                                      ? 'flex min-w-0 items-start gap-1'
+                                      : 'min-w-0'
+                                  }
+                                >
+                                  <Input
+                                    id={subField.name}
+                                    name={subField.name}
+                                    value={subField.state.value}
+                                    onBlur={subField.handleBlur}
+                                    onChange={(e) =>
+                                      subField.handleChange(normalizeUppercase(e.target.value))
+                                    }
+                                    aria-invalid={isInvalid}
+                                    placeholder="R"
+                                    autoComplete="off"
+                                    className={
+                                      row.isExtra && !lockQuantities
+                                        ? `${locationInputClass} min-w-0 flex-1`
+                                        : `${locationInputClass} w-full min-w-0`
+                                    }
+                                  />
+                                  {row.isExtra && !lockQuantities ? (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="icon"
+                                      className="size-8 shrink-0 sm:size-9"
+                                      aria-label={`Remove row ${index + 1}`}
+                                      onClick={() => field.removeValue(index)}
+                                    >
+                                      <Trash2 className="size-3.5 sm:size-4" aria-hidden />
+                                    </Button>
+                                  ) : null}
+                                </div>
+                                {isInvalid && <FieldError errors={subField.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
+                      </div>
+
+                      {enablePaltai ? (
+                        <div className={paltaiColClass}>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="h-8 w-full px-1.5 text-xs sm:h-9 sm:px-2 sm:text-sm"
+                            disabled={(row.qty ?? 0) <= 0}
+                            onClick={() => setPaltaiRowIndex(index)}
+                          >
+                            <span className="truncate">Add Paltai</span>
+                            {(row.previousLocation?.length ?? 0) > 0 ? (
+                              <Badge
+                                variant="secondary"
+                                className="ml-1 shrink-0 px-1.5 py-0 text-[10px] tabular-nums"
+                              >
+                                {row.previousLocation.length}
+                              </Badge>
+                            ) : null}
+                          </Button>
+                        </div>
+                      ) : null}
+
+                      <div className={lotColClass}>
+                        <form.Field
+                          name={`gatePass.quantities[${index}].lotNumber`}
+                          validators={{
+                            onChange: incomingQuantityRowSchema.shape.lotNumber,
+                          }}
+                        >
+                          {(subField) => {
+                            const isInvalid = isFieldInvalid(subField.state.meta);
+                            const sizeLabel =
+                              sizeLabelById.get(row.size) || row.size || `row ${index + 1}`;
+                            return (
+                              <Field data-invalid={isInvalid} className="min-w-0 gap-0">
+                                <FieldLabel htmlFor={subField.name} className="sr-only">
+                                  Lot number ({sizeLabel})
+                                </FieldLabel>
                                 <Input
                                   id={subField.name}
                                   name={subField.name}
@@ -444,87 +708,59 @@ export function IncomingQuantitiesSection({
                                     subField.handleChange(normalizeUppercase(e.target.value))
                                   }
                                   aria-invalid={isInvalid}
-                                  placeholder="R"
+                                  placeholder="Lot"
                                   autoComplete="off"
-                                  className={
-                                    row.isExtra && !lockQuantities
-                                      ? `${locationInputClass} min-w-0 flex-1`
-                                      : locationInputClass
-                                  }
+                                  className={`${locationInputClass} w-full min-w-0`}
                                 />
-                                {row.isExtra && !lockQuantities ? (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="icon"
-                                    className="size-8 shrink-0 sm:size-9"
-                                    aria-label={`Remove row ${index + 1}`}
-                                    onClick={() => field.removeValue(index)}
-                                  >
-                                    <Trash2 className="size-3.5 sm:size-4" aria-hidden />
-                                  </Button>
-                                ) : null}
-                              </div>
-                              {isInvalid && <FieldError errors={subField.state.meta.errors} />}
-                            </Field>
-                          );
-                        }}
-                      </form.Field>
-                    </div>
-
-                    {enablePaltai ? (
-                      <div className={paltaiColClass}>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="h-8 w-full px-1.5 text-xs sm:h-9 sm:px-2 sm:text-sm"
-                          disabled={(row.qty ?? 0) <= 0}
-                          onClick={() => setPaltaiRowIndex(index)}
-                        >
-                          <span className="truncate">Add Paltai</span>
-                          {(row.previousLocation?.length ?? 0) > 0 ? (
-                            <Badge
-                              variant="secondary"
-                              className="ml-1 shrink-0 px-1.5 py-0 text-[10px] tabular-nums"
-                            >
-                              {row.previousLocation.length}
-                            </Badge>
-                          ) : null}
-                        </Button>
+                                {isInvalid && <FieldError errors={subField.state.meta.errors} />}
+                              </Field>
+                            );
+                          }}
+                        </form.Field>
                       </div>
-                    ) : null}
+                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
 
-              <QuantitiesBulkActions
-                form={form}
-                bagSizes={bagSizes}
-                onAddRow={() => field.pushValue(createEmptyIncomingQuantityRow())}
-                lockQuantities={lockQuantities}
-              />
-
-              {enablePaltai ? (
-                <AddPaltaiDialog
-                  open={paltaiRowIndex != null && paltaiRow != null}
-                  onOpenChange={(open) => {
-                    if (!open) setPaltaiRowIndex(null);
-                  }}
-                  bagSizeLabel={paltaiRow?.size ?? ''}
-                  currentChamber={paltaiRow?.chamber ?? ''}
-                  currentFloor={paltaiRow?.floor ?? ''}
-                  previousLocation={paltaiRow?.previousLocation ?? []}
-                  onConfirm={(nextLocation) => {
-                    if (paltaiRowIndex == null) return;
-                    const current = field.state.value[paltaiRowIndex];
-                    if (!current) return;
-                    const nextRows = [...field.state.value];
-                    nextRows[paltaiRowIndex] = applyIncomingPaltaiLocation(current, nextLocation);
-                    form.setFieldValue('quantities', nextRows);
-                  }}
+                <QuantitiesBulkActions
+                  form={form}
+                  bagSizes={bagSizes}
+                  onAddRow={() => field.pushValue(createEmptyIncomingQuantityRow())}
+                  lockQuantities={lockQuantities}
                 />
-              ) : null}
-            </>
+
+                {field.state.meta.isTouched && field.state.meta.errors.length > 0 ? (
+                  <div className="border-border border-t px-3 py-2">
+                    <FieldError errors={field.state.meta.errors} />
+                  </div>
+                ) : null}
+
+                {enablePaltai ? (
+                  <AddPaltaiDialog
+                    open={paltaiRowIndex != null && paltaiRow != null}
+                    onOpenChange={(open) => {
+                      if (!open) setPaltaiRowIndex(null);
+                    }}
+                    bagSizeLabel={
+                      paltaiRow
+                        ? sizeLabelById.get(paltaiRow.size) || paltaiRow.size
+                        : ''
+                    }
+                    currentChamber={paltaiRow?.chamber ?? ''}
+                    currentFloor={paltaiRow?.floor ?? ''}
+                    previousLocation={paltaiRow?.previousLocation ?? []}
+                    onConfirm={(nextLocation) => {
+                      if (paltaiRowIndex == null) return;
+                      const current = field.state.value[paltaiRowIndex];
+                      if (!current) return;
+                      const nextRows = [...field.state.value];
+                      nextRows[paltaiRowIndex] = applyIncomingPaltaiLocation(current, nextLocation);
+                      form.setFieldValue('gatePass.quantities', nextRows);
+                    }}
+                  />
+                ) : null}
+              </>
             );
           }}
         </form.Field>
@@ -532,16 +768,17 @@ export function IncomingQuantitiesSection({
 
       <form.Subscribe
         selector={(state) => ({
-          quantities: state.values.quantities,
-          farmerIncomingLinkId: state.values.farmerIncomingLinkId,
+          quantities: state.values.gatePass.quantities,
+          farmerAccountId: state.values.gatePass.farmerAccountId,
         })}
-        children={({ quantities, farmerIncomingLinkId }) => {
+        children={({ quantities, farmerAccountId }) => {
           const totalBags = quantities.reduce((sum, row) => sum + (row.qty ?? 0), 0);
+          const totalWeight = quantities.reduce((sum, row) => sum + (row.weight ?? 0), 0);
           const selectedFarmer = farmerStorageLinks.find(
-            (link) => link._id === farmerIncomingLinkId,
+            (link) => link._id === farmerAccountId,
           );
           const costPerBag = selectedFarmer?.costPerBag;
-          const showTotalRent = Boolean(farmerIncomingLinkId) && typeof costPerBag === 'number';
+          const showTotalRent = Boolean(farmerAccountId) && typeof costPerBag === 'number';
           const totalRent = showTotalRent ? totalBags * costPerBag : 0;
 
           return (
@@ -552,6 +789,14 @@ export function IncomingQuantitiesSection({
                   {totalBags.toLocaleString('en-IN')}
                 </span>
               </div>
+              {enableWeightTracking ? (
+                <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
+                  <span className="text-foreground text-sm font-semibold">Total weight</span>
+                  <span className="font-heading text-foreground text-xl font-semibold tabular-nums">
+                    {totalWeight.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ) : null}
               {showTotalRent ? (
                 <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
                   <span className="text-foreground text-sm font-semibold">Total rent</span>

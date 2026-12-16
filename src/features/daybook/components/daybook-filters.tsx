@@ -174,7 +174,12 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
   )
 }
 
-export function DaybookFilters() {
+export function DaybookFilters({
+  onQueryChange,
+}: {
+  /** Called with the raw search text whenever it changes (callers should debounce). */
+  onQueryChange?: (query: string) => void
+}) {
   const [searchBy, setSearchBy] = useState<SearchBy>(DEFAULT_SEARCH_BY)
   const [query, setQuery] = useState("")
   const [sortBy, setSortBy] = useState<SortBy>(DEFAULT_SORT)
@@ -187,6 +192,10 @@ export function DaybookFilters() {
 
   const searchRef = useRef<HTMLInputElement>(null)
   const scrollingDown = useScrollingDown()
+
+  useEffect(() => {
+    onQueryChange?.(query)
+  }, [onQueryChange, query])
 
   const placeholder =
     searchByOptions.find((option) => option.value === searchBy)?.placeholder ??

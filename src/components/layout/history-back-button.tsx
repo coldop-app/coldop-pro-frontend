@@ -7,7 +7,7 @@ import { cn } from 'cn'
 
 type HistoryBackButtonProps = {
   /** Used when there is no in-app history entry to return to. */
-  fallbackTo?: '/dashboard' | '/settings' | '/incoming'
+  fallbackTo?: '/dashboard' | '/daybook' | '/settings'
   className?: string
 }
 

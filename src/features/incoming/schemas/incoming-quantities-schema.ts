@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { BAG_SIZES, BAG_TYPES, DEFAULT_BAG_TYPE } from '@/lib/constants';
+import { BAG_TYPES, DEFAULT_BAG_TYPE } from '@/lib/constants';
 
 export const incomingLocationSchema = z.object({
   chamber: z.string(),
@@ -11,15 +11,30 @@ export const incomingQuantityRowSchema = z.object({
   id: z.string(),
   size: z.string(),
   isExtra: z.boolean(),
-  qty: z.number().nonnegative('Quantity cannot be negative.').optional(),
+  qty: z
+    .number()
+    .int('Quantity must be a whole number.')
+    .nonnegative('Quantity cannot be negative.')
+    .optional(),
+  weight: z.number().nonnegative('Weight cannot be negative.').optional(),
   bagType: z.enum(BAG_TYPES),
   chamber: z.string(),
   floor: z.string(),
   row: z.string(),
+  lotNumber: z.string(),
   previousLocation: z.array(incomingLocationSchema).default([]),
 });
 
-export function createIncomingQuantitiesSchema(allowedSizes: string[] = []) {
+export type IncomingQuantitiesSchemaOptions = {
+  requireWeight?: boolean;
+};
+
+export function createIncomingQuantitiesSchema(
+  allowedSizes: string[] = [],
+  options: IncomingQuantitiesSchemaOptions = {},
+) {
+  const requireWeight = options.requireWeight ?? false;
+
   return z.object({
     quantities: z.array(incomingQuantityRowSchema).superRefine((rows, ctx) => {
       let hasActiveRow = false;
@@ -27,7 +42,7 @@ export function createIncomingQuantitiesSchema(allowedSizes: string[] = []) {
       rows.forEach((row, index) => {
         if (row.isExtra && row.size === '') {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'Select a bag size.',
             path: [index, 'size'],
           });
@@ -36,7 +51,7 @@ export function createIncomingQuantitiesSchema(allowedSizes: string[] = []) {
 
         if (row.size !== '' && allowedSizes.length > 0 && !allowedSizes.includes(row.size)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             message: 'Select a valid bag size.',
             path: [index, 'size'],
           });
@@ -48,24 +63,32 @@ export function createIncomingQuantitiesSchema(allowedSizes: string[] = []) {
           return;
         }
 
+        if (requireWeight && row.weight === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Weight is required when quantity is entered.',
+            path: [index, 'weight'],
+          });
+        }
+
         if (!hasCompleteIncomingQuantityLocation(row)) {
           if (row.chamber.trim() === '') {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: 'Chamber is required when quantity is entered.',
               path: [index, 'chamber'],
             });
           }
           if (row.floor.trim() === '') {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: 'Floor is required when quantity is entered.',
               path: [index, 'floor'],
             });
           }
           if (row.row.trim() === '') {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: 'custom',
               message: 'Row is required when quantity is entered.',
               path: [index, 'row'],
             });
@@ -78,7 +101,7 @@ export function createIncomingQuantitiesSchema(allowedSizes: string[] = []) {
 
       if (!hasActiveRow) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: 'Enter at least one bag quantity with chamber, floor, and row.',
           path: [],
         });
@@ -125,27 +148,26 @@ export function applyIncomingPaltaiLocation(
   };
 }
 
-export function resolveBagSizes(sizes: string[]): string[] {
-  return sizes.length > 0 ? sizes : [...BAG_SIZES];
-}
-
-let nextIncomingQuantityRowId = 0;
-
 function createIncomingQuantityRowId(): string {
-  nextIncomingQuantityRowId += 1;
-  return String(nextIncomingQuantityRowId);
+  // Unique across page loads so rows restored from a draft never collide with new rows.
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `row-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function createDefaultIncomingQuantities(sizes: string[] = []): IncomingQuantityRow[] {
-  return resolveBagSizes(sizes).map((size) => ({
+  return sizes.map((size) => ({
     id: createIncomingQuantityRowId(),
     size,
     isExtra: false,
     qty: undefined,
+    weight: undefined,
     bagType: DEFAULT_BAG_TYPE,
     chamber: '',
     floor: '',
     row: '',
+    lotNumber: '',
     previousLocation: [],
   }));
 }
@@ -156,10 +178,12 @@ export function createEmptyIncomingQuantityRow(): IncomingQuantityRow {
     size: '',
     isExtra: true,
     qty: undefined,
+    weight: undefined,
     bagType: DEFAULT_BAG_TYPE,
     chamber: '',
     floor: '',
     row: '',
+    lotNumber: '',
     previousLocation: [],
   };
 }

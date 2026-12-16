@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { Loader2Icon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
+import { Textarea } from '@/components/ui/textarea'
+import type { IncomingGatePassSummary } from '@/features/incoming/types'
+
+const REASON_MAX_LENGTH = 500
+
+type VoidGatePassDialogProps = {
+  gatePass: IncomingGatePassSummary | null
+  onOpenChange: (open: boolean) => void
+  onConfirm: (gatePass: IncomingGatePassSummary, reason: string | undefined) => void
+  isPending: boolean
+}
+
+export function VoidGatePassDialog({
+  gatePass,
+  onOpenChange,
+  onConfirm,
+  isPending,
+}: VoidGatePassDialogProps) {
+  return (
+    <Dialog open={gatePass !== null} onOpenChange={(open) => !isPending && onOpenChange(open)}>
+      <DialogContent>
+        {/* Keyed so the reason resets for every gate pass. */}
+        {gatePass ? (
+          <VoidGatePassForm
+            key={gatePass.id}
+            gatePass={gatePass}
+            onCancel={() => onOpenChange(false)}
+            onConfirm={onConfirm}
+            isPending={isPending}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function VoidGatePassForm({
+  gatePass,
+  onCancel,
+  onConfirm,
+  isPending,
+}: {
+  gatePass: IncomingGatePassSummary
+  onCancel: () => void
+  onConfirm: VoidGatePassDialogProps['onConfirm']
+  isPending: boolean
+}) {
+  const [reason, setReason] = useState('')
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const trimmed = reason.trim()
+        onConfirm(gatePass, trimmed === '' ? undefined : trimmed)
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>
+          Void gate pass #{gatePass.gatePassNumber.toLocaleString('en-IN')}?
+        </DialogTitle>
+        <DialogDescription>
+          This reverses the rent bill and labour entries posted for {gatePass.farmerName}. The
+          gate pass stays in the daybook marked as voided and cannot be restored.
+        </DialogDescription>
+      </DialogHeader>
+
+      <Field>
+        <FieldLabel htmlFor="void-gate-pass-reason">Reason (optional)</FieldLabel>
+        <Textarea
+          id="void-gate-pass-reason"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          maxLength={REASON_MAX_LENGTH}
+          placeholder="e.g. Entered against the wrong farmer"
+          className="min-h-24 resize-y"
+          disabled={isPending}
+        />
+        <FieldDescription>
+          {reason.length}/{REASON_MAX_LENGTH}
+        </FieldDescription>
+      </Field>
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
+          Keep gate pass
+        </Button>
+        <Button type="submit" variant="destructive" disabled={isPending}>
+          {isPending ? <Loader2Icon className="animate-spin" /> : null}
+          {isPending ? 'Voiding…' : 'Void gate pass'}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
