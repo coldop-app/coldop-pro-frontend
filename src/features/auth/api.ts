@@ -1,5 +1,6 @@
 import { api } from '@/lib/api/client.ts'
 import type {
+  GetSessionResult,
   RequestPasswordResetInput,
   RequestPasswordResetResult,
   SignInInput,
@@ -11,6 +12,11 @@ export async function signIn(input: SignInInput): Promise<SignInResult> {
     '/api/auth/sign-in/phone-number',
     input,
   )
+  return data
+}
+
+export async function getSession(): Promise<GetSessionResult> {
+  const { data } = await api.get<GetSessionResult>('/api/auth/get-session')
   return data
 }
 

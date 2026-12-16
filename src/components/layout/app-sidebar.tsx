@@ -1,10 +1,11 @@
-import { Link, useRouterState } from '@tanstack/react-router'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import {
   BookOpen,
   ChartColumn,
   ChevronRight,
   ChevronsUpDown,
   FileBarChart,
+  LayoutDashboard,
   Settings,
   Users,
   Wallet,
@@ -38,8 +39,12 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { toast } from '@/components/ui/toast'
+import { useOwnerDashboardSelected } from '@/features/auth/session.ts'
+import { useFacilityOptions } from '@/features/owner/hooks/use-facility-options.ts'
+import { switchWorkspace } from '@/features/owner/switch-workspace.ts'
 import { cn } from '@/lib/utils'
-import { teams, useActiveTeam, useTeamStore } from '@/stores/team-store'
+import { useSessionStore } from '@/stores/session-store.ts'
 
 type AppPath =
   | '/daybook'
@@ -50,6 +55,7 @@ type AppPath =
   | '/reports/incoming'
   | '/reports/outgoing'
   | '/reports/transfer-stock'
+  | '/dashboard'
 
 type NavItem = {
   name: string
@@ -77,9 +83,24 @@ const settingsNavItem = {
 } satisfies NavItem
 
 function TeamSwitcher() {
+  const navigate = useNavigate()
   const { isMobile, state } = useSidebar()
-  const activeTeam = useActiveTeam()
-  const setActiveTeamId = useTeamStore((state) => state.setActiveTeamId)
+  const { options, active, statusMessage } = useFacilityOptions()
+  const selectedId = options.some((team) => team.id === active.id) ? active.id : ''
+
+  async function selectWorkspace(id: string) {
+    if (id === active.id) return
+    try {
+      const mode = await switchWorkspace(id)
+      await navigate({ to: mode === 'owner' ? '/dashboard' : '/daybook' })
+    } catch (error) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : 'Could not switch cold storage',
+        priority: 'high',
+      })
+    }
+  }
 
   return (
     <DropdownMenu>
@@ -87,17 +108,17 @@ function TeamSwitcher() {
         render={
           <button
             type="button"
-            aria-label={`Switch team, ${activeTeam.name}`}
+            aria-label={`Switch cold storage, ${active.name}`}
             className="font-heading hover:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
           />
         }
       >
         <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-medium">
-          {activeTeam.mark}
+          {active.mark}
         </span>
         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-sm font-medium">{activeTeam.name}</span>
-          <span className="text-muted-foreground truncate text-xs">{activeTeam.plan}</span>
+          <span className="truncate text-sm font-medium">{active.name}</span>
+          <span className="text-muted-foreground truncate text-xs">{active.plan}</span>
         </span>
         <ChevronsUpDown className="text-muted-foreground size-4 shrink-0 group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>
@@ -108,27 +129,35 @@ function TeamSwitcher() {
         sideOffset={8}
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Teams</DropdownMenuLabel>
+          <DropdownMenuLabel>Cold storage</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          value={activeTeam.id}
-          onValueChange={(value) => {
-            const next = teams.find((team) => team.id === value)
-            if (next) {
-              setActiveTeamId(next.id)
-            }
-          }}
-        >
-          {teams.map((team) => (
-            <DropdownMenuRadioItem key={team.id} value={team.id}>
-              <span className="bg-muted text-foreground flex size-6 items-center justify-center rounded-md text-xs">
-                {team.mark}
-              </span>
-              {team.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        {statusMessage ? (
+          <p className="text-muted-foreground px-3 py-2 text-xs">{statusMessage}</p>
+        ) : null}
+        {options.length > 0 ? (
+          <DropdownMenuRadioGroup
+            value={selectedId}
+            onValueChange={(value) => {
+              const next = options.find((team) => team.id === value)
+              if (next) void selectWorkspace(next.id)
+            }}
+          >
+            {options.map((team) => (
+              <DropdownMenuRadioItem key={team.id} value={team.id}>
+                <span className="bg-muted text-foreground flex size-6 items-center justify-center rounded-md text-xs">
+                  {team.mark}
+                </span>
+                <span className="grid min-w-0">
+                  <span className="truncate">{team.name}</span>
+                  {team.plan ? (
+                    <span className="text-muted-foreground truncate text-xs">{team.plan}</span>
+                  ) : null}
+                </span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -231,12 +260,41 @@ function NavMain() {
   )
 }
 
+function OwnerNavMain() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+
+  return (
+    <SidebarGroup className="font-heading px-2 py-3">
+      <SidebarGroupLabel className="text-muted-foreground font-heading h-7 px-3 text-xs font-medium tracking-normal normal-case">
+        Owner
+      </SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu className="gap-1">
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              isActive={pathname === '/dashboard'}
+              tooltip="Dashboard"
+              render={<Link to="/dashboard" />}
+            >
+              <LayoutDashboard />
+              <span>Dashboard</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  )
+}
+
 export function AppSidebar() {
+  const ownerDashboard = useOwnerDashboardSelected()
+  const isCompanyOwner = useSessionStore((state) => state.user?.companyRole) === 'owner'
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center gap-0 border-b px-5 py-0 group-data-[collapsible=icon]:px-2">
         <Link
-          to="/daybook"
+          to={ownerDashboard ? '/dashboard' : '/daybook'}
           className="flex w-full min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary group-data-[collapsible=icon]:justify-center"
         >
           <Avatar>
@@ -253,12 +311,14 @@ export function AppSidebar() {
         </Link>
       </SidebarHeader>
 
-      <div className="px-2 pt-2 group-data-[collapsible=icon]:px-2">
-        <TeamSwitcher />
-      </div>
+      {isCompanyOwner ? (
+        <div className="px-2 pt-2 group-data-[collapsible=icon]:px-2">
+          <TeamSwitcher />
+        </div>
+      ) : null}
 
       <SidebarContent>
-        <NavMain />
+        {ownerDashboard ? <OwnerNavMain /> : <NavMain />}
       </SidebarContent>
 
       <SidebarRail />

@@ -32,9 +32,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { toast } from '@/components/ui/toast'
+import { useFacilityOptions } from '@/features/owner/hooks/use-facility-options.ts'
+import { switchWorkspace } from '@/features/owner/switch-workspace.ts'
+import type { WorkspaceOption } from '@/features/owner/types.ts'
 import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session-store'
-import { teams, useActiveTeam, useTeamStore, type Team } from '@/stores/team-store'
 
 const tapSpring = { type: 'spring' as const, stiffness: 500, damping: 34, mass: 0.4 }
 
@@ -52,6 +54,7 @@ type RegisteredPath =
   | '/analytics'
   | '/finances'
   | '/settings'
+  | '/dashboard'
 
 type BreadcrumbCrumb = {
   label: string
@@ -64,6 +67,7 @@ const registeredPaths = new Set<string>([
   '/analytics',
   '/finances',
   '/settings',
+  '/dashboard',
 ])
 
 function readStoredTheme(): ThemeMode | null {
@@ -124,6 +128,10 @@ function crumbs(...items: { label: string; path?: string }[]): BreadcrumbCrumb[]
 
 function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
+
+  if (path === '/dashboard') {
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' })
+  }
 
   if (path === '/daybook') {
     return crumbs({ label: 'Daybook', path: '/daybook' })
@@ -378,7 +386,7 @@ function TeamOption({
   selected,
   onSelect,
 }: {
-  team: Team
+  team: WorkspaceOption
   selected: boolean
   onSelect: () => void
 }) {
@@ -406,11 +414,22 @@ function TeamOption({
   )
 }
 
+function userInitials(name: string | undefined) {
+  const trimmed = name?.trim()
+  if (!trimmed) return 'U'
+  const parts = trimmed.split(/\s+/).filter(Boolean)
+  if (parts.length === 1) return parts[0]!.slice(0, 1).toUpperCase()
+  return `${parts[0]!.slice(0, 1)}${parts[1]!.slice(0, 1)}`.toUpperCase()
+}
+
 function UserMenu() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const activeTeam = useActiveTeam()
-  const setActiveTeamId = useTeamStore((state) => state.setActiveTeamId)
+  const user = useSessionStore((state) => state.user)
+  const { options, active, isOwner } = useFacilityOptions()
+  const displayName = user?.name?.trim() || 'User'
+  const roleLabel = user?.companyRole === 'owner' ? 'Owner' : 'User'
+  const initials = userInitials(user?.name)
 
   function logout() {
     setOpen(false)
@@ -419,12 +438,34 @@ function UserMenu() {
     void navigate({ to: '/login', search: { redirect: '/daybook' } })
   }
 
+  async function selectWorkspace(id: string) {
+    if (id === active.id) {
+      setOpen(false)
+      return
+    }
+    try {
+      const mode = await switchWorkspace(id)
+      setOpen(false)
+      await navigate({ to: mode === 'owner' ? '/dashboard' : '/daybook' })
+    } catch (error) {
+      toast.add({
+        type: 'error',
+        title: error instanceof Error ? error.message : 'Could not switch cold storage',
+        priority: 'high',
+      })
+    }
+  }
+
   const profile = (
     <>
       <Avatar className="size-7">
-        <AvatarFallback className="bg-primary text-primary-foreground text-xs">U</AvatarFallback>
+        <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+          {initials}
+        </AvatarFallback>
       </Avatar>
-      <span className="hidden max-w-24 truncate text-sm font-medium lg:inline">User</span>
+      <span className="hidden max-w-24 truncate text-sm font-medium lg:inline">
+        {displayName}
+      </span>
     </>
   )
 
@@ -446,9 +487,9 @@ function UserMenu() {
             <DropdownMenuGroup>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col gap-1">
-                  <p className="text-foreground text-sm font-medium">User</p>
+                  <p className="text-foreground text-sm font-medium">{displayName}</p>
                   <span className="bg-secondary text-secondary-foreground mt-1 w-fit rounded-md px-1.5 py-0.5 text-xs">
-                    User
+                    {roleLabel}
                   </span>
                 </div>
               </DropdownMenuLabel>
@@ -484,29 +525,37 @@ function UserMenu() {
         open={open}
         onOpenChange={setOpen}
         title="Account"
-        description="Signed-in account, team, and sign out"
+        description="Signed-in account, cold storage, and sign out"
       >
         <div className="flex items-center gap-3 px-3 pb-2">
           <Avatar className="size-10">
-            <AvatarFallback className="bg-primary text-primary-foreground text-sm">U</AvatarFallback>
+            <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+              {initials}
+            </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="font-heading truncate text-sm font-medium">User</p>
+            <p className="font-heading truncate text-sm font-medium">{displayName}</p>
             <span className="bg-secondary text-secondary-foreground mt-1 inline-flex rounded-md px-1.5 py-0.5 text-xs">
-              User
+              {roleLabel}
             </span>
           </div>
         </div>
-        <p className="text-muted-foreground font-heading px-3 pt-2 pb-1 text-xs font-medium">Team</p>
-        {teams.map((team) => (
-          <TeamOption
-            key={team.id}
-            team={team}
-            selected={team.id === activeTeam.id}
-            onSelect={() => setActiveTeamId(team.id)}
-          />
-        ))}
-        <div className="bg-border mx-3 my-2 h-px" />
+        {isOwner ? (
+          <>
+            <p className="text-muted-foreground font-heading px-3 pt-2 pb-1 text-xs font-medium">
+              Cold storage
+            </p>
+            {options.map((team) => (
+              <TeamOption
+                key={team.id}
+                team={team}
+                selected={team.id === active.id}
+                onSelect={() => void selectWorkspace(team.id)}
+              />
+            ))}
+            <div className="bg-border mx-3 my-2 h-px" />
+          </>
+        ) : null}
         <SheetAction icon={LogOut} label="Log out" destructive onClick={logout} />
       </MobileSheet>
     </MotionConfig>

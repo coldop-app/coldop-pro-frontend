@@ -25,6 +25,28 @@ export type SignInResult = {
   user: AuthUser
 }
 
+export type SessionUser = AuthUser & {
+  companyRole: 'owner' | null
+}
+
+export type AuthSession = {
+  id: string
+  token: string
+  userId: string
+  expiresAt: string
+  createdAt: string
+  updatedAt: string
+  ipAddress: string | null
+  userAgent: string | null
+  impersonatedBy: string | null
+  activeOrganizationId: string | null
+}
+
+export type GetSessionResult = {
+  session: AuthSession
+  user: SessionUser
+} | null
+
 export type RequestPasswordResetInput = {
   phoneNumber: string
 }

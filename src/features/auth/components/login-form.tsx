@@ -54,11 +54,15 @@ export function LoginForm() {
     },
     onSubmit: async ({ value }) => {
       try {
-        await login({
+        const user = await login({
           phoneNumber: `+91${value.mobileNumber}`,
           password: value.password,
         })
         toast.add({ type: 'success', title: 'Signed in' })
+        if (user.companyRole === 'owner') {
+          await navigate({ to: '/dashboard' })
+          return
+        }
         await navigate({ href: redirect })
       } catch (error) {
         toast.add({
