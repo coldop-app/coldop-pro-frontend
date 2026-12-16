@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
+  Loader2,
   MapPin,
   Package,
   Pencil,
@@ -29,6 +30,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatInr } from '@/features/finances/shared/format-currency';
+import { usePrintIncomingGatePassPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-pdf';
 import type { IncomingGatePassSummary } from '@/features/incoming/types';
 
 const EMPTY = '—';
@@ -101,6 +103,7 @@ type IncomingGatePassCardProps = {
 
 export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { printGatePass, isPrinting } = usePrintIncomingGatePassPdf();
 
   const isVoided = gatePass.status === 'voided';
   const lotNumbers = [
@@ -396,9 +399,20 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
             <Pencil className="h-3.5 w-3.5 sm:mr-2" />
             <span className="hidden sm:inline">Edit</span>
           </Button>
-          <Button variant="secondary" size="sm" className="h-8 px-2 sm:px-3" aria-label="Print">
-            <Printer className="h-3.5 w-3.5 sm:mr-2" />
-            <span className="hidden sm:inline">Print</span>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-8 px-2 sm:px-3"
+            aria-label="Print"
+            disabled={isPrinting}
+            onClick={() => void printGatePass(gatePass)}
+          >
+            {isPrinting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin sm:mr-2" />
+            ) : (
+              <Printer className="h-3.5 w-3.5 sm:mr-2" />
+            )}
+            <span className="hidden sm:inline">{isPrinting ? 'Preparing…' : 'Print'}</span>
           </Button>
         </div>
       </CardFooter>
