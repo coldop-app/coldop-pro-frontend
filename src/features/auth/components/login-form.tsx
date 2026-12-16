@@ -73,7 +73,7 @@ export function LoginForm() {
   return (
     <div className="flex min-h-svh w-full flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
+        <CardHeader className="text-left">
           <CardTitle className="text-xl">Welcome back</CardTitle>
           <CardDescription>
             Sign in with your mobile number and password.

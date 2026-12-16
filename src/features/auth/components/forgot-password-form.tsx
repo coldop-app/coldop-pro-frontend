@@ -60,7 +60,7 @@ export function ForgotPasswordForm() {
     <div className="flex min-h-svh w-full flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
 
       <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
+        <CardHeader className="text-left">
           <CardTitle className="text-xl">Forgot password</CardTitle>
           <CardDescription>
             We will email a reset link to the address on this number.
@@ -140,7 +140,7 @@ export function ForgotPasswordForm() {
                 </form.Subscribe>
               </Field>
 
-              <p className="text-center text-sm">
+              <p className="text-left text-sm">
                 <Link
                   to="/login"
                   search={{ redirect: '/daybook' }}
