@@ -119,7 +119,7 @@ function isFieldInvalid(meta: { isTouched: boolean; isValid: boolean }) {
 /**
  * Incoming gate pass form, UI only.
  * TanStack Form still validates and drives the fields.
- * Review → confirm logs the parsed values and does not call the API.
+ * Review → confirm does not call the API yet.
  */
 export function CreateIncomingForm() {
   const [todayIso] = useState(() => new Date().toISOString());
@@ -156,9 +156,7 @@ export function CreateIncomingForm() {
   const form = useIncomingForm({
     schemaConfig,
     defaultValues: createDefaultValues,
-    onSubmitConfirmed: async (values) => {
-      console.log('Incoming form submit', values);
-    },
+    onSubmitConfirmed: async () => {},
   });
 
   const showCommoditySelect = shouldShowCommoditySelect(commodities);
@@ -409,7 +407,7 @@ export function CreateIncomingForm() {
                             type="button"
                             variant="secondary"
                             className="h-auto min-h-9 shrink-0 gap-1.5 px-3"
-                            onClick={() => console.log('Add farmer')}
+                            onClick={() => {}}
                             aria-label="Add farmer"
                           >
                             <UserPlus className="size-4 shrink-0" />

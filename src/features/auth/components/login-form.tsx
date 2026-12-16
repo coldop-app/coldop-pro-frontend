@@ -72,10 +72,6 @@ export function LoginForm() {
 
   return (
     <div className="flex min-h-svh w-full flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-      {/* <a href="https://coldop.in" aria-label="Coldop home">
-        <BrandMark />
-      </a> */}
-
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Welcome back</CardTitle>

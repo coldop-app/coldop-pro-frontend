@@ -1,35 +1,21 @@
-# React + TypeScript + Vite
+# Coldop Pro
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Cold storage operator app for daybook, incoming gate passes, and related operations.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
+cp .env.example .env
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Set `VITE_API_URL` in `.env` to the backend base URL. Sign-in posts to `{VITE_API_URL}/api/auth/sign-in/phone-number`.
+
+`VITE_ENABLE_DEVTOOLS=true` renders TanStack Router and React Query devtools in local development only.
+
+## Scripts
+
+- `pnpm dev` — start the Vite dev server
+- `pnpm build` — typecheck and build for production
+- `pnpm preview` — preview the production build
+- `pnpm lint` — run Oxlint

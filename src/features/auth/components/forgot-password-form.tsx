@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { LoaderCircleIcon } from 'lucide-react'
 import { useState } from 'react'
 import * as z from 'zod'
-import { BrandMark } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import {
   Card,

@@ -106,15 +106,6 @@ function useThemeMode() {
   return useSyncExternalStore(subscribeTheme, readTheme, () => 'light' as const)
 }
 
-function readSearchString(search: unknown, key: string) {
-  if (!search || typeof search !== 'object') {
-    return undefined
-  }
-
-  const value = (search as Record<string, unknown>)[key]
-  return typeof value === 'string' ? value : undefined
-}
-
 function linkablePath(path: string | undefined): RegisteredPath | undefined {
   if (path && registeredPaths.has(path)) {
     return path as RegisteredPath
@@ -131,22 +122,11 @@ function crumbs(...items: { label: string; path?: string }[]): BreadcrumbCrumb[]
   })
 }
 
-function getBreadcrumbs(pathname: string, detailName?: string): BreadcrumbCrumb[] {
+function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
 
   if (path === '/daybook') {
     return crumbs({ label: 'Daybook', path: '/daybook' })
-  }
-
-  if (path === '/incoming') {
-    return crumbs({ label: 'Incoming Gate Pass', path: '/incoming' })
-  }
-
-  if (path === '/incoming/edit-history') {
-    return crumbs(
-      { label: 'Incoming Gate Pass', path: '/incoming' },
-      { label: 'Edit History' },
-    )
   }
 
   if (path === '/incoming/new') {
@@ -163,78 +143,16 @@ function getBreadcrumbs(pathname: string, detailName?: string): BreadcrumbCrumb[
     )
   }
 
-  if (path.startsWith('/incoming-gate-pass/')) {
-    return crumbs({ label: 'Incoming Gate Pass', path: '/incoming' })
-  }
-
-  if (path.startsWith('/incoming/')) {
-    return crumbs(
-      { label: 'Incoming Gate Pass', path: '/incoming' },
-      { label: 'Edit Incoming Gate Pass' },
-    )
-  }
-
-  if (path === '/outgoing') {
-    return crumbs({ label: 'Outgoing Gate Pass', path: '/outgoing' })
-  }
-
-  if (path === '/outgoing/edit-history') {
-    return crumbs(
-      { label: 'Outgoing Gate Pass', path: '/outgoing' },
-      { label: 'Edit History' },
-    )
-  }
-
-  if (path.startsWith('/outgoing/')) {
-    return crumbs(
-      { label: 'Outgoing Gate Pass', path: '/outgoing' },
-      { label: 'Edit Outgoing Gate Pass' },
-    )
-  }
-
   if (path === '/people') {
     return crumbs({ label: 'People', path: '/people' })
-  }
-
-  if (path.startsWith('/people/')) {
-    const farmerName = detailName?.trim() || 'Farmer'
-
-    if (path.endsWith('/report')) {
-      return crumbs(
-        { label: 'People', path: '/people' },
-        { label: farmerName },
-        { label: 'Stock Ledger' },
-      )
-    }
-
-    return crumbs({ label: 'People', path: '/people' }, { label: farmerName })
   }
 
   if (path === '/analytics') {
     return crumbs({ label: 'Analytics', path: '/analytics' })
   }
 
-  if (path === '/analytics/advanced') {
-    return crumbs(
-      { label: 'Analytics', path: '/analytics' },
-      { label: 'Location Wise Analytics' },
-    )
-  }
-
-  if (path === '/analytics/variety-breakdown') {
-    const varietyName = detailName?.trim()
-    return crumbs(
-      { label: 'Analytics', path: '/analytics' },
-      { label: varietyName ? `Variety Breakdown — ${varietyName}` : 'Variety Breakdown' },
-    )
-  }
-
   if (path === '/finances') {
     return crumbs({ label: 'Finances', path: '/finances' })
-  }
-
-  if (path.startsWith('/finances/ledgers/')) {
-    return crumbs({ label: 'Finances', path: '/finances' }, { label: 'Ledger Statement' })
   }
 
   if (path === '/reports/incoming') {
@@ -259,10 +177,6 @@ function getBreadcrumbs(pathname: string, detailName?: string): BreadcrumbCrumb[
 
   if (path.startsWith('/settings')) {
     return crumbs({ label: 'Settings', path: '/settings' })
-  }
-
-  if (path === '/more') {
-    return crumbs({ label: 'More', path: '/more' })
   }
 
   return crumbs({ label: 'Dashboard' })
@@ -601,23 +515,7 @@ function UserMenu() {
 
 export function AppTopbar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const detailName = useRouterState({
-    select: (state) => {
-      if (state.location.pathname === '/analytics/variety-breakdown') {
-        return readSearchString(state.location.search, 'variety')
-      }
-
-      if (
-        !state.location.pathname.startsWith('/people/') ||
-        state.location.pathname === '/people'
-      ) {
-        return undefined
-      }
-
-      return readSearchString(state.location.search, 'name')
-    },
-  })
-  const items = getBreadcrumbs(pathname, detailName)
+  const items = getBreadcrumbs(pathname)
 
   return (
     <header className="bg-background flex h-14 shrink-0 items-center border-b px-4 max-md:h-[calc(3.5rem+env(safe-area-inset-top))] max-md:pt-[env(safe-area-inset-top)]">

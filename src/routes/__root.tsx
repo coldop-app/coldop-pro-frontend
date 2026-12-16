@@ -6,7 +6,8 @@ import { RouteErrorPage } from '@/components/route-error-page.tsx'
 import { Toaster } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
-const devtoolsEnabled = import.meta.env.VITE_ENABLE_DEVTOOLS === 'true'
+const devtoolsEnabled =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEVTOOLS === 'true'
 
 const Devtools = devtoolsEnabled
   ? lazy(() => import('@/components/devtools.tsx'))
