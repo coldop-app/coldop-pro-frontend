@@ -151,6 +151,13 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     )
   }
 
+  if (path === '/transfer/new') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Create transfer form' },
+    )
+  }
+
   if (path === '/incoming/edit') {
     return crumbs(
       { label: 'Daybook', path: '/daybook' },

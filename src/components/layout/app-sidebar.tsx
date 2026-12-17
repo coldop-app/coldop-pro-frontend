@@ -109,6 +109,7 @@ const daybookRelatedPaths = [
   '/incoming/edit',
   '/incoming/edit-history',
   '/outgoing/new',
+  '/transfer/new',
 ] as const
 
 // Keep button background transparent — hover wash lives on NavHoverGhost so it

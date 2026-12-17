@@ -30,6 +30,7 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSettingsUsersRouteImport } from './routes/_authenticated/settings/users'
+import { Route as AuthenticatedTransferNewRouteImport } from './routes/_authenticated/transfer/new'
 import { Route as AuthenticatedFinancesLedgersIdRouteImport } from './routes/_authenticated/finances_.ledgers.$id'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -146,6 +147,12 @@ const AuthenticatedSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedTransferNewRoute =
+  AuthenticatedTransferNewRouteImport.update({
+    id: '/transfer/new',
+    path: '/transfer/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedFinancesLedgersIdRoute =
   AuthenticatedFinancesLedgersIdRouteImport.update({
     id: '/finances_/ledgers/$id',
@@ -172,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
 }
@@ -194,6 +202,7 @@ export interface FileRoutesByTo {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
 }
@@ -219,6 +228,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/_authenticated/transfer/new': typeof AuthenticatedTransferNewRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/finances_/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
 }
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/transfer/new'
     | '/settings/'
     | '/finances/ledgers/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/transfer/new'
     | '/settings'
     | '/finances/ledgers/$id'
   id:
@@ -289,6 +301,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/users'
+    | '/_authenticated/transfer/new'
     | '/_authenticated/settings/'
     | '/_authenticated/finances_/ledgers/$id'
   fileRoutesById: FileRoutesById
@@ -447,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsUsersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/transfer/new': {
+      id: '/_authenticated/transfer/new'
+      path: '/transfer/new'
+      fullPath: '/transfer/new'
+      preLoaderRoute: typeof AuthenticatedTransferNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/finances_/ledgers/$id': {
       id: '/_authenticated/finances_/ledgers/$id'
       path: '/finances/ledgers/$id'
@@ -474,6 +494,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsUsersRoute: typeof AuthenticatedSettingsUsersRoute
+  AuthenticatedTransferNewRoute: typeof AuthenticatedTransferNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
   AuthenticatedFinancesLedgersIdRoute: typeof AuthenticatedFinancesLedgersIdRoute
 }
@@ -496,6 +517,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsUsersRoute: AuthenticatedSettingsUsersRoute,
+  AuthenticatedTransferNewRoute: AuthenticatedTransferNewRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   AuthenticatedFinancesLedgersIdRoute: AuthenticatedFinancesLedgersIdRoute,
 }

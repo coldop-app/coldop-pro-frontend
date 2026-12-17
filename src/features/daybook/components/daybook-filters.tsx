@@ -79,11 +79,11 @@ const typeOptions = [
 const createActions: {
   label: string
   icon: LucideIcon
-  to?: "/incoming/new" | "/outgoing/new"
+  to?: "/incoming/new" | "/outgoing/new" | "/transfer/new"
 }[] = [
   { label: "Add Incoming", icon: ArrowUpFromLineIcon, to: "/incoming/new" },
   { label: "Add Outgoing", icon: ArrowRightFromLineIcon, to: "/outgoing/new" },
-  { label: "Transfer stock", icon: ArrowLeftRightIcon },
+  { label: "Transfer stock", icon: ArrowLeftRightIcon, to: "/transfer/new" },
 ]
 
 const moreActions: {
@@ -553,7 +553,12 @@ export function DaybookFilters({
               <ArrowRightFromLineIcon />
               <span className="truncate">Add Outgoing</span>
             </Button>
-            <Button type="button" variant="outline" className="w-full min-w-0 sm:w-auto">
+            <Button
+              nativeButton={false}
+              render={<Link to="/transfer/new" />}
+              variant="outline"
+              className="w-full min-w-0 sm:w-auto"
+            >
               <ArrowLeftRightIcon />
               <span className="truncate">Transfer stock</span>
             </Button>
