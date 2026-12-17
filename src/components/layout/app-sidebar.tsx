@@ -63,6 +63,7 @@ import { toast } from '@/components/ui/toast'
 import { useOwnerDashboardSelected } from '@/features/auth/session.ts'
 import { useFacilityOptions } from '@/features/owner/hooks/use-facility-options.ts'
 import { switchWorkspace } from '@/features/owner/switch-workspace.ts'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
 import { pressScaleCompact, tapSpring } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session-store.ts'
@@ -458,6 +459,14 @@ function ReportsNavMenu() {
 }
 
 function NavMain() {
+  const activeOrganizationId = useSessionStore((state) => state.activeOrganizationId)
+  const profileQuery = useFacilityProfile(activeOrganizationId)
+  const financesEnabled =
+    profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false
+  const navItems = financesEnabled
+    ? coreNavItems
+    : coreNavItems.filter((item) => item.to !== '/finances')
+
   return (
     <MotionConfig reducedMotion="user">
       <PendingNavProvider>
@@ -471,7 +480,7 @@ function NavMain() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1 select-none">
-                {coreNavItems.map((item) => (
+                {navItems.map((item) => (
                   <SidebarNavItem
                     key={item.name}
                     to={item.to}

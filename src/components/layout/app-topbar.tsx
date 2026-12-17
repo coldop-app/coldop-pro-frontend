@@ -166,7 +166,13 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     return crumbs({ label: 'Analytics', path: '/analytics' })
   }
 
-  if (path === '/finances') {
+  if (path === '/finances' || path.startsWith('/finances/')) {
+    if (path.startsWith('/finances/ledgers/')) {
+      return crumbs(
+        { label: 'Finances', path: '/finances' },
+        { label: 'Ledger statement' },
+      )
+    }
     return crumbs({ label: 'Finances', path: '/finances' })
   }
 

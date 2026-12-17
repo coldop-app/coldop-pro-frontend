@@ -34,6 +34,8 @@ import { formatInr } from '@/features/finances/shared/format-currency';
 import { usePrintIncomingGatePassPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-pdf';
 import { usePrintIncomingGatePassQrPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-qr-pdf';
 import type { IncomingGatePassSummary } from '@/features/incoming/types';
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile';
+import { useSessionStore } from '@/stores/session-store';
 
 const EMPTY = '—';
 
@@ -119,6 +121,10 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
   const [isExpanded, setIsExpanded] = useState(false);
   const { printGatePass, isPrinting } = usePrintIncomingGatePassPdf();
   const { printGatePassQr, isPrintingQr } = usePrintIncomingGatePassQrPdf();
+  const organizationId = useSessionStore((state) => state.activeOrganizationId);
+  const profileQuery = useFacilityProfile(organizationId);
+  const financesEnabled =
+    profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false;
 
   const isVoided = gatePass.status === 'voided';
   const lotNumbers = [
@@ -129,7 +135,8 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
   const hasWeight = gatePass.lots.some((lot) => lot.initialWeight != null);
   const hasLotNumbers = lotNumbers.length > 0;
   const voidedOn = formatVoidedAt(gatePass.voidedAt);
-  const showCharges = gatePass.rentAmount > 0 || gatePass.labourAmount > 0;
+  const showCharges =
+    financesEnabled && (gatePass.rentAmount > 0 || gatePass.labourAmount > 0);
 
   return (
     <Card className={cn('card-hover border-border/60 overflow-hidden', isVoided && 'opacity-80')}>

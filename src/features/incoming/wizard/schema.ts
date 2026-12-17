@@ -8,11 +8,18 @@ import type { IncomingFormValues as GatePassFormValues } from '@/features/incomi
 export const STEPS = ['gatePass', 'charges', 'farmerBilling', 'review'] as const
 export type StepId = (typeof STEPS)[number]
 
+/** When Finances is off, charges/recovery UI is hidden; rent still posts server-side. */
+export const STEPS_WITHOUT_FINANCES = ['gatePass', 'review'] as const satisfies readonly StepId[]
+
 export const STEP_LABELS: Record<StepId, string> = {
   gatePass: 'Gate pass details',
   charges: 'Add charges',
   farmerBilling: 'Recover from farmer',
   review: 'Review and submit',
+}
+
+export function wizardSteps(financesEnabled: boolean): readonly StepId[] {
+  return financesEnabled ? STEPS : STEPS_WITHOUT_FINANCES
 }
 
 export const chargesStepSchema = z
@@ -81,13 +88,26 @@ export type IncomingWizardValues = {
 
 export type IncomingWizardPayload = z.output<ReturnType<typeof createIncomingWizardSchema>>
 
-/** Highest step index the user may open. Schemas used here must be synchronous. */
+/**
+ * Highest step index the user may open within `steps`.
+ * Schemas used here must be synchronous.
+ */
 export function getFurthestStepIndex(
   values: IncomingWizardValues,
   gatePassSchema: z.ZodType<GatePassFormValues>,
+  steps: readonly StepId[] = STEPS,
 ): number {
-  if (!gatePassSchema.safeParse(values.gatePass).success) return 0
-  if (!chargesStepSchema.safeParse(values.charges).success) return 1
-  if (!farmerBillingStepSchema.safeParse(values.farmerBilling).success) return 2
-  return 3
+  if (!gatePassSchema.safeParse(values.gatePass).success) {
+    return Math.max(0, steps.indexOf('gatePass'))
+  }
+  if (!steps.includes('charges')) {
+    return steps.indexOf('review')
+  }
+  if (!chargesStepSchema.safeParse(values.charges).success) {
+    return steps.indexOf('charges')
+  }
+  if (!farmerBillingStepSchema.safeParse(values.farmerBilling).success) {
+    return steps.indexOf('farmerBilling')
+  }
+  return steps.indexOf('review')
 }

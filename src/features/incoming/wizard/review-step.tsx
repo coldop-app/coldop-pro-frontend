@@ -101,6 +101,8 @@ type ReviewStepProps = {
   chamberLabelById?: Map<string, string>
   showCommodity?: boolean
   enableWeightTracking?: boolean
+  /** When false, labour/recovery cards are hidden (Finances feature off). */
+  showCharges?: boolean
   gatePassSchema: { safeParse: (value: unknown) => { success: boolean; data?: IncomingFormValues } }
 }
 
@@ -117,6 +119,7 @@ export const ReviewStep = withForm({
     chamberLabelById: undefined as Map<string, string> | undefined,
     showCommodity: false,
     enableWeightTracking: false,
+    showCharges: true,
     gatePassSchema: {
       safeParse: () => ({ success: false }),
     } as ReviewStepProps['gatePassSchema'],
@@ -133,11 +136,12 @@ export const ReviewStep = withForm({
     chamberLabelById,
     showCommodity = false,
     enableWeightTracking = false,
+    showCharges = true,
     gatePassSchema,
   }) {
     const organizationId = useSessionStore((state) => state.activeOrganizationId)
-    const chargesQuery = useCharges(organizationId)
-    const thekedarsQuery = useThekedarLedgers(organizationId)
+    const chargesQuery = useCharges(showCharges ? organizationId : null)
+    const thekedarsQuery = useThekedarLedgers(showCharges ? organizationId : null)
     const chargeCatalog = chargesQuery.data ?? []
     const thekedarCatalog = thekedarsQuery.data ?? []
 
@@ -169,11 +173,12 @@ export const ReviewStep = withForm({
             const labourPool = chargeCatalog
               .filter((charge) => charge.category === 'INCOMING' && charge.status === 'active')
               .map(toSelectable)
-            const selectedCharges = resolveSelectableCharges(labourPool, values.charges.selectedIds)
-            const selectedBilling = resolveSelectableCharges(
-              labourPool,
-              values.farmerBilling.selectedIds,
-            )
+            const selectedCharges = showCharges
+              ? resolveSelectableCharges(labourPool, values.charges.selectedIds)
+              : []
+            const selectedBilling = showCharges
+              ? resolveSelectableCharges(labourPool, values.farmerBilling.selectedIds)
+              : []
             const recoveredIdSet = new Set(values.farmerBilling.selectedIds)
             const storeBorneCharges = selectedCharges.filter(
               (charge) => !recoveredIdSet.has(charge.id),
@@ -199,6 +204,7 @@ export const ReviewStep = withForm({
                 chamberLabelById={chamberLabelById}
                 showCommodity={showCommodity}
                 enableWeightTracking={enableWeightTracking}
+                showCharges={showCharges}
                 onEdit={onEdit}
               />
             )
@@ -234,6 +240,7 @@ function ReviewBillingBlock({
   chamberLabelById,
   showCommodity,
   enableWeightTracking,
+  showCharges,
   onEdit,
 }: {
   summaryValues: IncomingFormValues | null
@@ -250,14 +257,16 @@ function ReviewBillingBlock({
   chamberLabelById?: Map<string, string>
   showCommodity?: boolean
   enableWeightTracking?: boolean
+  showCharges?: boolean
   onEdit: (step: StepId) => void
 }) {
   return (
     <div className="space-y-7">
       <div className="flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
-          Verify gate pass details, labour charges paid to thekedar, and which of those are recovered
-          from the farmer. Default on-inward rent is always applied automatically.
+          {showCharges
+            ? 'Verify gate pass details, labour charges paid to thekedar, and which of those are recovered from the farmer. Default on-inward rent is always applied automatically.'
+            : 'Verify gate pass details before submitting.'}
         </p>
         <button
           type="button"
@@ -294,34 +303,38 @@ function ReviewBillingBlock({
         </div>
       )}
 
-      <SelectedChargesCard
-        title="Labour charges"
-        icon={ReceiptIcon}
-        items={selectedCharges}
-        subtitle={
-          selectedCharges.length > 0
-            ? thekedarName
-              ? `Thekedar: ${thekedarName}`
-              : 'Thekedar not selected'
-            : null
-        }
-        onEdit={() => onEdit('charges')}
-      />
+      {showCharges ? (
+        <>
+          <SelectedChargesCard
+            title="Labour charges"
+            icon={ReceiptIcon}
+            items={selectedCharges}
+            subtitle={
+              selectedCharges.length > 0
+                ? thekedarName
+                  ? `Thekedar: ${thekedarName}`
+                  : 'Thekedar not selected'
+                : null
+            }
+            onEdit={() => onEdit('charges')}
+          />
 
-      <SelectedChargesCard
-        title="Recovered from farmer"
-        icon={IndianRupeeIcon}
-        items={selectedBilling}
-        onEdit={() => onEdit('farmerBilling')}
-      />
+          <SelectedChargesCard
+            title="Recovered from farmer"
+            icon={IndianRupeeIcon}
+            items={selectedBilling}
+            onEdit={() => onEdit('farmerBilling')}
+          />
 
-      {storeBorneCharges.length > 0 ? (
-        <SelectedChargesCard
-          title="Store-borne labour"
-          icon={ReceiptIcon}
-          items={storeBorneCharges}
-          onEdit={() => onEdit('farmerBilling')}
-        />
+          {storeBorneCharges.length > 0 ? (
+            <SelectedChargesCard
+              title="Store-borne labour"
+              icon={ReceiptIcon}
+              items={storeBorneCharges}
+              onEdit={() => onEdit('farmerBilling')}
+            />
+          ) : null}
+        </>
       ) : null}
     </div>
   )

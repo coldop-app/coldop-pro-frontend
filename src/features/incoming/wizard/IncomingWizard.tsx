@@ -53,8 +53,8 @@ import { ReviewStep } from '@/features/incoming/wizard/review-step'
 import {
   createIncomingWizardSchema,
   getFurthestStepIndex,
-  STEPS,
   STEP_LABELS,
+  wizardSteps,
   type IncomingWizardValues,
   type StepId,
 } from '@/features/incoming/wizard/schema'
@@ -65,6 +65,7 @@ import { useChambers } from '@/features/settings/hooks/use-chambers'
 import { useCharges } from '@/features/settings/hooks/use-charges'
 import { useCommodities } from '@/features/settings/hooks/use-commodities'
 import { useFacilityPreferences } from '@/features/settings/hooks/use-facility-preferences'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
 import type {
   ChamberWithFloors,
   ColdStoragePreferences,
@@ -231,9 +232,16 @@ function IncomingWizardForm({
   const isEdit = mode === 'edit' && editGatePass != null
   const userId = useSessionStore((state) => state.user?.id)
   const draftKey = incomingDraftKey(organizationId, userId)
+  const profileQuery = useFacilityProfile(organizationId)
+  const profileReady = profileQuery.isSuccess || profileQuery.isError
+  const financesEnabled =
+    profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false
+  const steps = useMemo(() => wizardSteps(financesEnabled), [financesEnabled])
 
   const [todayIso] = useState(() => new Date().toISOString())
-  const chargesQuery = useCharges(organizationId)
+  const chargesQuery = useCharges(
+    profileReady && financesEnabled ? organizationId : null,
+  )
   const charges = chargesQuery.data
   const createGatePass = useCreateIncomingGatePass(organizationId)
   const updateGatePass = useUpdateIncomingGatePass(organizationId)
@@ -349,7 +357,7 @@ function IncomingWizardForm({
     ...incomingWizardFormOptions,
     defaultValues: initialValues,
     onSubmitInvalid: ({ value }) => {
-      onStepChange(STEPS[getFurthestStepIndex(value, gatePassSchema)])
+      onStepChange(steps[getFurthestStepIndex(value, gatePassSchema, steps)] ?? 'gatePass')
       focusFirstInvalid()
     },
     onSubmit: async ({ value }) => {
@@ -361,11 +369,13 @@ function IncomingWizardForm({
           .filter((charge) => charge.category === 'INCOMING' && charge.status === 'active')
           .map((charge) => charge.id),
       )
-      const chargeIds = payload.charges.selectedIds.filter((id) => activeIncomingIds.has(id))
+      const chargeIds = financesEnabled
+        ? payload.charges.selectedIds.filter((id) => activeIncomingIds.has(id))
+        : []
       const chargeIdSet = new Set(chargeIds)
-      const recoverChargeIds = payload.farmerBilling.selectedIds.filter((id) =>
-        chargeIdSet.has(id),
-      )
+      const recoverChargeIds = financesEnabled
+        ? payload.farmerBilling.selectedIds.filter((id) => chargeIdSet.has(id))
+        : []
 
       const mappingOptions = {
         stockFilterEnabled,
@@ -421,10 +431,13 @@ function IncomingWizardForm({
     }
   }, [form.store, saveDraft, draftKey, selectedCommodityId, isEdit])
 
-  const furthest = useSelector(form.store, (s) => getFurthestStepIndex(s.values, gatePassSchema))
+  const furthest = useSelector(form.store, (s) =>
+    getFurthestStepIndex(s.values, gatePassSchema, steps),
+  )
   const requested = step ?? initialDraft?.step ?? 'gatePass'
-  const requestedIndex = STEPS.indexOf(requested)
-  const activeStep = STEPS[Math.min(requestedIndex === -1 ? 0 : requestedIndex, furthest)]
+  const requestedIndex = steps.indexOf(requested)
+  const clampedIndex = Math.min(requestedIndex === -1 ? 0 : requestedIndex, furthest)
+  const activeStep = steps[clampedIndex] ?? 'gatePass'
   activeStepRef.current = activeStep
 
   useEffect(() => {
@@ -513,16 +526,16 @@ function IncomingWizardForm({
     [farmerLinks],
   )
 
-  const activeIndex = STEPS.indexOf(activeStep)
-  const stepperSteps = STEPS.map((id) => ({ id, label: STEP_LABELS[id] }))
+  const activeIndex = steps.indexOf(activeStep)
+  const stepperSteps = steps.map((id) => ({ id, label: STEP_LABELS[id] }))
 
   const goNext = useCallback(() => {
-    onStepChange(STEPS[Math.min(activeIndex + 1, STEPS.length - 1)])
-  }, [activeIndex, onStepChange])
+    onStepChange(steps[Math.min(activeIndex + 1, steps.length - 1)] ?? 'review')
+  }, [activeIndex, onStepChange, steps])
 
   const goBack = useCallback(() => {
-    onStepChange(STEPS[Math.max(activeIndex - 1, 0)])
-  }, [activeIndex, onStepChange])
+    onStepChange(steps[Math.max(activeIndex - 1, 0)] ?? 'gatePass')
+  }, [activeIndex, onStepChange, steps])
 
   const submitCurrentStep = useCallback(() => {
     const formId = {
@@ -570,6 +583,10 @@ function IncomingWizardForm({
 
   const isBusy =
     form.state.isSubmitting || createGatePass.isPending || updateGatePass.isPending
+
+  if (!profileReady) {
+    return <CreateIncomingFormSkeleton />
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -624,8 +641,12 @@ function IncomingWizardForm({
               </CardTitle>
               <CardDescription className="mt-1.5">
                 {isEdit
-                  ? 'Edit this incoming gate pass in four steps.'
-                  : 'Create an incoming gate pass in four steps.'}
+                  ? financesEnabled
+                    ? 'Edit this incoming gate pass in four steps.'
+                    : 'Edit this incoming gate pass.'
+                  : financesEnabled
+                    ? 'Create an incoming gate pass in four steps.'
+                    : 'Create an incoming gate pass.'}
               </CardDescription>
             </div>
 
@@ -635,9 +656,9 @@ function IncomingWizardForm({
 
             <FormStepper
               steps={stepperSteps}
-              currentIndex={activeIndex}
+              currentIndex={Math.max(activeIndex, 0)}
               furthestIndex={furthest}
-              onStepSelect={(index) => onStepChange(STEPS[index])}
+              onStepSelect={(index) => onStepChange(steps[index] ?? 'gatePass')}
             />
           </CardHeader>
 
@@ -669,11 +690,11 @@ function IncomingWizardForm({
               />
             ) : null}
 
-            {activeStep === 'charges' ? (
+            {financesEnabled && activeStep === 'charges' ? (
               <ChargesStep key={`charges-${wizardResetKey}`} form={form as never} onNext={goNext} />
             ) : null}
 
-            {activeStep === 'farmerBilling' ? (
+            {financesEnabled && activeStep === 'farmerBilling' ? (
               <FarmerBillingStep
                 key={`farmer-billing-${wizardResetKey}`}
                 form={form as never}
@@ -707,6 +728,7 @@ function IncomingWizardForm({
                     showCommodity={showCommoditySelect}
                     enableWeightTracking={enableWeightTracking}
                     gatePassSchema={gatePassSchema}
+                    showCharges={financesEnabled}
                   />
                 )}
               </form.Subscribe>

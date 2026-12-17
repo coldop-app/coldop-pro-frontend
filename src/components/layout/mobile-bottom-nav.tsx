@@ -18,6 +18,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
 import {
   indicatorSpring,
   pressScaleCompact,
@@ -25,6 +26,7 @@ import {
   tapSpring,
 } from '@/lib/motion'
 import { cn } from '@/lib/utils'
+import { useSessionStore } from '@/stores/session-store'
 
 type AppPath =
   | '/daybook'
@@ -209,6 +211,13 @@ export function MobileBottomNav() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const [moreOpen, setMoreOpen] = useState(false)
   const moreActive = moreOpen || isMoreRoute(pathname)
+  const activeOrganizationId = useSessionStore((state) => state.activeOrganizationId)
+  const profileQuery = useFacilityProfile(activeOrganizationId)
+  const financesEnabled =
+    profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false
+  const visibleTabs = financesEnabled
+    ? tabs
+    : tabs.filter((tab) => tab.to !== '/finances')
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -232,7 +241,7 @@ export function MobileBottomNav() {
           className="font-heading fixed inset-x-3 z-40 bottom-(--mobile-tab-bar-inset) select-none"
         >
           <div className="border-border/80 bg-background/80 flex items-stretch overflow-hidden rounded-full border shadow-lg backdrop-blur-xl">
-            {tabs.map((tab) => {
+            {visibleTabs.map((tab) => {
               const active = !moreActive && matchesPath(pathname, tab.to)
               const Icon = tab.icon
 
