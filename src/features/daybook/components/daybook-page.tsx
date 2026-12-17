@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import { FileTextIcon, Loader2Icon } from "lucide-react"
 
@@ -6,48 +6,61 @@ import {
   IncomingGatePassCard,
   IncomingGatePassCardSkeleton,
 } from "@/components/incoming-gate-pass-card"
+import {
+  OutgoingGatePassCard,
+  OutgoingGatePassCardSkeleton,
+} from "@/components/outgoing-gate-pass-card"
 import { PageContent } from "@/components/layout/page-content"
 import { Button } from "@/components/ui/button"
+import { DaybookFilters } from "@/features/daybook/components/daybook-filters"
+import { DaybookSummary } from "@/features/daybook/components/daybook-summary"
+import { useDaybookEntries } from "@/features/daybook/hooks/use-daybook-entries"
+import {
+  normalizeSearchQuery,
+  shouldApplySearch,
+} from "@/features/daybook/search"
+import {
+  DEFAULT_DAYBOOK_LIST_QUERY,
+  type DaybookListQuery,
+} from "@/features/daybook/types"
 import { VoidGatePassDialog } from "@/features/incoming/components/void-gate-pass-dialog"
-import { useIncomingGatePasses } from "@/features/incoming/hooks/use-incoming-gate-passes"
 import { useVoidIncomingGatePass } from "@/features/incoming/hooks/use-void-incoming-gate-pass"
 import type { IncomingGatePassSummary } from "@/features/incoming/types"
 import { ApiError } from "@/lib/api/client"
 import { useSessionStore } from "@/stores/session-store"
 
-import { DaybookFilters } from "./daybook-filters"
-import { DaybookSummary } from "./daybook-summary"
-
-const SEARCH_DEBOUNCE_MS = 300
-
-function useDebouncedValue<T>(value: T, delayMs: number) {
-  const [debounced, setDebounced] = useState(value)
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => setDebounced(value), delayMs)
-    return () => window.clearTimeout(timeout)
-  }, [value, delayMs])
-
-  return debounced
-}
-
 export function DaybookPage() {
   const organizationId = useSessionStore((state) => state.activeOrganizationId)
-  const [search, setSearch] = useState("")
-  const q = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
+  const [listQuery, setListQuery] = useState<DaybookListQuery>(DEFAULT_DAYBOOK_LIST_QUERY)
   const [voidTarget, setVoidTarget] = useState<IncomingGatePassSummary | null>(null)
 
-  const query = useIncomingGatePasses(organizationId, { q: q || undefined })
+  const normalizedQ = normalizeSearchQuery(listQuery.q)
+  const appliedQ = shouldApplySearch(normalizedQ, listQuery.searchBy)
+    ? normalizedQ
+    : undefined
+
+  const query = useDaybookEntries(organizationId, {
+    type: listQuery.type,
+    sort: listQuery.sort,
+    searchBy: listQuery.searchBy,
+    q: appliedQ,
+  })
   const voidGatePass = useVoidIncomingGatePass(organizationId)
 
-  const gatePasses = useMemo(
+  const entries = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
     [query.data],
   )
 
-  const isInitialLoading = Boolean(organizationId) && query.isPending
-  const isRefreshing = query.isRefetching && !query.isFetchingNextPage
-  const searching = q !== ""
+  const isInitialLoading =
+    Boolean(organizationId) && query.isPending && !query.isPlaceholderData
+  const isRefreshing =
+    query.isFetching && !query.isFetchingNextPage && !isInitialLoading
+  const searching = Boolean(appliedQ)
+
+  const patchListQuery = useCallback((patch: Partial<DaybookListQuery>) => {
+    setListQuery((current) => ({ ...current, ...patch }))
+  }, [])
 
   function handleVoid(gatePass: IncomingGatePassSummary, reason: string | undefined) {
     voidGatePass.mutate(
@@ -70,9 +83,13 @@ export function DaybookPage() {
         aria-busy="true"
         aria-label="Loading gate passes"
       >
-        {["a", "b", "c"].map((key) => (
-          <IncomingGatePassCardSkeleton key={key} />
-        ))}
+        {["a", "b", "c"].map((key) =>
+          listQuery.type === "outgoing" ? (
+            <OutgoingGatePassCardSkeleton key={key} />
+          ) : (
+            <IncomingGatePassCardSkeleton key={key} />
+          ),
+        )}
       </div>
     )
   } else if (query.isError) {
@@ -88,7 +105,7 @@ export function DaybookPage() {
         </Button>
       </div>
     )
-  } else if (gatePasses.length === 0) {
+  } else if (entries.length === 0) {
     body = (
       <div className="border-border/60 flex flex-col items-center gap-3 rounded-2xl border border-dashed px-4 py-12 text-center">
         <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
@@ -100,18 +117,28 @@ export function DaybookPage() {
           </p>
           <p className="text-muted-foreground text-xs">
             {searching
-              ? "Try a different gate pass number, parchi, farmer, truck, lot or remark."
-              : "Add an incoming gate pass to start the daybook."}
+              ? "Try a different gate pass number, parchi, marka or remark."
+              : "Add an incoming or outgoing gate pass to start the daybook."}
           </p>
         </div>
         {searching ? null : (
-          <Button
-            nativeButton={false}
-            size="sm"
-            render={<Link to="/incoming/new" />}
-          >
-            Add Incoming
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button
+              nativeButton={false}
+              size="sm"
+              render={<Link to="/incoming/new" />}
+            >
+              Add Incoming
+            </Button>
+            <Button
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+              render={<Link to="/outgoing/new" />}
+            >
+              Add Outgoing
+            </Button>
+          </div>
         )}
       </div>
     )
@@ -119,13 +146,17 @@ export function DaybookPage() {
     body = (
       <>
         <div className="flex flex-col gap-3">
-          {gatePasses.map((gatePass) => (
-            <IncomingGatePassCard
-              key={gatePass.id}
-              gatePass={gatePass}
-              onVoid={setVoidTarget}
-            />
-          ))}
+          {entries.map((entry) =>
+            entry.kind === "incoming" ? (
+              <IncomingGatePassCard
+                key={`incoming-${entry.id}`}
+                gatePass={entry}
+                onVoid={setVoidTarget}
+              />
+            ) : (
+              <OutgoingGatePassCard key={`outgoing-${entry.id}`} gatePass={entry} />
+            ),
+          )}
         </div>
         {query.hasNextPage ? (
           <Button
@@ -147,13 +178,13 @@ export function DaybookPage() {
   return (
     <PageContent>
       <DaybookSummary
-        totalGatePasses={gatePasses.length}
+        totalGatePasses={entries.length}
         hasMore={Boolean(query.hasNextPage)}
         isLoading={isInitialLoading}
         isRefreshing={isRefreshing}
         onRefresh={() => void query.refetch()}
       />
-      <DaybookFilters onQueryChange={setSearch} />
+      <DaybookFilters listQuery={listQuery} onListQueryChange={patchListQuery} />
       {body}
       <VoidGatePassDialog
         gatePass={voidTarget}

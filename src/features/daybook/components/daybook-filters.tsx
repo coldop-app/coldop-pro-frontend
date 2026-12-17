@@ -43,7 +43,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import {
+  DEFAULT_DAYBOOK_LIST_QUERY,
+  type DaybookListQuery,
+  type DaybookSearchBy,
+  type DaybookSort,
+  type DaybookType,
+} from "@/features/daybook/types"
 import { cn } from "@/lib/utils"
+
+/** Delay before committing search text to the list query / network. */
+const SEARCH_DEBOUNCE_MS = 400
 
 const tapSpring = { type: "spring" as const, stiffness: 500, damping: 34, mass: 0.4 }
 const indicatorSpring = { type: "spring" as const, stiffness: 420, damping: 34 }
@@ -51,7 +61,7 @@ const indicatorSpring = { type: "spring" as const, stiffness: 420, damping: 34 }
 const searchByOptions = [
   { value: "gatePassNumber", label: "Gate Pass No", placeholder: "Enter gate pass number" },
   { value: "manualParchiNumber", label: "Manual Parchi", placeholder: "Enter manual parchi number" },
-  { value: "marka", label: "Marka", placeholder: "Enter marka, e.g. 42/300" },
+  { value: "marka", label: "Marka", placeholder: "Search incoming marka, e.g. 42/300" },
   { value: "remarks", label: "Remarks", placeholder: "Search in remarks" },
 ] as const
 
@@ -66,9 +76,13 @@ const typeOptions = [
   { value: "outgoing", label: "Outgoing" },
 ] as const
 
-const createActions: { label: string; icon: LucideIcon; to?: "/incoming/new" }[] = [
+const createActions: {
+  label: string
+  icon: LucideIcon
+  to?: "/incoming/new" | "/outgoing/new"
+}[] = [
   { label: "Add Incoming", icon: ArrowUpFromLineIcon, to: "/incoming/new" },
-  { label: "Add Outgoing", icon: ArrowRightFromLineIcon },
+  { label: "Add Outgoing", icon: ArrowRightFromLineIcon, to: "/outgoing/new" },
   { label: "Transfer stock", icon: ArrowLeftRightIcon },
 ]
 
@@ -82,23 +96,19 @@ const moreActions: {
   { label: "Outgoing edit history", icon: HistoryIcon },
 ]
 
-type SearchBy = (typeof searchByOptions)[number]["value"]
-type SortBy = (typeof sortOptions)[number]["value"]
-type GatePassType = (typeof typeOptions)[number]["value"]
+const DEFAULT_SEARCH_BY = DEFAULT_DAYBOOK_LIST_QUERY.searchBy
+const DEFAULT_SORT = DEFAULT_DAYBOOK_LIST_QUERY.sort
+const DEFAULT_TYPE = DEFAULT_DAYBOOK_LIST_QUERY.type
 
-const DEFAULT_SEARCH_BY: SearchBy = "gatePassNumber"
-const DEFAULT_SORT: SortBy = "latest"
-const DEFAULT_TYPE: GatePassType = "all"
-
-function isSearchBy(value: string | null): value is SearchBy {
+function isSearchBy(value: string | null): value is DaybookSearchBy {
   return searchByOptions.some((option) => option.value === value)
 }
 
-function isSortBy(value: string | null): value is SortBy {
+function isSortBy(value: string | null): value is DaybookSort {
   return sortOptions.some((option) => option.value === value)
 }
 
-function isGatePassType(value: string | null): value is GatePassType {
+function isGatePassType(value: string | null): value is DaybookType {
   return typeOptions.some((option) => option.value === value)
 }
 
@@ -179,27 +189,22 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
 }
 
 export function DaybookFilters({
-  onQueryChange,
+  listQuery,
+  onListQueryChange,
 }: {
-  /** Called with the raw search text whenever it changes (callers should debounce). */
-  onQueryChange?: (query: string) => void
+  listQuery: DaybookListQuery
+  onListQueryChange: (patch: Partial<DaybookListQuery>) => void
 }) {
-  const [searchBy, setSearchBy] = useState<SearchBy>(DEFAULT_SEARCH_BY)
-  const [query, setQuery] = useState("")
-  const [sortBy, setSortBy] = useState<SortBy>(DEFAULT_SORT)
-  const [type, setType] = useState<GatePassType>(DEFAULT_TYPE)
+  const { searchBy, q: query, sort: sortBy, type } = listQuery
   const [sheetOpen, setSheetOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
-  const [draftSort, setDraftSort] = useState<SortBy>(sortBy)
-  const [draftSearchBy, setDraftSearchBy] = useState<SearchBy>(searchBy)
-  const [draftType, setDraftType] = useState<GatePassType>(type)
+  const [draftSort, setDraftSort] = useState<DaybookSort>(sortBy)
+  const [draftSearchBy, setDraftSearchBy] = useState<DaybookSearchBy>(searchBy)
+  const [draftType, setDraftType] = useState<DaybookType>(type)
+  const [draftQ, setDraftQ] = useState(query)
 
   const searchRef = useRef<HTMLInputElement>(null)
   const scrollingDown = useScrollingDown()
-
-  useEffect(() => {
-    onQueryChange?.(query)
-  }, [onQueryChange, query])
 
   const placeholder =
     searchByOptions.find((option) => option.value === searchBy)?.placeholder ??
@@ -213,6 +218,21 @@ export function DaybookFilters({
     draftSort !== DEFAULT_SORT || draftSearchBy !== DEFAULT_SEARCH_BY || draftType !== DEFAULT_TYPE
 
   const fabExtended = !actionsOpen && !scrollingDown
+
+  // Keep the input in sync when the parent clears / replaces `q`.
+  useEffect(() => {
+    setDraftQ(query)
+  }, [query])
+
+  // Debounce commits so typing does not hit the network on every keystroke.
+  // Clear / Enter flush immediately and cancel any pending commit via cleanup.
+  useEffect(() => {
+    if (draftQ === query) return
+    const timeout = window.setTimeout(() => {
+      onListQueryChange({ q: draftQ })
+    }, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timeout)
+  }, [draftQ, query, onListQueryChange])
 
   useEffect(() => {
     if (!actionsOpen) return
@@ -232,9 +252,11 @@ export function DaybookFilters({
   }
 
   function applyFilters() {
-    setSortBy(draftSort)
-    setSearchBy(draftSearchBy)
-    setType(draftType)
+    onListQueryChange({
+      sort: draftSort,
+      searchBy: draftSearchBy,
+      type: draftType,
+    })
     setSheetOpen(false)
   }
 
@@ -242,14 +264,40 @@ export function DaybookFilters({
     setDraftSort(DEFAULT_SORT)
     setDraftSearchBy(DEFAULT_SEARCH_BY)
     setDraftType(DEFAULT_TYPE)
-    setSortBy(DEFAULT_SORT)
-    setSearchBy(DEFAULT_SEARCH_BY)
-    setType(DEFAULT_TYPE)
+    onListQueryChange({
+      sort: DEFAULT_SORT,
+      searchBy: DEFAULT_SEARCH_BY,
+      type: DEFAULT_TYPE,
+    })
   }
 
   function clearQuery() {
-    setQuery("")
+    setDraftQ("")
+    if (query !== "") onListQueryChange({ q: "" })
     searchRef.current?.focus()
+  }
+
+  function flushQuery() {
+    if (draftQ !== query) onListQueryChange({ q: draftQ })
+  }
+
+  function setSearchBy(value: DaybookSearchBy) {
+    onListQueryChange({ searchBy: value })
+  }
+
+  function setSortBy(value: DaybookSort) {
+    onListQueryChange({ sort: value })
+  }
+
+  function setType(value: DaybookType) {
+    onListQueryChange({ type: value })
+  }
+
+  function onSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      flushQuery()
+    }
   }
 
   return (
@@ -272,10 +320,11 @@ export function DaybookFilters({
               className="text-base"
               placeholder={placeholder}
               aria-label={placeholder}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={draftQ}
+              onChange={(event) => setDraftQ(event.target.value)}
+              onKeyDown={onSearchKeyDown}
             />
-            {query ? (
+            {draftQ ? (
               <InputGroupAddon align="inline-end">
                 <InputGroupButton
                   type="button"
@@ -395,11 +444,31 @@ export function DaybookFilters({
                 <SearchIcon />
               </InputGroupAddon>
               <InputGroupInput
-                placeholder={placeholder}
+                type="search"
                 inputMode="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                value={draftQ}
+                onChange={(event) => setDraftQ(event.target.value)}
+                onKeyDown={onSearchKeyDown}
               />
+              {draftQ ? (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label="Clear search"
+                    onClick={clearQuery}
+                  >
+                    <XIcon />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              ) : null}
             </InputGroup>
 
             <Select
@@ -475,7 +544,12 @@ export function DaybookFilters({
               <ArrowUpFromLineIcon />
               <span className="truncate">Add Incoming</span>
             </Button>
-            <Button type="button" variant="secondary" className="w-full min-w-0 sm:w-auto">
+            <Button
+              nativeButton={false}
+              render={<Link to="/outgoing/new" />}
+              variant="secondary"
+              className="w-full min-w-0 sm:w-auto"
+            >
               <ArrowRightFromLineIcon />
               <span className="truncate">Add Outgoing</span>
             </Button>

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast'
+import { daybookOrgQueryKey } from '@/features/daybook/hooks/use-daybook-entries'
 import { createIncomingGatePass } from '@/features/incoming/api'
 import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-incoming-gate-passes'
 import { nextGatePassNumberQueryKey } from '@/features/incoming/hooks/use-next-gate-pass-number'
@@ -18,6 +19,9 @@ export function useCreateIncomingGatePass(organizationId: string | null) {
       if (organizationId) {
         void queryClient.invalidateQueries({
           queryKey: incomingGatePassesOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: daybookOrgQueryKey(organizationId),
         })
         void queryClient.invalidateQueries({
           queryKey: nextGatePassNumberQueryKey(organizationId),

@@ -144,6 +144,13 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     )
   }
 
+  if (path === '/outgoing/new') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Create outgoing form' },
+    )
+  }
+
   if (path === '/incoming/edit') {
     return crumbs(
       { label: 'Daybook', path: '/daybook' },

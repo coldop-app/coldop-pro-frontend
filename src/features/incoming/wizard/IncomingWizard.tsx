@@ -337,7 +337,10 @@ function IncomingWizardForm({
   const gatePassSchema = useMemo(() => createIncomingFormSchema(schemaConfig), [schemaConfig])
   const wizardSchema = useMemo(() => createIncomingWizardSchema(schemaConfig), [schemaConfig])
 
-  const [initialValues] = useState(
+  // Kept in state so Reset can update it. TanStack Form's layout `update(opts)`
+  // re-applies `defaultValues` whenever the form is untouched — and `reset()`
+  // clears isTouched — so a stale draft default would immediately undo reset.
+  const [defaultValues, setDefaultValues] = useState(
     () =>
       editInitialValues ??
       initialDraft?.values ??
@@ -355,7 +358,7 @@ function IncomingWizardForm({
 
   const form = useAppForm({
     ...incomingWizardFormOptions,
-    defaultValues: initialValues,
+    defaultValues,
     onSubmitInvalid: ({ value }) => {
       onStepChange(steps[getFurthestStepIndex(value, gatePassSchema, steps)] ?? 'gatePass')
       focusFirstInvalid()
@@ -559,6 +562,9 @@ function IncomingWizardForm({
             new Date().toISOString(),
           )
 
+    // Same reference for React props and form.reset so the next layout update()
+    // does not treat defaultValues as changed and rewrite the store.
+    setDefaultValues(resetValues)
     form.reset(resetValues)
     setSelectedCommodityId(resetValues.gatePass.commodity || initialCommodityId)
     setSubmitError(null)

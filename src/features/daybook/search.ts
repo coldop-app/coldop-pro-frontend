@@ -1,0 +1,19 @@
+import type { DaybookSearchBy } from '@/features/daybook/types'
+
+/** Trim and collapse internal whitespace — mirrors backend `normalizeSearchQuery`. */
+export function normalizeSearchQuery(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ')
+}
+
+/**
+ * Whether `q` is long enough to send as a search filter.
+ * Pure digit gate-pass searches allow a single character; everything else needs 2+.
+ */
+export function shouldApplySearch(
+  q: string,
+  searchBy: DaybookSearchBy | undefined,
+): boolean {
+  if (q.length === 0) return false
+  if (searchBy === 'gatePassNumber' && /^\d+$/.test(q)) return q.length >= 1
+  return q.length >= 2
+}

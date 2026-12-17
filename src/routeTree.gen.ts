@@ -22,6 +22,7 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthenticatedIncomingEditRouteImport } from './routes/_authenticated/incoming/edit'
 import { Route as AuthenticatedIncomingEditHistoryRouteImport } from './routes/_authenticated/incoming/edit-history'
 import { Route as AuthenticatedIncomingNewRouteImport } from './routes/_authenticated/incoming/new'
+import { Route as AuthenticatedOutgoingNewRouteImport } from './routes/_authenticated/outgoing/new'
 import { Route as AuthenticatedReportsIncomingRouteImport } from './routes/_authenticated/reports/incoming'
 import { Route as AuthenticatedReportsOutgoingRouteImport } from './routes/_authenticated/reports/outgoing'
 import { Route as AuthenticatedReportsTransferStockRouteImport } from './routes/_authenticated/reports/transfer-stock'
@@ -97,6 +98,12 @@ const AuthenticatedIncomingNewRoute =
     path: '/incoming/new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOutgoingNewRoute =
+  AuthenticatedOutgoingNewRouteImport.update({
+    id: '/outgoing/new',
+    path: '/outgoing/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedReportsIncomingRoute =
   AuthenticatedReportsIncomingRouteImport.update({
     id: '/reports/incoming',
@@ -158,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
@@ -179,6 +187,7 @@ export interface FileRoutesByTo {
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
@@ -203,6 +212,7 @@ export interface FileRoutesById {
   '/_authenticated/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/_authenticated/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/_authenticated/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/_authenticated/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/_authenticated/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/_authenticated/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
   '/_authenticated/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/incoming/edit'
     | '/incoming/edit-history'
     | '/incoming/new'
+    | '/outgoing/new'
     | '/reports/incoming'
     | '/reports/outgoing'
     | '/reports/transfer-stock'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/incoming/edit'
     | '/incoming/edit-history'
     | '/incoming/new'
+    | '/outgoing/new'
     | '/reports/incoming'
     | '/reports/outgoing'
     | '/reports/transfer-stock'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
     | '/_authenticated/incoming/edit'
     | '/_authenticated/incoming/edit-history'
     | '/_authenticated/incoming/new'
+    | '/_authenticated/outgoing/new'
     | '/_authenticated/reports/incoming'
     | '/_authenticated/reports/outgoing'
     | '/_authenticated/reports/transfer-stock'
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIncomingNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/outgoing/new': {
+      id: '/_authenticated/outgoing/new'
+      path: '/outgoing/new'
+      fullPath: '/outgoing/new'
+      preLoaderRoute: typeof AuthenticatedOutgoingNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/reports/incoming': {
       id: '/_authenticated/reports/incoming'
       path: '/reports/incoming'
@@ -447,6 +467,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedIncomingEditRoute: typeof AuthenticatedIncomingEditRoute
   AuthenticatedIncomingEditHistoryRoute: typeof AuthenticatedIncomingEditHistoryRoute
   AuthenticatedIncomingNewRoute: typeof AuthenticatedIncomingNewRoute
+  AuthenticatedOutgoingNewRoute: typeof AuthenticatedOutgoingNewRoute
   AuthenticatedReportsIncomingRoute: typeof AuthenticatedReportsIncomingRoute
   AuthenticatedReportsOutgoingRoute: typeof AuthenticatedReportsOutgoingRoute
   AuthenticatedReportsTransferStockRoute: typeof AuthenticatedReportsTransferStockRoute
@@ -467,6 +488,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIncomingEditRoute: AuthenticatedIncomingEditRoute,
   AuthenticatedIncomingEditHistoryRoute: AuthenticatedIncomingEditHistoryRoute,
   AuthenticatedIncomingNewRoute: AuthenticatedIncomingNewRoute,
+  AuthenticatedOutgoingNewRoute: AuthenticatedOutgoingNewRoute,
   AuthenticatedReportsIncomingRoute: AuthenticatedReportsIncomingRoute,
   AuthenticatedReportsOutgoingRoute: AuthenticatedReportsOutgoingRoute,
   AuthenticatedReportsTransferStockRoute:
