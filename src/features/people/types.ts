@@ -140,3 +140,56 @@ export type CreateFarmerResult = FarmerAccountDetails & {
   ledger: FarmerLedgerDetails
   billingTerms: FarmerBillingTermDetails[]
 }
+
+export type FarmerBagSideStats = {
+  gatePasses: number
+  bags: number
+  internalBags: number
+}
+
+export type FarmerStats = {
+  incoming: FarmerBagSideStats
+  outgoing: FarmerBagSideStats
+}
+
+export type FarmerStatsParams = {
+  fromDate?: string
+  toDate?: string
+}
+
+export type StockSummaryTotals = {
+  current: number
+  initial: number
+  outgoing: number
+}
+
+export type StockSummaryLabel = {
+  id: string
+  label: string
+}
+
+export type StockSummaryVariety = {
+  id: string | null
+  label: string
+}
+
+export type StockSummaryCell = {
+  stockFilterOptionId: string | null
+  varietyId: string | null
+  commoditySizeId: string
+  current: number
+  initial: number
+  outgoing: number
+}
+
+export type FarmerStockSummary = {
+  commodityId: string
+  stockFilterEnabled: boolean
+  stockFilters: StockSummaryLabel[]
+  sizes: StockSummaryLabel[]
+  varieties: StockSummaryVariety[]
+  cells: StockSummaryCell[]
+  totals: StockSummaryTotals
+}
+
+export type StockMetric = keyof StockSummaryTotals

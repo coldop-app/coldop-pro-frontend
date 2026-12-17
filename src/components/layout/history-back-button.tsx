@@ -3,11 +3,11 @@ import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { motion, MotionConfig } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { pressScaleCompact, tapSpring } from '@/lib/motion'
-import { cn } from 'cn'
+import { cn } from '@/lib/utils'
 
 type HistoryBackButtonProps = {
   /** Used when there is no in-app history entry to return to. */
-  fallbackTo?: '/dashboard' | '/daybook' | '/settings'
+  fallbackTo?: '/dashboard' | '/daybook' | '/settings' | '/people'
   className?: string
 }
 

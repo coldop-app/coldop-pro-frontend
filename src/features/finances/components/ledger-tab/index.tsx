@@ -370,7 +370,7 @@ export function LedgerTab() {
           </ItemActions>
         </Item>
 
-        <div className="border-border bg-card text-card-foreground hidden overflow-hidden rounded-xl border md:block">
+        <div className="border-border bg-card text-card-foreground hidden overflow-hidden rounded-xl border shadow-sm md:block">
           <div className="p-3 sm:p-4">
             <InputGroup>
               <InputGroupAddon>

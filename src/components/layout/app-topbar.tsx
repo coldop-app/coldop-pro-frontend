@@ -176,6 +176,13 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     return crumbs({ label: 'People', path: '/people' })
   }
 
+  if (path.startsWith('/people/')) {
+    return crumbs(
+      { label: 'People', path: '/people' },
+      { label: 'Farmer profile' },
+    )
+  }
+
   if (path === '/analytics') {
     return crumbs({ label: 'Analytics', path: '/analytics' })
   }

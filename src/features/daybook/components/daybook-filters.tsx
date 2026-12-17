@@ -436,7 +436,7 @@ export function DaybookFilters({
       </div>
 
       {/* ───────────── Desktop toolbar (unchanged) ───────────── */}
-      <div className="border-border bg-card text-card-foreground hidden overflow-hidden rounded-xl border md:block">
+      <div className="border-border bg-card text-card-foreground hidden overflow-hidden rounded-xl border shadow-sm md:block">
         <div className="p-3 sm:p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <InputGroup className="order-1 min-w-0 sm:order-2 sm:flex-1">
