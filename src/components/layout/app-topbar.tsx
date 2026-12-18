@@ -153,6 +153,10 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Direct Entry' })
   }
 
+  if (path === '/shed/direct-edit') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Edit direct entry' })
+  }
+
   if (path === '/shed/grading-new') {
     return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Grading' })
   }

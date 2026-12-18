@@ -1,17 +1,38 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageContent } from '@/components/layout/page-content'
+import { z } from 'zod'
+import { CreateDirectShedForm } from '@/features/shed/components/create-direct-shed-form'
+import { CreateDirectShedFormSkeleton } from '@/features/shed/components/create-direct-shed-form-skeleton'
+import { nextDirectEntryToShedNumberQueryOptions } from '@/features/shed/hooks/use-next-direct-entry-to-shed-number'
+import { STEPS } from '@/features/shed/direct-wizard/schema'
 import { requireShedAccess } from '@/features/shed/route-guard'
+import { thekedarLedgersQueryOptions } from '@/features/incoming/hooks/use-thekedar-ledgers'
+import { farmersQueryOptions } from '@/features/people/hooks/use-farmers'
+import { chargesQueryOptions } from '@/features/settings/hooks/use-charges'
+import { commoditiesQueryOptions } from '@/features/settings/hooks/use-commodities'
+import { facilityPreferencesQueryOptions } from '@/features/settings/hooks/use-facility-preferences'
+import { useSessionStore } from '@/stores/session-store'
 
-export const Route = createFileRoute('/_authenticated/shed/direct-new')({
-  beforeLoad: ({ context }) => requireShedAccess(context.queryClient),
-  component: DirectEntryStubRoute,
+const searchSchema = z.object({
+  step: z.enum(STEPS).optional().catch(undefined),
 })
 
-function DirectEntryStubRoute() {
-  return (
-    <PageContent>
-      <h1 className="text-lg font-medium">Direct Entry</h1>
-      <p className="text-muted-foreground text-sm">Coming soon.</p>
-    </PageContent>
-  )
-}
+export const Route = createFileRoute('/_authenticated/shed/direct-new')({
+  validateSearch: searchSchema,
+  beforeLoad: ({ context }) => requireShedAccess(context.queryClient),
+  loader: ({ context }) => {
+    const { activeOrganizationId } = useSessionStore.getState()
+    if (!activeOrganizationId) return
+
+    const { queryClient } = context
+    void queryClient.prefetchQuery(
+      nextDirectEntryToShedNumberQueryOptions(activeOrganizationId),
+    )
+    void queryClient.prefetchQuery(facilityPreferencesQueryOptions(activeOrganizationId))
+    void queryClient.prefetchQuery(commoditiesQueryOptions(activeOrganizationId))
+    void queryClient.prefetchQuery(farmersQueryOptions(activeOrganizationId))
+    void queryClient.prefetchQuery(chargesQueryOptions(activeOrganizationId))
+    void queryClient.prefetchQuery(thekedarLedgersQueryOptions(activeOrganizationId))
+  },
+  pendingComponent: CreateDirectShedFormSkeleton,
+  component: CreateDirectShedForm,
+})

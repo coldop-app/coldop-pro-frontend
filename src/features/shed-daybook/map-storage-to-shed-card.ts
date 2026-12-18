@@ -7,6 +7,7 @@ export function mapStorageToShedToCardView(
 ): ShedGatePassCardView {
   return {
     id: pass.id,
+    kind: 'storage-to-shed',
     gatePassNumber: pass.gatePassNumber,
     displayDate: pass.displayDate,
     entryDate: pass.entryDate,
@@ -24,7 +25,8 @@ export function mapStorageToShedToCardView(
     lots: pass.lots.map((lot) => ({
       id: lot.id,
       sizeLabel: lot.sizeLabel,
-      quantity: lot.initialQuantity,
+      initialQuantity: lot.initialQuantity,
+      currentQuantity: lot.currentQuantity,
       sourceBalanceAfter: lot.sourceBalanceAfter,
       lotNumber: lot.lotNumber,
     })),

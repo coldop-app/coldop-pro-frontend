@@ -20,7 +20,13 @@ export type VoidableGatePass = {
   gatePassNumber: number
   farmerName: string
   isStockTransfer?: boolean
-  kind?: 'incoming' | 'outgoing' | 'storage-to-shed'
+  kind?:
+    | 'incoming'
+    | 'outgoing'
+    | 'storage-to-shed'
+    | 'direct-entry-to-shed'
+    | 'shed-grading'
+    | 'shed-dispatch'
 }
 
 type VoidGatePassDialogProps = {
@@ -63,6 +69,15 @@ function voidDescription(gatePass: VoidableGatePass): string {
   }
   if (gatePass.kind === 'storage-to-shed') {
     return `This restores chamber stock and reverses SHED labour entries posted for ${gatePass.farmerName}. The gate pass stays in the daybook marked as voided and cannot be restored.`
+  }
+  if (gatePass.kind === 'direct-entry-to-shed') {
+    return `This removes shed intake lots and reverses SHED labour entries posted for ${gatePass.farmerName}. The entry stays in the daybook marked as voided and cannot be restored.`
+  }
+  if (gatePass.kind === 'shed-grading') {
+    return `This restores source shed bags, voids the grading restock, and reverses SHED labour entries posted for ${gatePass.farmerName}. The grading stays in the daybook marked as voided and cannot be restored.`
+  }
+  if (gatePass.kind === 'shed-dispatch') {
+    return `This restores shed floor quantities for ${gatePass.farmerName}. The dispatch stays in the daybook marked as voided and cannot be restored.`
   }
   return `This reverses the rent bill and labour entries posted for ${gatePass.farmerName}. The gate pass stays in the daybook marked as voided and cannot be restored.`
 }

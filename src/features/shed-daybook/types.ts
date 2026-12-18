@@ -1,4 +1,9 @@
-import type { StorageToShedSummary } from '@/features/shed/types'
+import type {
+  DirectEntryToShedSummary,
+  ShedDispatchSummary,
+  ShedGradingSummary,
+  StorageToShedSummary,
+} from '@/features/shed/types'
 
 export type ShedDaybookType =
   | 'all'
@@ -37,7 +42,23 @@ export type ShedDaybookStorageToShedItem = StorageToShedSummary & {
   kind: 'storage-to-shed'
 }
 
-export type ShedDaybookItem = ShedDaybookStorageToShedItem
+export type ShedDaybookDirectEntryToShedItem = DirectEntryToShedSummary & {
+  kind: 'direct-entry-to-shed'
+}
+
+export type ShedDaybookShedGradingItem = ShedGradingSummary & {
+  kind: 'shed-grading'
+}
+
+export type ShedDaybookShedDispatchItem = ShedDispatchSummary & {
+  kind: 'shed-dispatch'
+}
+
+export type ShedDaybookItem =
+  | ShedDaybookStorageToShedItem
+  | ShedDaybookDirectEntryToShedItem
+  | ShedDaybookShedGradingItem
+  | ShedDaybookShedDispatchItem
 
 export type ShedDaybookPage = {
   items: ShedDaybookItem[]
@@ -47,13 +68,24 @@ export type ShedDaybookPage = {
 export type ShedGatePassCardLot = {
   id: string
   sizeLabel: string
-  quantity: number
+  /** Bags moved onto the shed when the pass was created. */
+  initialQuantity: number
+  /** Bags still on the shed for this lot. */
+  currentQuantity: number
+  /** Chamber source remaining after STS; null for direct entry. */
   sourceBalanceAfter: number | null
   lotNumber: string | null
 }
 
+export type ShedGatePassCardKind =
+  | 'storage-to-shed'
+  | 'direct-entry-to-shed'
+  | 'shed-grading'
+  | 'shed-dispatch'
+
 export type ShedGatePassCardView = {
   id: string
+  kind: ShedGatePassCardKind
   gatePassNumber: number
   displayDate: string
   entryDate: string
@@ -73,6 +105,19 @@ export type ShedGatePassCardView = {
   createdByName: string
   voidedAt: string | null
   voidedReason: string | null
+  /** Grading-only summary counts when kind is shed-grading. */
+  gradingTotals?: {
+    inputQuantity: number
+    outputQuantity: number
+    wastageQuantity: number
+  }
+  /** Dispatch-only truck / route summary. */
+  dispatchMeta?: {
+    truckNumber: string
+    fromLocation: string
+    toLocation: string
+    dispatchKind: 'farmer' | 'owner'
+  }
 }
 
 export const DEFAULT_SHED_DAYBOOK_LIST_QUERY: ShedDaybookListQuery = {
@@ -99,7 +144,7 @@ export const shedDaybookSearchByOptions = [
   {
     value: 'documentNumber',
     label: 'Doc No',
-    placeholder: 'Enter gate pass or grading number',
+    placeholder: 'Enter gate pass, grading, or dispatch number',
   },
   {
     value: 'manualParchiNumber',

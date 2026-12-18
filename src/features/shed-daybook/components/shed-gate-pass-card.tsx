@@ -82,8 +82,29 @@ function InfoBlock({ label, value, icon: Icon, valueClassName }: InfoBlockProps)
   )
 }
 
-function ShedLotBreakdown({ lots }: { lots: ShedGatePassCardLot[] }) {
-  const total = useMemo(() => lots.reduce((sum, lot) => sum + lot.quantity, 0), [lots])
+function ShedLotBreakdown({
+  lots,
+  showLotNumber,
+  showSourceBalance,
+}: {
+  lots: ShedGatePassCardLot[]
+  showLotNumber: boolean
+  showSourceBalance: boolean
+}) {
+  const totals = useMemo(
+    () =>
+      lots.reduce(
+        (acc, lot) => ({
+          initial: acc.initial + lot.initialQuantity,
+          current: acc.current + lot.currentQuantity,
+        }),
+        { initial: 0, current: 0 },
+      ),
+    [lots],
+  )
+  const colSpan = 3 + (showLotNumber ? 1 : 0) + (showSourceBalance ? 1 : 0)
+  const totalLabelColSpan = showLotNumber ? 2 : 1
+  const minWidth = showSourceBalance ? 'min-w-[560px]' : showLotNumber ? 'min-w-[440px]' : 'min-w-[360px]'
 
   return (
     <div className="space-y-3">
@@ -91,22 +112,27 @@ function ShedLotBreakdown({ lots }: { lots: ShedGatePassCardLot[] }) {
         Lot breakdown
       </h4>
       <div className="border-border/50 overflow-x-auto rounded-xl border">
-        <table className="w-full min-w-[520px] caption-bottom text-sm">
+        <table className={cn('w-full caption-bottom text-sm', minWidth)}>
           <thead className="border-border/50 bg-muted/50 border-b">
             <tr>
               <th className="text-muted-foreground h-10 px-3 text-left font-medium">Size</th>
-              <th className="text-muted-foreground h-10 px-3 text-left font-medium">Lot no.</th>
-              <th className="text-muted-foreground h-10 px-3 text-right font-medium">Moved</th>
-              <th className="text-muted-foreground h-10 px-3 text-right font-medium">
-                Source left
-              </th>
+              {showLotNumber ? (
+                <th className="text-muted-foreground h-10 px-3 text-left font-medium">Lot no.</th>
+              ) : null}
+              <th className="text-muted-foreground h-10 px-3 text-right font-medium">Initial</th>
+              <th className="text-muted-foreground h-10 px-3 text-right font-medium">Current</th>
+              {showSourceBalance ? (
+                <th className="text-muted-foreground h-10 px-3 text-right font-medium">
+                  Source left
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
             {lots.length === 0 ? (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={colSpan}
                   className="text-muted-foreground px-3 py-5 text-center text-sm italic"
                 >
                   No lots
@@ -119,30 +145,43 @@ function ShedLotBreakdown({ lots }: { lots: ShedGatePassCardLot[] }) {
                   className="border-border/40 hover:bg-muted/30 border-b transition-colors last:border-0"
                 >
                   <td className="text-foreground px-3 py-2.5 font-medium">{lot.sizeLabel}</td>
-                  <td className="text-foreground px-3 py-2.5 font-mono text-sm tabular-nums">
-                    {displayValue(lot.lotNumber)}
+                  {showLotNumber ? (
+                    <td className="text-foreground px-3 py-2.5 font-mono text-sm tabular-nums">
+                      {displayValue(lot.lotNumber)}
+                    </td>
+                  ) : null}
+                  <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
+                    {formatQuantity(lot.initialQuantity)}
                   </td>
                   <td className="text-foreground px-3 py-2.5 text-right font-medium tabular-nums">
-                    {formatQuantity(lot.quantity)}
+                    {formatQuantity(lot.currentQuantity)}
                   </td>
-                  <td className="text-muted-foreground px-3 py-2.5 text-right tabular-nums">
-                    {lot.sourceBalanceAfter == null
-                      ? '—'
-                      : formatQuantity(lot.sourceBalanceAfter)}
-                  </td>
+                  {showSourceBalance ? (
+                    <td className="text-muted-foreground px-3 py-2.5 text-right tabular-nums">
+                      {lot.sourceBalanceAfter == null
+                        ? '—'
+                        : formatQuantity(lot.sourceBalanceAfter)}
+                    </td>
+                  ) : null}
                 </tr>
               ))
             )}
           </tbody>
           <tfoot className="border-border/50 bg-muted/30 border-t">
             <tr>
-              <td colSpan={2} className="text-foreground px-3 py-2.5 text-sm font-semibold">
+              <td
+                colSpan={totalLabelColSpan}
+                className="text-foreground px-3 py-2.5 text-sm font-semibold"
+              >
                 Total
               </td>
               <td className="text-foreground px-3 py-2.5 text-right text-sm font-semibold tabular-nums">
-                {formatQuantity(total)}
+                {formatQuantity(totals.initial)}
               </td>
-              <td className="px-3 py-2.5" />
+              <td className="text-foreground px-3 py-2.5 text-right text-sm font-semibold tabular-nums">
+                {formatQuantity(totals.current)}
+              </td>
+              {showSourceBalance ? <td className="px-3 py-2.5" /> : null}
             </tr>
           </tfoot>
         </table>
@@ -158,13 +197,53 @@ type ShedGatePassCardProps = {
 
 export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
-  const bagLabel = `${formatQuantity(entry.totalBags)} Bags`
+  const totalCurrentBags = useMemo(
+    () => entry.lots.reduce((sum, lot) => sum + lot.currentQuantity, 0),
+    [entry.lots],
+  )
+  const bagLabel =
+    entry.kind === 'shed-grading' && entry.gradingTotals
+      ? `${formatQuantity(entry.gradingTotals.outputQuantity)} out · ${formatQuantity(entry.gradingTotals.inputQuantity)} in`
+      : totalCurrentBags === entry.totalBags
+        ? `${formatQuantity(entry.totalBags)} Bags`
+        : `${formatQuantity(totalCurrentBags)} / ${formatQuantity(entry.totalBags)} Bags`
   const manualParchi = entry.manualParchiNumber?.trim()
   const varietyLabel = entry.varietyLabel?.trim() || null
   const remarks = entry.remarks?.trim() || '—'
   const isVoided = entry.status === 'voided'
   const voidReason = entry.voidedReason?.trim() || null
   const voidedOn = formatVoidedAt(entry.voidedAt)
+  const documentPrefix =
+    entry.kind === 'direct-entry-to-shed'
+      ? 'DES'
+      : entry.kind === 'shed-grading'
+        ? 'GRD'
+        : entry.kind === 'shed-dispatch'
+          ? 'DSP'
+          : 'SGP'
+  const showLotNumber = entry.kind === 'storage-to-shed' || entry.kind === 'shed-dispatch'
+  const showSourceBalance = entry.kind === 'storage-to-shed' || entry.kind === 'shed-dispatch'
+  const canEdit = entry.kind !== 'shed-grading' && entry.kind !== 'shed-dispatch'
+  const editTo =
+    entry.kind === 'direct-entry-to-shed'
+      ? ('/shed/direct-edit' as const)
+      : ('/shed/edit' as const)
+  const accentDotClass =
+    entry.kind === 'direct-entry-to-shed'
+      ? 'bg-sky-600 dark:bg-sky-400'
+      : entry.kind === 'shed-grading'
+        ? 'bg-emerald-600 dark:bg-emerald-400'
+        : entry.kind === 'shed-dispatch'
+          ? 'bg-rose-600 dark:bg-rose-400'
+          : 'bg-amber-600 dark:bg-amber-400'
+  const accentTextClass =
+    entry.kind === 'direct-entry-to-shed'
+      ? 'text-sky-700 dark:text-sky-400'
+      : entry.kind === 'shed-grading'
+        ? 'text-emerald-700 dark:text-emerald-400'
+        : entry.kind === 'shed-dispatch'
+          ? 'text-rose-700 dark:text-rose-400'
+          : 'text-amber-700 dark:text-amber-400'
 
   return (
     <Card
@@ -187,16 +266,16 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
               <span
                 className={cn(
                   'h-2 w-2 rounded-full',
-                  isVoided ? 'bg-muted-foreground/50' : 'bg-amber-600 dark:bg-amber-400',
+                  isVoided ? 'bg-muted-foreground/50' : accentDotClass,
                 )}
               />
-              SGP{' '}
+              {documentPrefix}{' '}
               <span
                 className={cn(
                   'font-mono tabular-nums',
                   isVoided
                     ? 'text-muted-foreground decoration-muted-foreground/60 line-through'
-                    : 'text-amber-700 dark:text-amber-400',
+                    : accentTextClass,
                 )}
               >
                 #{formatQuantity(entry.gatePassNumber)}
@@ -262,16 +341,30 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
               {varietyLabel}
             </Badge>
           ) : null}
-          <Badge
-            variant="outline"
-            className={cn(
-              'text-xs',
-              isVoided ? 'border-border/40 bg-muted/40 text-muted-foreground' : 'bg-background',
-            )}
-            title={entry.shedOptionLabel}
-          >
-            {entry.shedOptionLabel}
-          </Badge>
+          {entry.kind !== 'shed-dispatch' ? (
+            <Badge
+              variant="outline"
+              className={cn(
+                'text-xs',
+                isVoided ? 'border-border/40 bg-muted/40 text-muted-foreground' : 'bg-background',
+              )}
+              title={entry.shedOptionLabel}
+            >
+              {entry.shedOptionLabel}
+            </Badge>
+          ) : null}
+          {entry.dispatchMeta ? (
+            <Badge
+              variant="outline"
+              className={cn(
+                'max-w-40 truncate text-xs uppercase tabular-nums',
+                isVoided ? 'border-border/40 bg-muted/40 text-muted-foreground' : 'bg-background',
+              )}
+              title={entry.dispatchMeta.truckNumber}
+            >
+              {entry.dispatchMeta.truckNumber}
+            </Badge>
+          ) : null}
           <Badge
             variant="outline"
             className={cn(
@@ -302,16 +395,32 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
         ) : (
           <>
             {!isVoided ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                <InfoBlock label="Farmer" value={entry.farmerName} icon={User} />
-                <InfoBlock
-                  label="Account"
-                  value={`#${entry.accountNumber}`}
-                  valueClassName="tabular-nums"
-                />
-                <InfoBlock label="Variety" value={varietyLabel ?? '—'} icon={Sprout} />
-                <InfoBlock label="Shed" value={entry.shedOptionLabel} icon={Warehouse} />
-              </div>
+              entry.kind === 'shed-dispatch' && entry.dispatchMeta ? (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  <InfoBlock label="Party" value={entry.farmerName} icon={User} />
+                  <InfoBlock
+                    label="Route"
+                    value={`${entry.dispatchMeta.fromLocation} → ${entry.dispatchMeta.toLocation}`}
+                  />
+                  <InfoBlock
+                    label="Truck"
+                    value={entry.dispatchMeta.truckNumber}
+                    valueClassName="uppercase tabular-nums"
+                  />
+                  <InfoBlock label="Variety" value={varietyLabel ?? '—'} icon={Sprout} />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                  <InfoBlock label="Farmer" value={entry.farmerName} icon={User} />
+                  <InfoBlock
+                    label="Account"
+                    value={`#${entry.accountNumber}`}
+                    valueClassName="tabular-nums"
+                  />
+                  <InfoBlock label="Variety" value={varietyLabel ?? '—'} icon={Sprout} />
+                  <InfoBlock label="Shed" value={entry.shedOptionLabel} icon={Warehouse} />
+                </div>
+              )
             ) : null}
 
             {isExpanded ? (
@@ -323,12 +432,35 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
               >
                 {!isVoided ? <Separator className="mb-6" /> : null}
                 <div className="space-y-6">
-                  <ShedLotBreakdown lots={entry.lots} />
+                  {entry.kind === 'shed-grading' && entry.gradingTotals ? (
+                    <div className="border-border/50 bg-muted/20 grid grid-cols-3 gap-4 rounded-xl border p-4">
+                      <InfoBlock
+                        label="Input bags"
+                        value={formatQuantity(entry.gradingTotals.inputQuantity)}
+                        valueClassName="tabular-nums"
+                      />
+                      <InfoBlock
+                        label="Output bags"
+                        value={formatQuantity(entry.gradingTotals.outputQuantity)}
+                        valueClassName="tabular-nums"
+                      />
+                      <InfoBlock
+                        label="Wastage"
+                        value={formatQuantity(entry.gradingTotals.wastageQuantity)}
+                        valueClassName="tabular-nums"
+                      />
+                    </div>
+                  ) : null}
+                  <ShedLotBreakdown
+                    lots={entry.lots}
+                    showLotNumber={showLotNumber}
+                    showSourceBalance={showSourceBalance}
+                  />
 
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <div>
                       <h4 className="text-foreground mb-3 flex items-center gap-2 text-sm font-semibold">
-                        <User className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                        <User className={cn('h-4 w-4', accentTextClass)} />
                         Farmer information
                       </h4>
                       <div className="border-border/50 bg-muted/20 grid grid-cols-2 gap-4 rounded-xl border p-4">
@@ -342,7 +474,7 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
 
                     <div>
                       <h4 className="text-foreground mb-3 flex items-center gap-2 text-sm font-semibold">
-                        <FileText className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                        <FileText className={cn('h-4 w-4', accentTextClass)} />
                         {isVoided ? 'Void remarks' : 'Remarks'}
                       </h4>
                       <div className="border-border/50 bg-muted/20 rounded-xl border p-4">
@@ -414,25 +546,33 @@ export function ShedGatePassCard({ entry, onVoid }: ShedGatePassCardProps) {
             <Button
               variant="destructive"
               size="icon-sm"
-              aria-label={`Void gate pass ${entry.gatePassNumber}`}
-              title="Void gate pass"
+              aria-label={`Void ${documentPrefix} ${entry.gatePassNumber}`}
+              title={
+                documentPrefix === 'DES'
+                  ? 'Void direct shed entry'
+                  : documentPrefix === 'GRD'
+                    ? 'Void shed grading'
+                    : 'Void gate pass'
+              }
               onClick={() => onVoid(entry)}
             >
               <Ban />
             </Button>
           ) : null}
-          <Button
-            nativeButton={false}
-            variant="outline"
-            size="sm"
-            className="bg-background h-8 px-2 sm:px-3"
-            aria-label="Edit"
-            disabled={isVoided}
-            render={<Link to="/shed/edit" search={{ gatePassId: entry.id }} />}
-          >
-            <Pencil className="h-3.5 w-3.5 sm:mr-2" />
-            <span className="hidden sm:inline">Edit</span>
-          </Button>
+          {canEdit ? (
+            <Button
+              nativeButton={false}
+              variant="outline"
+              size="sm"
+              className="bg-background h-8 px-2 sm:px-3"
+              aria-label="Edit"
+              disabled={isVoided}
+              render={<Link to={editTo} search={{ gatePassId: entry.id }} />}
+            >
+              <Pencil className="h-3.5 w-3.5 sm:mr-2" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+          ) : null}
         </div>
       </CardFooter>
     </Card>

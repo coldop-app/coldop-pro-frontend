@@ -8,6 +8,9 @@ import {
   VoidGatePassDialog,
   type VoidableGatePass,
 } from '@/features/incoming/components/void-gate-pass-dialog'
+import { useVoidDirectEntryToShed } from '@/features/shed/hooks/use-void-direct-entry-to-shed'
+import { useVoidShedDispatch } from '@/features/shed/hooks/use-void-shed-dispatch'
+import { useVoidShedGrading } from '@/features/shed/hooks/use-void-shed-grading'
 import { useVoidStorageToShed } from '@/features/shed/hooks/use-void-storage-to-shed'
 import { ShedDaybookFilters } from '@/features/shed-daybook/components/shed-daybook-filters'
 import { ShedDaybookSummary } from '@/features/shed-daybook/components/shed-daybook-summary'
@@ -16,6 +19,9 @@ import {
   ShedGatePassCardSkeleton,
 } from '@/features/shed-daybook/components/shed-gate-pass-card'
 import { useShedDaybookEntries } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
+import { mapDirectEntryToShedToCardView } from '@/features/shed-daybook/map-direct-entry-to-shed-card'
+import { mapShedDispatchToCardView } from '@/features/shed-daybook/map-shed-dispatch-card'
+import { mapShedGradingToCardView } from '@/features/shed-daybook/map-shed-grading-card'
 import { mapStorageToShedToCardView } from '@/features/shed-daybook/map-storage-to-shed-card'
 import {
   normalizeSearchQuery,
@@ -47,6 +53,9 @@ export function ShedDaybookPage() {
     q: appliedQ,
   })
   const voidStorageToShed = useVoidStorageToShed(organizationId)
+  const voidDirectEntryToShed = useVoidDirectEntryToShed(organizationId)
+  const voidShedGrading = useVoidShedGrading(organizationId)
+  const voidShedDispatch = useVoidShedDispatch(organizationId)
 
   const entries = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
@@ -64,6 +73,27 @@ export function ShedDaybookPage() {
   }, [])
 
   function handleVoid(gatePass: VoidableGatePass, reason: string | undefined) {
+    if (gatePass.kind === 'direct-entry-to-shed') {
+      voidDirectEntryToShed.mutate(
+        { directEntryToShedId: gatePass.id, reason },
+        { onSuccess: () => setVoidTarget(null) },
+      )
+      return
+    }
+    if (gatePass.kind === 'shed-grading') {
+      voidShedGrading.mutate(
+        { shedGradingId: gatePass.id, reason },
+        { onSuccess: () => setVoidTarget(null) },
+      )
+      return
+    }
+    if (gatePass.kind === 'shed-dispatch') {
+      voidShedDispatch.mutate(
+        { shedDispatchId: gatePass.id, reason },
+        { onSuccess: () => setVoidTarget(null) },
+      )
+      return
+    }
     voidStorageToShed.mutate(
       { storageToShedId: gatePass.id, reason },
       { onSuccess: () => setVoidTarget(null) },
@@ -131,6 +161,22 @@ export function ShedDaybookPage() {
             >
               Direct Entry
             </Button>
+            <Button
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+              render={<Link to="/shed/grading-new" />}
+            >
+              Grading
+            </Button>
+            <Button
+              nativeButton={false}
+              size="sm"
+              variant="outline"
+              render={<Link to="/shed/dispatch-new" />}
+            >
+              Dispatch
+            </Button>
           </div>
         )}
       </div>
@@ -157,6 +203,57 @@ export function ShedDaybookPage() {
                 />
               )
             }
+            if (entry.kind === 'direct-entry-to-shed') {
+              const card = mapDirectEntryToShedToCardView(entry)
+              return (
+                <ShedGatePassCard
+                  key={`direct-entry-to-shed-${entry.id}`}
+                  entry={card}
+                  onVoid={(gatePass) =>
+                    setVoidTarget({
+                      id: gatePass.id,
+                      gatePassNumber: gatePass.gatePassNumber,
+                      farmerName: gatePass.farmerName,
+                      kind: 'direct-entry-to-shed',
+                    })
+                  }
+                />
+              )
+            }
+            if (entry.kind === 'shed-grading') {
+              const card = mapShedGradingToCardView(entry)
+              return (
+                <ShedGatePassCard
+                  key={`shed-grading-${entry.id}`}
+                  entry={card}
+                  onVoid={(gatePass) =>
+                    setVoidTarget({
+                      id: gatePass.id,
+                      gatePassNumber: gatePass.gatePassNumber,
+                      farmerName: gatePass.farmerName,
+                      kind: 'shed-grading',
+                    })
+                  }
+                />
+              )
+            }
+            if (entry.kind === 'shed-dispatch') {
+              const card = mapShedDispatchToCardView(entry)
+              return (
+                <ShedGatePassCard
+                  key={`shed-dispatch-${entry.id}`}
+                  entry={card}
+                  onVoid={(gatePass) =>
+                    setVoidTarget({
+                      id: gatePass.id,
+                      gatePassNumber: gatePass.gatePassNumber,
+                      farmerName: gatePass.farmerName,
+                      kind: 'shed-dispatch',
+                    })
+                  }
+                />
+              )
+            }
             return null
           })}
         </div>
@@ -177,6 +274,12 @@ export function ShedDaybookPage() {
     )
   }
 
+  const isVoidPending =
+    voidStorageToShed.isPending ||
+    voidDirectEntryToShed.isPending ||
+    voidShedGrading.isPending ||
+    voidShedDispatch.isPending
+
   return (
     <PageContent>
       <ShedDaybookSummary
@@ -194,7 +297,7 @@ export function ShedDaybookPage() {
           if (!open) setVoidTarget(null)
         }}
         onConfirm={handleVoid}
-        isPending={voidStorageToShed.isPending}
+        isPending={isVoidPending}
       />
     </PageContent>
   )

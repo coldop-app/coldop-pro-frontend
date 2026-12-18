@@ -38,6 +38,7 @@ import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSettingsUsersRouteImport } from './routes/_authenticated/settings/users'
 import { Route as AuthenticatedShedIndexRouteImport } from './routes/_authenticated/shed/index'
+import { Route as AuthenticatedShedDirectEditRouteImport } from './routes/_authenticated/shed/direct-edit'
 import { Route as AuthenticatedShedDirectNewRouteImport } from './routes/_authenticated/shed/direct-new'
 import { Route as AuthenticatedShedDispatchNewRouteImport } from './routes/_authenticated/shed/dispatch-new'
 import { Route as AuthenticatedShedEditRouteImport } from './routes/_authenticated/shed/edit'
@@ -208,6 +209,12 @@ const AuthenticatedShedIndexRoute = AuthenticatedShedIndexRouteImport.update({
   path: '/shed/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedShedDirectEditRoute =
+  AuthenticatedShedDirectEditRouteImport.update({
+    id: '/shed/direct-edit',
+    path: '/shed/direct-edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedShedDirectNewRoute =
   AuthenticatedShedDirectNewRouteImport.update({
     id: '/shed/direct-new',
@@ -287,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/shed/direct-edit': typeof AuthenticatedShedDirectEditRoute
   '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
   '/shed/edit': typeof AuthenticatedShedEditRoute
@@ -325,6 +333,7 @@ export interface FileRoutesByTo {
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/shed/direct-edit': typeof AuthenticatedShedDirectEditRoute
   '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
   '/shed/edit': typeof AuthenticatedShedEditRoute
@@ -366,6 +375,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/_authenticated/shed/direct-edit': typeof AuthenticatedShedDirectEditRoute
   '/_authenticated/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/_authenticated/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
   '/_authenticated/shed/edit': typeof AuthenticatedShedEditRoute
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/shed/direct-edit'
     | '/shed/direct-new'
     | '/shed/dispatch-new'
     | '/shed/edit'
@@ -444,6 +455,7 @@ export interface FileRouteTypes {
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/shed/direct-edit'
     | '/shed/direct-new'
     | '/shed/dispatch-new'
     | '/shed/edit'
@@ -484,6 +496,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/users'
+    | '/_authenticated/shed/direct-edit'
     | '/_authenticated/shed/direct-new'
     | '/_authenticated/shed/dispatch-new'
     | '/_authenticated/shed/edit'
@@ -707,6 +720,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/shed/direct-edit': {
+      id: '/_authenticated/shed/direct-edit'
+      path: '/shed/direct-edit'
+      fullPath: '/shed/direct-edit'
+      preLoaderRoute: typeof AuthenticatedShedDirectEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/shed/direct-new': {
       id: '/_authenticated/shed/direct-new'
       path: '/shed/direct-new'
@@ -797,6 +817,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsUsersRoute: typeof AuthenticatedSettingsUsersRoute
+  AuthenticatedShedDirectEditRoute: typeof AuthenticatedShedDirectEditRoute
   AuthenticatedShedDirectNewRoute: typeof AuthenticatedShedDirectNewRoute
   AuthenticatedShedDispatchNewRoute: typeof AuthenticatedShedDispatchNewRoute
   AuthenticatedShedEditRoute: typeof AuthenticatedShedEditRoute
@@ -837,6 +858,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsUsersRoute: AuthenticatedSettingsUsersRoute,
+  AuthenticatedShedDirectEditRoute: AuthenticatedShedDirectEditRoute,
   AuthenticatedShedDirectNewRoute: AuthenticatedShedDirectNewRoute,
   AuthenticatedShedDispatchNewRoute: AuthenticatedShedDispatchNewRoute,
   AuthenticatedShedEditRoute: AuthenticatedShedEditRoute,
