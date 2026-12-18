@@ -8,11 +8,18 @@ import { cn } from '@/lib/utils'
 type HistoryBackButtonProps = {
   /** Used when there is no in-app history entry to return to. */
   fallbackTo?: '/dashboard' | '/daybook' | '/settings' | '/people'
+  /**
+   * Always navigate to `fallbackTo` instead of `history.back()`.
+   * Use when the logical parent is fixed (e.g. farmer profile → people)
+   * and browser history may include sibling detail routes.
+   */
+  alwaysFallback?: boolean
   className?: string
 }
 
 export function HistoryBackButton({
   fallbackTo = "/dashboard",
+  alwaysFallback = false,
   className,
 }: HistoryBackButtonProps) {
   const router = useRouter()
@@ -20,7 +27,7 @@ export function HistoryBackButton({
   const canGoBack = useCanGoBack()
 
   function handleBack() {
-    if (canGoBack) {
+    if (!alwaysFallback && canGoBack) {
       router.history.back()
       return
     }

@@ -1,3 +1,6 @@
+import type { DaybookItem } from '@/features/daybook/types'
+import type { Commodity } from '@/features/settings/types'
+
 export type FarmerStorageLink = {
   _id: string
   farmerId?: string
@@ -152,11 +155,6 @@ export type FarmerStats = {
   outgoing: FarmerBagSideStats
 }
 
-export type FarmerStatsParams = {
-  fromDate?: string
-  toDate?: string
-}
-
 export type StockSummaryTotals = {
   current: number
   initial: number
@@ -166,6 +164,18 @@ export type StockSummaryTotals = {
 export type StockSummaryLabel = {
   id: string
   label: string
+}
+
+export type FarmerGatePassCatalog = {
+  stockFilterEnabled: boolean
+  stockFilters: StockSummaryLabel[]
+  defaultCommodityId: string | null
+  commodities: Commodity[]
+}
+
+export type FarmerGatePassesResult = {
+  items: DaybookItem[]
+  catalog: FarmerGatePassCatalog
 }
 
 export type StockSummaryVariety = {

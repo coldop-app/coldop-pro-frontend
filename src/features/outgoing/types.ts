@@ -100,6 +100,8 @@ export type OutgoingGatePassSummary = {
   /** ISO timestamp over JSON. */
   voidedAt: string | null
   voidedReason: string | null
+  /** True when this pass was created by a farmer-to-farmer stock transfer. */
+  isStockTransfer: boolean
   lots: OutgoingGatePassLotDetails[]
 }
 

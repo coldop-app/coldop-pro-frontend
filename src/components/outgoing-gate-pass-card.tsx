@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
   Ban,
+  Calendar,
   ChevronDown,
   ChevronUp,
   FileText,
+  Package,
   Truck,
   User,
   type LucideIcon,
@@ -31,6 +33,18 @@ const EMPTY = '—'
 
 function formatQty(value: number) {
   return value.toLocaleString('en-IN')
+}
+
+/** Date-only Asia/Kolkata en-IN for gate pass `entryDate` (`YYYY-MM-DD`). */
+function formatEntryDate(entryDate: string) {
+  const parsed = new Date(`${entryDate}T00:00:00+05:30`)
+  if (Number.isNaN(parsed.getTime())) return entryDate
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(parsed)
 }
 
 function formatVoidedAt(iso: string | null) {
@@ -62,6 +76,29 @@ const InfoBlock = ({ label, value, icon: Icon, valueClassName }: InfoBlockProps)
       {label}
     </span>
     <p className={cn('text-foreground text-sm font-semibold', valueClassName)}>{value}</p>
+  </div>
+)
+
+interface SummaryFieldProps {
+  label: string
+  value: string | number
+  icon?: LucideIcon
+  valueClassName?: string
+}
+
+const SummaryField = ({ label, value, icon: Icon, valueClassName }: SummaryFieldProps) => (
+  <div className="min-w-0 space-y-1">
+    <p className="text-muted-foreground text-xs">{label}</p>
+    <p
+      className={cn(
+        'text-foreground flex min-w-0 items-center gap-1.5 text-sm font-semibold',
+        valueClassName,
+      )}
+      title={typeof value === 'string' ? value : String(value)}
+    >
+      {Icon ? <Icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden /> : null}
+      <span className="truncate">{value}</span>
+    </p>
   </div>
 )
 
@@ -297,24 +334,26 @@ export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
         ) : (
           <>
             {!isVoided ? (
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                <InfoBlock label="Farmer" value={gatePass.farmerName} icon={User} />
-                <InfoBlock
-                  label="Account"
-                  value={gatePass.accountNumber}
-                  valueClassName="tabular-nums"
+              <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
+                <SummaryField
+                  label="Farmer"
+                  value={`${gatePass.farmerName} (#${gatePass.accountNumber})`}
+                  icon={User}
                 />
-                {fromLocation ? (
-                  <InfoBlock label="From" value={fromLocation} icon={Truck} />
-                ) : null}
-                {toLocation ? <InfoBlock label="To" value={toLocation} /> : null}
-                {truckNumber ? (
-                  <InfoBlock
-                    label="Truck"
-                    value={truckNumber}
-                    valueClassName="font-mono uppercase tabular-nums"
-                  />
-                ) : null}
+                <SummaryField
+                  label="Date"
+                  value={formatEntryDate(gatePass.entryDate)}
+                  icon={Calendar}
+                />
+                <SummaryField label="Variety" value={primaryVariety} icon={Package} />
+                <SummaryField
+                  label="Truck No"
+                  value={truckNumber || EMPTY}
+                  icon={Truck}
+                  valueClassName="font-mono uppercase tabular-nums"
+                />
+                {fromLocation ? <SummaryField label="From" value={fromLocation} /> : null}
+                {toLocation ? <SummaryField label="To" value={toLocation} /> : null}
               </div>
             ) : null}
 
@@ -410,7 +449,7 @@ export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
 
       <CardFooter
         className={cn(
-          'flex items-center justify-between border-t px-4 py-3',
+          'flex items-center justify-between gap-2 border-t px-3 py-3 sm:px-4',
           isVoided ? 'border-border/30 bg-muted/30' : 'border-border/40 bg-muted/10',
         )}
       >
@@ -419,17 +458,19 @@ export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
           size="sm"
           onClick={() => setIsExpanded(!isExpanded)}
           aria-expanded={isExpanded}
-          className="text-muted-foreground hover:text-foreground text-xs"
+          className="text-muted-foreground hover:text-foreground h-8 min-w-0 shrink px-2 text-xs sm:px-3"
         >
           {isExpanded ? (
             <>
-              <ChevronUp className="mr-2 h-4 w-4" />
-              View less
+              <ChevronUp className="mr-1.5 h-4 w-4 shrink-0 sm:mr-2" />
+              <span className="truncate sm:hidden">Less</span>
+              <span className="hidden truncate sm:inline">View less</span>
             </>
           ) : (
             <>
-              <ChevronDown className="mr-2 h-4 w-4" />
-              View full details
+              <ChevronDown className="mr-1.5 h-4 w-4 shrink-0 sm:mr-2" />
+              <span className="truncate sm:hidden">Details</span>
+              <span className="hidden truncate sm:inline">View full details</span>
             </>
           )}
         </Button>
@@ -456,8 +497,8 @@ export function OutgoingGatePassCardSkeleton() {
         </div>
       </CardHeader>
       <CardContent className="pt-5">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
+          {Array.from({ length: 5 }).map((_, index) => (
             <div key={index} className="space-y-2">
               <Skeleton className="h-3 w-14" />
               <Skeleton className="h-5 w-full max-w-28" />
@@ -465,8 +506,8 @@ export function OutgoingGatePassCardSkeleton() {
           ))}
         </div>
       </CardContent>
-      <CardFooter className="border-border/40 bg-muted/10 flex items-center justify-between border-t px-4 py-3">
-        <Skeleton className="h-8 w-32" />
+      <CardFooter className="border-border/40 bg-muted/10 flex items-center justify-between gap-2 border-t px-3 py-3 sm:px-4">
+        <Skeleton className="h-8 w-20 sm:w-32" />
       </CardFooter>
     </Card>
   )

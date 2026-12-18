@@ -146,7 +146,6 @@ export function DatePickerInput({
       <InputGroupAddon align="inline-end">
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            nativeButton={false}
             render={
               <InputGroupButton
                 type="button"

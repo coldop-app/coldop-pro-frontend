@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import {
   getRouteApi,
   type ErrorComponentProps,
@@ -8,11 +8,10 @@ import { FarmerGatePassList } from '@/features/people/components/farmer-gate-pas
 import { FarmerProfileFilters } from '@/features/people/components/farmer-profile-filters'
 import { FarmerProfileHeader } from '@/features/people/components/farmer-profile-header'
 import { FarmerStockSummary } from '@/features/people/components/farmer-stock-summary'
-import {
-  useFarmerStats,
-  useFarmerSuspense,
-} from '@/features/people/hooks/use-farmer'
+import { useFarmerSuspense } from '@/features/people/hooks/use-farmer'
+import { useFarmerGatePasses } from '@/features/people/hooks/use-farmer-gate-passes'
 import type { FarmerProfileSearch } from '@/features/people/search'
+import { buildFarmerStats } from '@/features/people/utils/build-farmer-stats'
 import { ApiError } from '@/lib/api/client'
 
 const routeApi = getRouteApi('/_authenticated/people_/$id')
@@ -24,10 +23,24 @@ export function FarmerProfilePage() {
   const navigate = routeApi.useNavigate()
 
   const { data: farmer } = useFarmerSuspense(organizationId, farmerAccountId)
-  const statsQuery = useFarmerStats(organizationId, farmerAccountId, {
-    fromDate: search.fromDate,
-    toDate: search.toDate,
-  })
+  const gatePassesQuery = useFarmerGatePasses(organizationId, farmerAccountId)
+
+  const entries = useMemo(
+    () => gatePassesQuery.data?.items ?? [],
+    [gatePassesQuery.data?.items],
+  )
+  const catalog = gatePassesQuery.data?.catalog
+  const entriesPending =
+    gatePassesQuery.isPending && !gatePassesQuery.isPlaceholderData
+
+  const stats = useMemo(
+    () =>
+      buildFarmerStats(entries, {
+        fromDate: search.fromDate,
+        toDate: search.toDate,
+      }),
+    [entries, search.fromDate, search.toDate],
+  )
 
   const onSearchChange = useCallback(
     (patch: Partial<FarmerProfileSearch>) => {
@@ -42,26 +55,46 @@ export function FarmerProfilePage() {
     [navigate],
   )
 
+  const onStockLedgerClick = useCallback(() => {
+    void navigate({
+      to: '/people/$id/stock-ledger',
+      params: { id: farmer.id },
+      search: {
+        fromDate: search.fromDate,
+        toDate: search.toDate,
+      },
+    })
+  }, [farmer.id, navigate, search.fromDate, search.toDate])
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:gap-5">
-      <HistoryBackButton fallbackTo="/people" />
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:gap-6">
+      <HistoryBackButton fallbackTo="/people" alwaysFallback />
 
       <FarmerProfileHeader
         farmer={farmer}
-        stats={statsQuery.data}
-        statsPending={statsQuery.isPending}
+        stats={stats}
+        statsPending={entriesPending}
+        onStockLedgerClick={onStockLedgerClick}
       />
 
       <FarmerProfileFilters search={search} onSearchChange={onSearchChange} />
 
       <FarmerStockSummary
-        organizationId={organizationId}
-        farmerAccountId={farmerAccountId}
+        entries={entries}
+        catalog={catalog}
+        entriesPending={entriesPending}
+        entriesFetching={gatePassesQuery.isFetching}
+        entriesError={gatePassesQuery.error}
+        onRefreshEntries={() => void gatePassesQuery.refetch()}
       />
 
       <FarmerGatePassList
         organizationId={organizationId}
-        farmerAccountId={farmerAccountId}
+        entries={entries}
+        entriesPending={entriesPending}
+        entriesFetching={gatePassesQuery.isFetching}
+        entriesError={gatePassesQuery.error}
+        onRefresh={() => void gatePassesQuery.refetch()}
         search={search}
       />
     </div>
@@ -78,7 +111,7 @@ export function FarmerProfileRouteError({ error }: ErrorComponentProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-      <HistoryBackButton fallbackTo="/people" />
+      <HistoryBackButton fallbackTo="/people" alwaysFallback />
       <div className="border-border/60 rounded-xl border border-dashed px-4 py-10 text-center">
         <p role="alert" className="text-destructive text-sm">
           {message}
@@ -91,7 +124,7 @@ export function FarmerProfileRouteError({ error }: ErrorComponentProps) {
 export function FarmerProfileNotFound() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-      <HistoryBackButton fallbackTo="/people" />
+      <HistoryBackButton fallbackTo="/people" alwaysFallback />
       <div className="border-border/60 rounded-xl border border-dashed px-4 py-10 text-center">
         <p className="text-sm font-medium">Farmer not found</p>
         <p className="text-muted-foreground mt-1 text-sm">

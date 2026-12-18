@@ -1,15 +1,8 @@
-import { useMemo, useState, type CSSProperties } from 'react'
-import { BoxesIcon } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { BoxesIcon, RefreshCwIcon } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { Badge } from '@/components/ui/badge'
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import {
   Empty,
   EmptyDescription,
@@ -19,33 +12,27 @@ import {
 } from '@/components/ui/empty'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { DaybookItem } from '@/features/daybook/types'
+import { getCommodityById } from '@/features/incoming/utils/incoming-preferences'
+import { FarmerStockSummaryCellBreakdownDialog } from '@/features/people/components/farmer-stock-summary-cell-breakdown-dialog'
 import {
-  getCommodityById,
-  getDefaultCommodityId,
-} from '@/features/incoming/utils/incoming-preferences'
-import { useFarmerStockSummary } from '@/features/people/hooks/use-farmer'
+  FarmerStockSummaryTable,
+  type StockSummarySelectedCell,
+} from '@/features/people/components/farmer-stock-summary-table'
+import { getStockSummaryAccent } from '@/features/people/components/farmer-stock-summary-table-styles'
+import { useStockSummaryCellBreakdown } from '@/features/people/hooks/use-stock-summary-cell-breakdown'
 import type {
+  FarmerGatePassCatalog,
   FarmerStockSummary as FarmerStockSummaryData,
   StockMetric,
   StockSummaryCell,
 } from '@/features/people/types'
-import { useCommodities } from '@/features/settings/hooks/use-commodities'
+import { buildFarmerStockSummary } from '@/features/people/utils/build-farmer-stock-summary'
 import { ApiError } from '@/lib/api/client'
-import { indicatorSpring } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 const ALL_FILTER_KEY = 'all'
-const VARIETY_COL_WIDTH = '9.5rem'
 const bagFormatter = new Intl.NumberFormat('en-IN')
 
 const METRIC_TABS = [
@@ -143,23 +130,23 @@ function footerBySize(
   return { bySize, grand }
 }
 
-const stickyVarietyStyle: CSSProperties = {
-  width: VARIETY_COL_WIDTH,
-  minWidth: VARIETY_COL_WIDTH,
-  maxWidth: VARIETY_COL_WIDTH,
-  ['--sticky-left' as string]: '0',
-}
+function getMetricTabTriggerClassName(metric: StockMetric) {
+  const accent = getStockSummaryAccent(metric)
+  const isDestructive = accent === 'destructive'
 
-function QuantityCell({ value }: { value: number }) {
-  return (
-    <TableCell
-      className={cn(
-        'px-3 py-2.5 text-right tabular-nums',
-        value === 0 ? 'text-muted-foreground/60' : 'text-foreground',
-      )}
-    >
-      {formatQuantity(value)}
-    </TableCell>
+  return cn(
+    'relative flex-none shrink-0 rounded-none border-0 bg-transparent px-3 py-2.5 text-sm font-medium shadow-none',
+    'text-muted-foreground transition-colors hover:text-foreground',
+    isDestructive
+      ? 'data-active:bg-transparent data-active:text-destructive data-active:font-semibold'
+      : 'data-active:bg-transparent data-active:text-primary data-active:font-semibold',
+    isDestructive
+      ? 'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-destructive after:opacity-0 after:transition-opacity data-active:after:opacity-100'
+      : 'after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary after:opacity-0 after:transition-opacity data-active:after:opacity-100',
+    isDestructive
+      ? '[&_[data-count]]:text-muted-foreground data-active:[&_[data-count]]:font-medium data-active:[&_[data-count]]:text-destructive/80'
+      : '[&_[data-count]]:text-muted-foreground data-active:[&_[data-count]]:font-medium data-active:[&_[data-count]]:text-primary/80',
+    'focus-visible:ring-0 focus-visible:outline-none',
   )
 }
 
@@ -171,14 +158,8 @@ function StockSummarySkeleton() {
         <Skeleton className="h-9 w-20 rounded-full" />
         <Skeleton className="h-9 w-20 rounded-full" />
       </div>
-      <div className="flex gap-4">
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-5 w-32" />
-      </div>
       <div className="space-y-2">
         <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
@@ -188,29 +169,45 @@ function StockSummarySkeleton() {
 }
 
 export function FarmerStockSummary({
-  organizationId,
-  farmerAccountId,
+  entries,
+  catalog,
+  entriesPending,
+  entriesFetching,
+  entriesError,
+  onRefreshEntries,
 }: {
-  organizationId: string
-  farmerAccountId: string
+  entries: DaybookItem[]
+  catalog: FarmerGatePassCatalog | undefined
+  entriesPending: boolean
+  entriesFetching: boolean
+  entriesError: Error | null
+  onRefreshEntries: () => void
 }) {
-  const commoditiesQuery = useCommodities(organizationId)
-  const commodities = commoditiesQuery.data ?? []
+  const commodities = catalog?.commodities ?? []
   const defaultCommodityId =
-    getDefaultCommodityId(commodities) || commodities[0]?.id || null
+    catalog?.defaultCommodityId || commodities[0]?.id || null
   const selectedCommodity =
     getCommodityById(commodities, defaultCommodityId ?? '') ?? commodities[0]
 
-  const summaryQuery = useFarmerStockSummary(
-    organizationId,
-    farmerAccountId,
-    defaultCommodityId,
-  )
-
   const [filterKey, setFilterKey] = useState(ALL_FILTER_KEY)
   const [metric, setMetric] = useState<StockMetric>('current')
+  const [selectedCell, setSelectedCell] =
+    useState<StockSummarySelectedCell | null>(null)
 
-  const summary = summaryQuery.data
+  const summary = useMemo(() => {
+    if (!selectedCommodity || !catalog) return null
+    return buildFarmerStockSummary({
+      entries,
+      commodity: selectedCommodity,
+      stockFilterEnabled: catalog.stockFilterEnabled,
+      stockFilters: catalog.stockFilters,
+    })
+  }, [catalog, entries, selectedCommodity])
+
+  useEffect(() => {
+    setSelectedCell(null)
+  }, [filterKey, metric])
+
   const filterTabs = useMemo(() => {
     if (!summary?.stockFilterEnabled || summary.stockFilters.length === 0) {
       return [{ key: ALL_FILTER_KEY, label: 'All' }]
@@ -254,241 +251,235 @@ export function FarmerStockSummary({
 
   const hasStock = footer.grand > 0 || totals.initial > 0
 
-  const isPending =
-    commoditiesQuery.isPending ||
-    (Boolean(defaultCommodityId) &&
-      summaryQuery.isPending &&
-      !summaryQuery.isPlaceholderData)
+  const isPending = entriesPending
+
+  const isFetching = entriesFetching
 
   const errorMessage =
-    summaryQuery.error instanceof ApiError && summaryQuery.error.message
-      ? summaryQuery.error.message
-      : summaryQuery.error
+    entriesError instanceof ApiError && entriesError.message
+      ? entriesError.message
+      : entriesError
         ? 'Could not load stock summary'
-        : commoditiesQuery.error
-          ? 'Could not load commodities'
-          : null
+        : null
 
   const showFilterTabs =
     Boolean(summary?.stockFilterEnabled) &&
     (summary?.stockFilters.length ?? 0) > 0
 
+  function handleRefresh() {
+    onRefreshEntries()
+  }
+
+  const stockFilterOptionId =
+    activeFilterKey === ALL_FILTER_KEY ? null : activeFilterKey
+
+  const cellBreakdown = useStockSummaryCellBreakdown({
+    enabled: selectedCell != null && Boolean(defaultCommodityId),
+    entries,
+    commodityId: defaultCommodityId ?? '',
+    metric,
+    varietyId: selectedCell?.varietyId ?? null,
+    commoditySizeId: selectedCell?.commoditySizeId ?? '',
+    stockFilterOptionId,
+  })
+
   return (
     <MotionConfig reducedMotion="user">
-      <Card className="border-border/60 gap-0 overflow-hidden py-0 shadow-sm">
-        <CardHeader className="border-border/50 gap-1.5 border-b px-5 pt-5 pb-5 sm:px-6 sm:pt-6 sm:pb-5 [.border-b]:pb-5">
-          <CardTitle className="tracking-tight">Stock Summary</CardTitle>
-          <CardDescription className="text-pretty">
-            Bags by variety and size — current on floor, received, or issued.
-          </CardDescription>
-          {selectedCommodity ? (
-            <CardAction>
-              <Badge variant="secondary" className="font-normal">
-                {selectedCommodity.name}
-              </Badge>
-            </CardAction>
-          ) : null}
-        </CardHeader>
-
-        <CardContent className="flex flex-col gap-5 px-5 pt-5 pb-5 sm:gap-6 sm:px-6 sm:pt-5 sm:pb-6">
-          {isPending ? (
-            <StockSummarySkeleton />
-          ) : errorMessage ? (
-            <p role="alert" className="text-destructive text-sm">
-              {errorMessage}
+      <section className="flex w-full min-w-0 flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-foreground text-base font-semibold">
+              Stock Summary
+            </h2>
+            <p className="text-muted-foreground mt-0.5 text-sm">
+              View stock quantities by current inventory, initial quantities, or
+              outgoing quantities.
             </p>
+          </div>
+          {selectedCommodity ? (
+            <Badge variant="secondary" className="shrink-0 font-normal">
+              {selectedCommodity.name}
+            </Badge>
+          ) : null}
+        </div>
+
+        <div className="border-border bg-card text-card-foreground overflow-hidden rounded-xl border shadow-sm">
+          {isPending ? (
+            <div className="p-3 sm:p-4">
+              <StockSummarySkeleton />
+            </div>
+          ) : errorMessage ? (
+            <div className="p-3 sm:p-4">
+              <Empty className="bg-muted/10 rounded-lg border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <RefreshCwIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>Could not load stock summary</EmptyTitle>
+                  <EmptyDescription>{errorMessage}</EmptyDescription>
+                </EmptyHeader>
+                <Button
+                  variant="outline"
+                  onClick={handleRefresh}
+                  disabled={isFetching}
+                >
+                  Try again
+                </Button>
+              </Empty>
+            </div>
           ) : !summary || !defaultCommodityId ? (
-            <Empty className="border-border/60 border py-10">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BoxesIcon />
-                </EmptyMedia>
-                <EmptyTitle>No commodity configured</EmptyTitle>
-                <EmptyDescription>
-                  Add a commodity in settings to show this farmer&apos;s stock
-                  matrix.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <div className="p-3 sm:p-4">
+              <Empty className="bg-muted/10 rounded-lg border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <BoxesIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>No commodity configured</EmptyTitle>
+                  <EmptyDescription>
+                    Add a commodity in settings to show this farmer&apos;s stock
+                    matrix.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </div>
           ) : (
             <>
-              {showFilterTabs ? (
-                <>
-                  <Tabs
-                    value={activeFilterKey}
-                    onValueChange={setFilterKey}
-                    className="gap-0"
-                  >
-                    <TabsList
-                      variant="line"
-                      className="h-auto w-full justify-start gap-0 overflow-x-auto rounded-none p-0"
-                    >
-                      {filterTabs.map((tab) => (
-                        <TabsTrigger
-                          key={tab.key}
-                          value={tab.key}
-                          className="text-muted-foreground data-active:text-foreground h-9 flex-none rounded-none px-0 pr-4 text-xs font-semibold tracking-wide uppercase after:bg-primary sm:pr-5 sm:text-sm"
-                        >
-                          {tab.label}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </Tabs>
-                  <Separator className="bg-border/60" />
-                </>
-              ) : null}
-
-              <Tabs
-                value={metric}
-                onValueChange={(value) => setMetric(value as StockMetric)}
-                className="gap-0"
-              >
-                <TabsList className="bg-muted h-10 w-full max-w-md gap-0 rounded-full p-1 shadow-none group-data-horizontal/tabs:h-10 sm:w-fit">
-                  {METRIC_TABS.map((tab) => (
-                    <TabsTrigger
-                      key={tab.key}
-                      value={tab.key}
-                      className="text-muted-foreground data-active:text-foreground relative h-8 flex-1 rounded-full px-3 text-xs font-medium shadow-none transition-colors data-active:bg-transparent data-active:font-semibold data-active:shadow-none sm:flex-none sm:px-3.5 sm:text-sm dark:data-active:bg-transparent"
-                    >
-                      {metric === tab.key ? (
-                        <motion.span
-                          layoutId="farmer-stock-metric-pill"
-                          className="bg-background absolute inset-0 rounded-full shadow-sm"
-                          transition={indicatorSpring}
-                        />
-                      ) : null}
-                      <span className="relative z-10 tabular-nums">
-                        {tab.label}{' '}
-                        <span
-                          className={cn(
-                            'font-semibold',
-                            metric === tab.key
-                              ? 'text-primary'
-                              : 'text-muted-foreground',
-                          )}
-                        >
-                          ({formatQuantity(totals[tab.key])})
-                        </span>
-                      </span>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-
-              {summary.sizes.length === 0 ? (
-                <Empty className="border-border/60 border py-10">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <BoxesIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>No bag sizes</EmptyTitle>
-                    <EmptyDescription>
-                      Add commodity sizes in settings to show the stock matrix.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              ) : !hasStock ? (
-                <Empty className="border-border/60 border py-10">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <BoxesIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>No bags on record</EmptyTitle>
-                    <EmptyDescription>
-                      Incoming gate passes for this farmer will fill the matrix
-                      by variety and size.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
-              ) : (
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`${activeFilterKey}-${metric}`}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -2 }}
-                    transition={{ duration: 0.16, ease: 'easeOut' }}
-                    className="border-border/50 -mx-5 -mb-5 border-t sm:-mx-6 sm:-mb-6"
-                  >
-                    <Table className="min-w-[36rem]">
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead
-                            style={stickyVarietyStyle}
-                            className="bg-card text-muted-foreground sticky left-0 z-20 h-11 border-r border-border/50 px-5 text-left text-xs font-medium tracking-wide shadow-[2px_0_8px_-4px_rgba(0,0,0,0.08)] sm:px-6"
+              <div className="bg-muted/20 space-y-0">
+                {showFilterTabs ? (
+                  <>
+                    <div className="px-3 pt-3 sm:px-4 sm:pt-4">
+                      <Tabs
+                        value={activeFilterKey}
+                        onValueChange={setFilterKey}
+                        className="min-w-0"
+                      >
+                        <div className="-mx-3 overflow-x-auto px-3 sm:-mx-4 sm:px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          <TabsList
+                            variant="line"
+                            aria-label="Stock ownership filter"
+                            className="inline-flex h-auto min-h-10 w-max min-w-full justify-start gap-0 border-0 bg-transparent p-0"
                           >
-                            Varieties
-                          </TableHead>
-                          {summary.sizes.map((size) => (
-                            <TableHead
-                              key={size.id}
-                              className="text-muted-foreground h-11 min-w-[4.5rem] px-3 text-right text-xs font-medium tracking-wide"
-                            >
-                              {size.label}
-                            </TableHead>
-                          ))}
-                          <TableHead className="text-muted-foreground h-11 min-w-[4.75rem] px-5 text-right text-xs font-medium tracking-wide sm:px-6">
-                            Total
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {pivotRows.map((row) => (
-                          <TableRow
-                            key={row.varietyKey}
-                            className="group/row hover:bg-muted/30"
-                          >
-                            <TableCell
-                              style={stickyVarietyStyle}
-                              className="bg-card group-hover/row:bg-muted/30 sticky left-0 z-10 border-r border-border/50 px-5 font-medium shadow-[2px_0_8px_-4px_rgba(0,0,0,0.08)] sm:px-6"
-                            >
-                              <span className="truncate">{row.varietyLabel}</span>
-                            </TableCell>
-                            {summary.sizes.map((size) => (
-                              <QuantityCell
-                                key={size.id}
-                                value={
-                                  row.quantitiesBySizeId.get(size.id) ?? 0
-                                }
-                              />
+                            {filterTabs.map((tab) => (
+                              <TabsTrigger
+                                key={tab.key}
+                                value={tab.key}
+                                className={getMetricTabTriggerClassName(
+                                  'current',
+                                )}
+                              >
+                                {tab.label}
+                              </TabsTrigger>
                             ))}
-                            <TableCell className="text-primary px-5 py-2.5 text-right font-semibold tabular-nums sm:px-6">
-                              {formatQuantity(row.total)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                      <TableFooter className="bg-muted/40">
-                        <TableRow className="hover:bg-transparent">
-                          <TableCell
-                            style={stickyVarietyStyle}
-                            className="bg-muted/40 sticky left-0 z-10 border-r border-border/50 px-5 font-semibold shadow-[2px_0_8px_-4px_rgba(0,0,0,0.08)] sm:px-6"
+                          </TabsList>
+                        </div>
+                      </Tabs>
+                    </div>
+                    <Separator />
+                  </>
+                ) : null}
+
+                <div className="px-3 py-2 sm:px-4 sm:py-3">
+                  <Tabs
+                    value={metric}
+                    onValueChange={(value) => setMetric(value as StockMetric)}
+                    className="min-w-0"
+                  >
+                    <div className="-mx-3 overflow-x-auto px-3 sm:-mx-4 sm:px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      <TabsList
+                        variant="line"
+                        aria-label="Stock quantity view"
+                        className="inline-flex h-auto min-h-10 w-max min-w-full justify-start gap-0 border-0 bg-transparent p-0"
+                      >
+                        {METRIC_TABS.map((tab) => (
+                          <TabsTrigger
+                            key={tab.key}
+                            value={tab.key}
+                            className={getMetricTabTriggerClassName(tab.key)}
                           >
-                            Bag Total
-                          </TableCell>
-                          {summary.sizes.map((size) => (
-                            <TableCell
-                              key={size.id}
-                              className="px-3 py-2.5 text-right font-semibold tabular-nums"
-                            >
-                              {formatQuantity(
-                                footer.bySize.get(size.id) ?? 0,
-                              )}
-                            </TableCell>
-                          ))}
-                          <TableCell className="text-primary px-5 py-2.5 text-right font-semibold tabular-nums sm:px-6">
-                            {formatQuantity(footer.grand)}
-                          </TableCell>
-                        </TableRow>
-                      </TableFooter>
-                    </Table>
-                  </motion.div>
-                </AnimatePresence>
-              )}
+                            <span className="inline-flex items-baseline gap-1.5">
+                              <span>{tab.label}</span>
+                              <span
+                                data-count
+                                className="text-xs font-normal tabular-nums"
+                              >
+                                ({formatQuantity(totals[tab.key])})
+                              </span>
+                            </span>
+                          </TabsTrigger>
+                        ))}
+                      </TabsList>
+                    </div>
+                  </Tabs>
+                </div>
+              </div>
+
+              <div className="border-border border-t p-3 sm:p-4">
+                {summary.sizes.length === 0 ? (
+                  <Empty className="bg-muted/10 rounded-lg border">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <BoxesIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>No bag sizes</EmptyTitle>
+                      <EmptyDescription>
+                        Add commodity sizes in settings to show the stock
+                        matrix.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                ) : !hasStock ? (
+                  <Empty className="bg-muted/10 rounded-lg border">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <BoxesIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>No bags on record</EmptyTitle>
+                      <EmptyDescription>
+                        Incoming gate passes for this farmer will fill the
+                        matrix by variety and size.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                ) : (
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${activeFilterKey}-${metric}`}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -2 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                    >
+                      <FarmerStockSummaryTable
+                        rows={pivotRows}
+                        sizes={summary.sizes}
+                        footerBySize={footer.bySize}
+                        grandTotal={footer.grand}
+                        metric={metric}
+                        onCellSelect={setSelectedCell}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
+                )}
+              </div>
             </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        <FarmerStockSummaryCellBreakdownDialog
+          open={selectedCell != null}
+          onOpenChange={(open) => {
+            if (!open) setSelectedCell(null)
+          }}
+          variety={selectedCell?.varietyLabel ?? ''}
+          size={selectedCell?.sizeLabel ?? ''}
+          total={selectedCell?.total ?? 0}
+          lines={cellBreakdown.lines}
+          metric={metric}
+          isLoading={cellBreakdown.isLoading}
+          isError={cellBreakdown.isError}
+          errorMessage={cellBreakdown.errorMessage}
+        />
+      </section>
     </MotionConfig>
   )
 }

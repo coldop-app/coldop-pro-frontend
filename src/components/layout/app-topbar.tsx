@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Link, useMatch, useNavigate, useRouterState } from '@tanstack/react-router'
 import { Check, LogOut, Moon, Sun } from 'lucide-react'
 import { motion, MotionConfig } from 'motion/react'
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/breadcrumb'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useFarmer } from '@/features/people/hooks/use-farmer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -600,8 +602,50 @@ function UserMenu() {
   )
 }
 
+function FarmerProfileTitle({
+  farmerAccountId,
+  prefix,
+}: {
+  farmerAccountId: string
+  prefix?: string
+}) {
+  const organizationId = useSessionStore((state) => state.activeOrganizationId)
+  const farmerQuery = useFarmer(organizationId, farmerAccountId)
+  const name = farmerQuery.data?.localName?.trim() || ''
+
+  if (!name) {
+    return (
+      <Skeleton
+        className="h-5 w-36 max-w-full"
+        aria-label="Loading farmer name"
+      />
+    )
+  }
+
+  const title = prefix ? `${prefix} — ${name}` : name
+
+  return (
+    <h1
+      className="font-heading text-foreground truncate text-sm font-medium"
+      title={title}
+    >
+      {title}
+    </h1>
+  )
+}
+
 export function AppTopbar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const farmerMatch = useMatch({
+    from: '/_authenticated/people_/$id',
+    shouldThrow: false,
+  })
+  const stockLedgerMatch = useMatch({
+    from: '/_authenticated/people_/$id_/stock-ledger',
+    shouldThrow: false,
+  })
+  const farmerAccountId =
+    stockLedgerMatch?.params.id ?? farmerMatch?.params.id
   const items = getBreadcrumbs(pathname)
 
   return (
@@ -613,7 +657,14 @@ export function AppTopbar() {
           aria-orientation="vertical"
           className="bg-muted-foreground/25 mx-2 hidden h-6 w-px shrink-0 rounded-full md:block"
         />
-        <PageBreadcrumb items={items} />
+        {farmerAccountId ? (
+          <FarmerProfileTitle
+            farmerAccountId={farmerAccountId}
+            prefix={stockLedgerMatch ? 'Stock Ledger' : undefined}
+          />
+        ) : (
+          <PageBreadcrumb items={items} />
+        )}
       </div>
 
       <div className="ml-3 flex shrink-0 items-center gap-2">

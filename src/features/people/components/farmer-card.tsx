@@ -30,7 +30,7 @@ export function FarmerCard({ farmer }: { farmer: FarmerStorageLink }) {
         <Link
           to="/people/$id"
           params={{ id: farmer._id }}
-          preload="intent"
+          preload={false}
           className="block rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Card size="sm" className="card-hover border-border/60 overflow-hidden">

@@ -33,6 +33,7 @@ import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsUsersRouteImport } from './routes/_authenticated/settings/users'
 import { Route as AuthenticatedTransferNewRouteImport } from './routes/_authenticated/transfer/new'
 import { Route as AuthenticatedFinancesLedgersIdRouteImport } from './routes/_authenticated/finances_.ledgers.$id'
+import { Route as AuthenticatedPeopleIdStockLedgerRouteImport } from './routes/_authenticated/people_.$id_.stock-ledger'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -165,6 +166,12 @@ const AuthenticatedFinancesLedgersIdRoute =
     path: '/finances/ledgers/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedPeopleIdStockLedgerRoute =
+  AuthenticatedPeopleIdStockLedgerRouteImport.update({
+    id: '/people_/$id_/stock-ledger',
+    path: '/people/$id/stock-ledger',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
+  '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
+  '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -240,6 +249,7 @@ export interface FileRoutesById {
   '/_authenticated/transfer/new': typeof AuthenticatedTransferNewRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/finances_/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
+  '/_authenticated/people_/$id_/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/transfer/new'
     | '/settings/'
     | '/finances/ledgers/$id'
+    | '/people/$id/stock-ledger'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -290,6 +301,7 @@ export interface FileRouteTypes {
     | '/transfer/new'
     | '/settings'
     | '/finances/ledgers/$id'
+    | '/people/$id/stock-ledger'
   id:
     | '__root__'
     | '/_authenticated'
@@ -316,6 +328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/transfer/new'
     | '/_authenticated/settings/'
     | '/_authenticated/finances_/ledgers/$id'
+    | '/_authenticated/people_/$id_/stock-ledger'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -493,6 +506,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFinancesLedgersIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/people_/$id_/stock-ledger': {
+      id: '/_authenticated/people_/$id_/stock-ledger'
+      path: '/people/$id/stock-ledger'
+      fullPath: '/people/$id/stock-ledger'
+      preLoaderRoute: typeof AuthenticatedPeopleIdStockLedgerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -517,6 +537,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedTransferNewRoute: typeof AuthenticatedTransferNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
   AuthenticatedFinancesLedgersIdRoute: typeof AuthenticatedFinancesLedgersIdRoute
+  AuthenticatedPeopleIdStockLedgerRoute: typeof AuthenticatedPeopleIdStockLedgerRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -541,6 +562,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedTransferNewRoute: AuthenticatedTransferNewRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   AuthenticatedFinancesLedgersIdRoute: AuthenticatedFinancesLedgersIdRoute,
+  AuthenticatedPeopleIdStockLedgerRoute: AuthenticatedPeopleIdStockLedgerRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

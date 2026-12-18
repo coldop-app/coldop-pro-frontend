@@ -1,22 +1,7 @@
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-  useSuspenseQuery,
-} from '@tanstack/react-query'
-import {
-  getFarmer,
-  getFarmerStats,
-  getFarmerStockSummary,
-} from '@/features/people/api'
-import type { FarmerStatsParams } from '@/features/people/types'
+import { queryOptions, useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { getFarmer } from '@/features/people/api'
 
 export const farmerQueryKey = ['people', 'farmer'] as const
-export const farmerStatsQueryKey = ['people', 'farmer-stats'] as const
-export const farmerStockSummaryQueryKey = [
-  'people',
-  'farmer-stock-summary',
-] as const
 
 export function farmerQueryOptions(
   organizationId: string,
@@ -43,67 +28,4 @@ export function useFarmerSuspense(
   farmerAccountId: string,
 ) {
   return useSuspenseQuery(farmerQueryOptions(organizationId, farmerAccountId))
-}
-
-export function farmerStatsQueryOptions(
-  organizationId: string,
-  farmerAccountId: string,
-  params: FarmerStatsParams = {},
-) {
-  return queryOptions({
-    queryKey: [
-      ...farmerStatsQueryKey,
-      organizationId,
-      farmerAccountId,
-      params,
-    ] as const,
-    queryFn: () => getFarmerStats(organizationId, farmerAccountId, params),
-    staleTime: 30_000,
-  })
-}
-
-export function useFarmerStats(
-  organizationId: string | null,
-  farmerAccountId: string,
-  params: FarmerStatsParams = {},
-) {
-  return useQuery({
-    ...farmerStatsQueryOptions(organizationId ?? '', farmerAccountId, params),
-    enabled: Boolean(organizationId && farmerAccountId),
-    placeholderData: keepPreviousData,
-  })
-}
-
-export function farmerStockSummaryQueryOptions(
-  organizationId: string,
-  farmerAccountId: string,
-  commodityId: string,
-) {
-  return queryOptions({
-    queryKey: [
-      ...farmerStockSummaryQueryKey,
-      organizationId,
-      farmerAccountId,
-      commodityId,
-    ] as const,
-    queryFn: () =>
-      getFarmerStockSummary(organizationId, farmerAccountId, commodityId),
-    staleTime: 30_000,
-  })
-}
-
-export function useFarmerStockSummary(
-  organizationId: string | null,
-  farmerAccountId: string,
-  commodityId: string | null,
-) {
-  return useQuery({
-    ...farmerStockSummaryQueryOptions(
-      organizationId ?? '',
-      farmerAccountId,
-      commodityId ?? '',
-    ),
-    enabled: Boolean(organizationId && farmerAccountId && commodityId),
-    placeholderData: keepPreviousData,
-  })
 }

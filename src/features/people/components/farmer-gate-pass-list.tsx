@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { FileTextIcon, Loader2Icon } from 'lucide-react'
+import { FileTextIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import {
   IncomingGatePassCard,
   IncomingGatePassCardSkeleton,
@@ -9,24 +9,40 @@ import {
   OutgoingGatePassCardSkeleton,
 } from '@/components/outgoing-gate-pass-card'
 import { Button } from '@/components/ui/button'
-import { useDaybookEntries } from '@/features/daybook/hooks/use-daybook-entries'
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item'
 import {
   normalizeSearchQuery,
   shouldApplySearch,
 } from '@/features/daybook/search'
+import type { DaybookItem } from '@/features/daybook/types'
 import { VoidGatePassDialog } from '@/features/incoming/components/void-gate-pass-dialog'
 import { useVoidIncomingGatePass } from '@/features/incoming/hooks/use-void-incoming-gate-pass'
 import type { IncomingGatePassSummary } from '@/features/incoming/types'
 import type { FarmerProfileSearch } from '@/features/people/search'
+import { filterFarmerGatePasses } from '@/features/people/utils/filter-farmer-gate-passes'
 import { ApiError } from '@/lib/api/client'
 
 export function FarmerGatePassList({
   organizationId,
-  farmerAccountId,
+  entries: allEntries,
+  entriesPending,
+  entriesFetching,
+  entriesError,
+  onRefresh,
   search,
 }: {
   organizationId: string
-  farmerAccountId: string
+  entries: DaybookItem[]
+  entriesPending: boolean
+  entriesFetching: boolean
+  entriesError: Error | null
+  onRefresh: () => void
   search: FarmerProfileSearch
 }) {
   const [voidTarget, setVoidTarget] = useState<IncomingGatePassSummary | null>(
@@ -38,24 +54,15 @@ export function FarmerGatePassList({
     ? normalizedQ
     : undefined
 
-  const query = useDaybookEntries(organizationId, {
-    farmerAccountId,
-    type: search.type,
-    sort: search.sort,
-    searchBy: search.searchBy,
-    q: appliedQ,
-    fromDate: search.fromDate,
-    toDate: search.toDate,
-  })
-  const voidGatePass = useVoidIncomingGatePass(organizationId)
-
   const entries = useMemo(
-    () => query.data?.pages.flatMap((page) => page.items) ?? [],
-    [query.data],
+    () => filterFarmerGatePasses(allEntries, search, appliedQ),
+    [allEntries, appliedQ, search],
   )
 
-  const isInitialLoading = query.isPending && !query.isPlaceholderData
+  const voidGatePass = useVoidIncomingGatePass(organizationId)
+
   const searching = Boolean(appliedQ || search.fromDate || search.toDate)
+  const countLabel = `${entries.length} gate pass${entries.length === 1 ? '' : 'es'}`
 
   function handleVoid(
     gatePass: IncomingGatePassSummary,
@@ -68,7 +75,7 @@ export function FarmerGatePassList({
   }
 
   let body: ReactNode
-  if (isInitialLoading) {
+  if (entriesPending) {
     body = (
       <div
         className="flex flex-col gap-3"
@@ -84,27 +91,23 @@ export function FarmerGatePassList({
         )}
       </div>
     )
-  } else if (query.isError) {
+  } else if (entriesError) {
     body = (
-      <div className="border-border/60 flex flex-col items-center gap-3 rounded-2xl border border-dashed px-4 py-10 text-center">
+      <div className="border-border/60 flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-10 text-center">
         <p role="alert" className="text-destructive text-sm">
-          {query.error instanceof ApiError && query.error.message
-            ? query.error.message
+          {entriesError instanceof ApiError && entriesError.message
+            ? entriesError.message
             : 'Could not load gate passes.'}
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void query.refetch()}
-        >
+        <Button variant="outline" size="sm" onClick={onRefresh}>
           Try again
         </Button>
       </div>
     )
   } else if (entries.length === 0) {
     body = (
-      <div className="border-border/60 flex flex-col items-center gap-3 rounded-2xl border border-dashed px-4 py-12 text-center">
-        <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
+      <div className="bg-muted/10 border-border flex flex-col items-center gap-3 rounded-xl border px-4 py-12 text-center">
+        <span className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-lg">
           <FileTextIcon className="size-5" />
         </span>
         <div className="space-y-1">
@@ -138,40 +141,44 @@ export function FarmerGatePassList({
             />
           ),
         )}
-
-        {query.hasNextPage ? (
-          <div className="flex justify-center pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={query.isFetchingNextPage}
-              onClick={() => void query.fetchNextPage()}
-            >
-              {query.isFetchingNextPage ? (
-                <>
-                  <Loader2Icon className="size-4 animate-spin" />
-                  Loading…
-                </>
-              ) : (
-                'Load more'
-              )}
-            </Button>
-          </div>
-        ) : null}
       </div>
     )
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="space-y-0.5">
-        <h2 className="text-base font-semibold tracking-tight">Gate passes</h2>
-        <p className="text-muted-foreground text-sm">
-          Incoming and outgoing gate passes for this farmer.
-        </p>
-      </div>
+    <section className="flex w-full min-w-0 flex-col gap-3">
+      <Item variant="outline" size="sm">
+        <ItemMedia variant="icon">
+          <div className="bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg">
+            <FileTextIcon className="text-primary h-5 w-5" />
+          </div>
+        </ItemMedia>
+
+        <ItemContent>
+          <ItemTitle>
+            {entriesPending ? 'Loading gate passes…' : countLabel}
+          </ItemTitle>
+        </ItemContent>
+
+        <ItemActions>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={entriesFetching}
+          >
+            {entriesFetching ? (
+              <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCwIcon className="mr-2 h-4 w-4" />
+            )}
+            Refresh
+          </Button>
+        </ItemActions>
+      </Item>
+
       {body}
+
       <VoidGatePassDialog
         gatePass={voidTarget}
         onOpenChange={(open) => {

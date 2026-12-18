@@ -17,6 +17,7 @@ import {
   CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -47,7 +48,6 @@ type BagStat = {
 const PLACEHOLDER_ACTIONS: ProfileAction[] = [
   { label: 'Finances', icon: WalletIcon },
   { label: 'View Financial Ledger', icon: BookOpenIcon },
-  { label: 'View Stock Ledger', icon: BoxesIcon },
 ]
 
 function comingSoon() {
@@ -58,10 +58,12 @@ export function FarmerProfileHeader({
   farmer,
   stats,
   statsPending,
+  onStockLedgerClick,
 }: {
   farmer: FarmerDetail
   stats: FarmerStats | undefined
   statsPending: boolean
+  onStockLedgerClick: () => void
 }) {
   const phoneDisplay = farmer.phoneNumber?.trim() || undefined
   const addressDisplay = farmer.address?.trim() || undefined
@@ -86,7 +88,7 @@ export function FarmerProfileHeader({
   ]
 
   return (
-    <Card className="border-border/60 shadow-sm">
+    <Card>
       <CardHeader>
         <div className="flex min-w-0 items-start gap-3">
           <Avatar className="size-14">
@@ -95,12 +97,12 @@ export function FarmerProfileHeader({
             </AvatarFallback>
           </Avatar>
 
-          <div className="min-w-0 space-y-1.5">
-            <CardTitle className="truncate text-xl font-semibold tracking-tight">
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="truncate text-xl font-semibold" title={farmer.localName}>
               <h1 className="truncate">{farmer.localName}</h1>
             </CardTitle>
 
-            <CardDescription className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+            <CardDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Badge variant="secondary" className="font-normal tabular-nums">
                 Account #{farmer.accountNumber}
               </Badge>
@@ -142,40 +144,48 @@ export function FarmerProfileHeader({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-muted-foreground"
             aria-label="Edit farmer"
             onClick={comingSoon}
           >
-            <PencilIcon className="size-4" />
+            <PencilIcon aria-hidden />
           </Button>
         </CardAction>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-5">
-        <div className="flex flex-wrap gap-2">
-          {PLACEHOLDER_ACTIONS.map((action) => {
-            const Icon = action.icon
-            return (
-              <Button
-                key={action.label}
-                type="button"
-                variant="outline"
-                size="sm"
-                className="text-foreground h-9 gap-1.5 rounded-full px-3.5 shadow-none"
-                onClick={comingSoon}
-              >
-                <Icon className="text-primary size-4" aria-hidden />
-                {action.label}
-              </Button>
-            )
-          })}
-        </div>
+      <CardContent className="flex flex-wrap gap-2">
+        {PLACEHOLDER_ACTIONS.map((action) => {
+          const Icon = action.icon
+          return (
+            <Button
+              key={action.label}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={comingSoon}
+            >
+              <Icon className="text-primary" aria-hidden />
+              {action.label}
+            </Button>
+          )
+        })}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={onStockLedgerClick}
+        >
+          <BoxesIcon className="text-primary" aria-hidden />
+          View Stock Ledger
+        </Button>
+      </CardContent>
 
-        <Separator />
+      <Separator />
 
-        {statsPending && !stats ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-            {['incoming', 'outgoing'].map((key) => (
+      <CardFooter className="grid grid-cols-2 gap-4">
+        {statsPending && !stats
+          ? ['incoming', 'outgoing'].map((key) => (
               <div key={key} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Skeleton className="size-8 rounded-md" />
@@ -185,16 +195,11 @@ export function FarmerProfileHeader({
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="h-4 w-28" />
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
-            {bagStats.map((stat) => (
+            ))
+          : bagStats.map((stat) => (
               <BagStatCell key={stat.label} stat={stat} />
             ))}
-          </div>
-        )}
-      </CardContent>
+      </CardFooter>
     </Card>
   )
 }

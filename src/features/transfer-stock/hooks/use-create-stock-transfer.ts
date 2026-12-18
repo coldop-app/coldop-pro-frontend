@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast'
 import { daybookOrgQueryKey } from '@/features/daybook/hooks/use-daybook-entries'
 import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-incoming-gate-passes'
+import { farmerGatePassesOrgQueryKey } from '@/features/people/hooks/use-farmer-gate-passes'
 import { createStockTransfer } from '@/features/transfer-stock/api'
 import { stockTransfersOrgQueryKey } from '@/features/transfer-stock/hooks/use-stock-transfers'
 import type { CreateStockTransferInput } from '@/features/transfer-stock/types'
@@ -22,6 +23,9 @@ export function useCreateStockTransfer(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: daybookOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: farmerGatePassesOrgQueryKey(organizationId),
         })
         void queryClient.invalidateQueries({
           queryKey: stockTransfersOrgQueryKey(organizationId),
