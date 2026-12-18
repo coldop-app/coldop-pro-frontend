@@ -32,6 +32,7 @@ export type StockTransferLotDetails = {
   weight: number | null
   lotNumber: string | null
   locationLabel: string
+  sourceGatePassNumber: number
 }
 
 export type StockTransferSummary = {
@@ -44,15 +45,21 @@ export type StockTransferSummary = {
   fromFarmerAccountId: string
   fromFarmerName: string
   fromAccountNumber: string
+  fromAddress: string
+  fromPhone: string | null
   toFarmerAccountId: string
   toFarmerName: string
   toAccountNumber: string
+  toAddress: string
+  toPhone: string | null
   commodityId: string
   commodityLabel: string
+  varietyLabel: string | null
   stockFilterOptionId: string | null
   stockFilterLabel: string | null
   totalBags: number
   totalWeight: number | null
+  truckNumber: string | null
   outgoingGatePassId: string
   outgoingGatePassNumber: number
   incomingGatePassId: string
