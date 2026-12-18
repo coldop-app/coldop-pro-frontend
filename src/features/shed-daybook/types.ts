@@ -1,3 +1,5 @@
+import type { StorageToShedSummary } from '@/features/shed/types'
+
 export type ShedDaybookType =
   | 'all'
   | 'incoming'
@@ -17,6 +19,60 @@ export type ShedDaybookListQuery = {
   sort: ShedDaybookSort
   searchBy: ShedDaybookSearchBy
   q: string
+}
+
+export type ListShedDaybookParams = {
+  type?: ShedDaybookType
+  sort?: ShedDaybookSort
+  searchBy?: ShedDaybookSearchBy
+  q?: string
+  farmerAccountId?: string
+  status?: 'posted' | 'voided'
+  fromDate?: string
+  toDate?: string
+  limit?: number
+}
+
+export type ShedDaybookStorageToShedItem = StorageToShedSummary & {
+  kind: 'storage-to-shed'
+}
+
+export type ShedDaybookItem = ShedDaybookStorageToShedItem
+
+export type ShedDaybookPage = {
+  items: ShedDaybookItem[]
+  nextCursor: string | null
+}
+
+export type ShedGatePassCardLot = {
+  id: string
+  sizeLabel: string
+  quantity: number
+  sourceBalanceAfter: number | null
+  lotNumber: string | null
+}
+
+export type ShedGatePassCardView = {
+  id: string
+  gatePassNumber: number
+  displayDate: string
+  entryDate: string
+  manualParchiNumber: string | null
+  status: 'posted' | 'voided'
+  farmerName: string
+  accountNumber: string
+  farmerPhone: string | null
+  farmerAddress: string
+  commodityLabel: string
+  varietyLabel: string
+  shedOptionLabel: string
+  stockFilterLabel: string | null
+  totalBags: number
+  lots: ShedGatePassCardLot[]
+  remarks: string | null
+  createdByName: string
+  voidedAt: string | null
+  voidedReason: string | null
 }
 
 export const DEFAULT_SHED_DAYBOOK_LIST_QUERY: ShedDaybookListQuery = {

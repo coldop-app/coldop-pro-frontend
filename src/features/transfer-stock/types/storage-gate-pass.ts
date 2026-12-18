@@ -6,6 +6,8 @@ export type StorageGatePassBagSlot = {
   chamber: string
   floor: string
   row: string
+  /** Present when the slot maps 1:1 to an incoming lot (e.g. storage→shed). */
+  lotId?: string
 }
 
 export type StorageGatePass = {

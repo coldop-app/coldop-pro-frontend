@@ -161,6 +161,14 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Dispatch' })
   }
 
+  if (path === '/shed/edit') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Edit shed form' })
+  }
+
+  if (path === '/shed/edit-history') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Shed edit history' })
+  }
+
   if (path === '/incoming/new') {
     return crumbs(
       { label: 'Daybook', path: '/daybook' },

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import {
   ClipboardListIcon,
   FileTextIcon,
+  HistoryIcon,
   MoreHorizontalIcon,
   PlusIcon,
   ScaleIcon,
@@ -96,8 +97,13 @@ const createActions: {
   },
 ]
 
-const moreActions: { label: string; icon: LucideIcon }[] = [
+const moreActions: {
+  label: string
+  icon: LucideIcon
+  to?: '/shed/edit-history'
+}[] = [
   { label: 'Get Reports', icon: FileTextIcon },
+  { label: 'Shed edit history', icon: HistoryIcon, to: '/shed/edit-history' },
 ]
 
 const DEFAULT_SEARCH_BY = DEFAULT_SHED_DAYBOOK_LIST_QUERY.searchBy
@@ -369,7 +375,16 @@ export function ShedDaybookFilters({
             <DropdownMenuContent align="end" className="w-60">
               {moreActions.map((action) => {
                 const Icon = action.icon
-                return (
+                return action.to ? (
+                  <DropdownMenuItem
+                    key={action.label}
+                    className="min-h-11 text-sm"
+                    render={<Link to={action.to} />}
+                  >
+                    <Icon />
+                    {action.label}
+                  </DropdownMenuItem>
+                ) : (
                   <DropdownMenuItem key={action.label} className="min-h-11 text-sm">
                     <Icon />
                     {action.label}
@@ -555,12 +570,22 @@ export function ShedDaybookFilters({
                 <MoreHorizontalIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                {moreActions.map((action) => (
-                  <DropdownMenuItem key={action.label}>
-                    <action.icon />
-                    {action.label}
-                  </DropdownMenuItem>
-                ))}
+                {moreActions.map((action) =>
+                  action.to ? (
+                    <DropdownMenuItem
+                      key={action.label}
+                      render={<Link to={action.to} />}
+                    >
+                      <action.icon />
+                      {action.label}
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem key={action.label}>
+                      <action.icon />
+                      {action.label}
+                    </DropdownMenuItem>
+                  ),
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

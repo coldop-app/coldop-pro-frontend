@@ -40,6 +40,8 @@ import { Route as AuthenticatedSettingsUsersRouteImport } from './routes/_authen
 import { Route as AuthenticatedShedIndexRouteImport } from './routes/_authenticated/shed/index'
 import { Route as AuthenticatedShedDirectNewRouteImport } from './routes/_authenticated/shed/direct-new'
 import { Route as AuthenticatedShedDispatchNewRouteImport } from './routes/_authenticated/shed/dispatch-new'
+import { Route as AuthenticatedShedEditRouteImport } from './routes/_authenticated/shed/edit'
+import { Route as AuthenticatedShedEditHistoryRouteImport } from './routes/_authenticated/shed/edit-history'
 import { Route as AuthenticatedShedGradingNewRouteImport } from './routes/_authenticated/shed/grading-new'
 import { Route as AuthenticatedShedNewRouteImport } from './routes/_authenticated/shed/new'
 import { Route as AuthenticatedTransferNewRouteImport } from './routes/_authenticated/transfer/new'
@@ -218,6 +220,17 @@ const AuthenticatedShedDispatchNewRoute =
     path: '/shed/dispatch-new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedShedEditRoute = AuthenticatedShedEditRouteImport.update({
+  id: '/shed/edit',
+  path: '/shed/edit',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedShedEditHistoryRoute =
+  AuthenticatedShedEditHistoryRouteImport.update({
+    id: '/shed/edit-history',
+    path: '/shed/edit-history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedShedGradingNewRoute =
   AuthenticatedShedGradingNewRouteImport.update({
     id: '/shed/grading-new',
@@ -276,6 +289,8 @@ export interface FileRoutesByFullPath {
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
   '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/shed/edit': typeof AuthenticatedShedEditRoute
+  '/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/shed/new': typeof AuthenticatedShedNewRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
@@ -312,6 +327,8 @@ export interface FileRoutesByTo {
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
   '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/shed/edit': typeof AuthenticatedShedEditRoute
+  '/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/shed/new': typeof AuthenticatedShedNewRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
@@ -351,6 +368,8 @@ export interface FileRoutesById {
   '/_authenticated/settings/users': typeof AuthenticatedSettingsUsersRoute
   '/_authenticated/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
   '/_authenticated/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/_authenticated/shed/edit': typeof AuthenticatedShedEditRoute
+  '/_authenticated/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/_authenticated/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/_authenticated/shed/new': typeof AuthenticatedShedNewRoute
   '/_authenticated/transfer/new': typeof AuthenticatedTransferNewRoute
@@ -389,6 +408,8 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/shed/direct-new'
     | '/shed/dispatch-new'
+    | '/shed/edit'
+    | '/shed/edit-history'
     | '/shed/grading-new'
     | '/shed/new'
     | '/transfer/new'
@@ -425,6 +446,8 @@ export interface FileRouteTypes {
     | '/settings/users'
     | '/shed/direct-new'
     | '/shed/dispatch-new'
+    | '/shed/edit'
+    | '/shed/edit-history'
     | '/shed/grading-new'
     | '/shed/new'
     | '/transfer/new'
@@ -463,6 +486,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/users'
     | '/_authenticated/shed/direct-new'
     | '/_authenticated/shed/dispatch-new'
+    | '/_authenticated/shed/edit'
+    | '/_authenticated/shed/edit-history'
     | '/_authenticated/shed/grading-new'
     | '/_authenticated/shed/new'
     | '/_authenticated/transfer/new'
@@ -696,6 +721,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShedDispatchNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/shed/edit': {
+      id: '/_authenticated/shed/edit'
+      path: '/shed/edit'
+      fullPath: '/shed/edit'
+      preLoaderRoute: typeof AuthenticatedShedEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/edit-history': {
+      id: '/_authenticated/shed/edit-history'
+      path: '/shed/edit-history'
+      fullPath: '/shed/edit-history'
+      preLoaderRoute: typeof AuthenticatedShedEditHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/shed/grading-new': {
       id: '/_authenticated/shed/grading-new'
       path: '/shed/grading-new'
@@ -760,6 +799,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsUsersRoute: typeof AuthenticatedSettingsUsersRoute
   AuthenticatedShedDirectNewRoute: typeof AuthenticatedShedDirectNewRoute
   AuthenticatedShedDispatchNewRoute: typeof AuthenticatedShedDispatchNewRoute
+  AuthenticatedShedEditRoute: typeof AuthenticatedShedEditRoute
+  AuthenticatedShedEditHistoryRoute: typeof AuthenticatedShedEditHistoryRoute
   AuthenticatedShedGradingNewRoute: typeof AuthenticatedShedGradingNewRoute
   AuthenticatedShedNewRoute: typeof AuthenticatedShedNewRoute
   AuthenticatedTransferNewRoute: typeof AuthenticatedTransferNewRoute
@@ -798,6 +839,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsUsersRoute: AuthenticatedSettingsUsersRoute,
   AuthenticatedShedDirectNewRoute: AuthenticatedShedDirectNewRoute,
   AuthenticatedShedDispatchNewRoute: AuthenticatedShedDispatchNewRoute,
+  AuthenticatedShedEditRoute: AuthenticatedShedEditRoute,
+  AuthenticatedShedEditHistoryRoute: AuthenticatedShedEditHistoryRoute,
   AuthenticatedShedGradingNewRoute: AuthenticatedShedGradingNewRoute,
   AuthenticatedShedNewRoute: AuthenticatedShedNewRoute,
   AuthenticatedTransferNewRoute: AuthenticatedTransferNewRoute,

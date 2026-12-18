@@ -89,12 +89,14 @@ export function useTransferGatePassMatrix({
   onStockFilterChange,
   initialVariety,
 }: UseTransferGatePassMatrixOptions) {
+  const trimmedInitialVariety = initialVariety?.trim() ?? ''
   const initialVarietyVisibility = useMemo<VarietyVisibility>(
-    () => (initialVariety?.trim() ? new Set([initialVariety.trim()]) : 'all'),
-    [initialVariety],
+    () => (trimmedInitialVariety ? new Set([trimmedInitialVariety]) : 'all'),
+    [trimmedInitialVariety],
   )
   const [voucherSort, setVoucherSort] = useState<VoucherSort>('asc')
-  const [varietyFilter, setVarietyFilter] = useState('')
+  /** Single-required mode uses this; seed from initialVariety for edit prefills. */
+  const [varietyFilter, setVarietyFilter] = useState(trimmedInitialVariety)
   const [varietyVisibility, setVarietyVisibility] =
     useState<VarietyVisibility>(initialVarietyVisibility)
   const [sizeVisibility, setSizeVisibility] = useState<SizeVisibility>('all')
@@ -138,6 +140,15 @@ export function useTransferGatePassMatrix({
   )
 
   useEffect(() => {
+    if (trimmedInitialVariety) {
+      setVarietyFilter(trimmedInitialVariety)
+    }
+  }, [trimmedInitialVariety])
+
+  useEffect(() => {
+    // Wait until varieties are known — clearing while passes are still loading
+    // would wipe an edit-mode initialVariety before options arrive.
+    if (uniqueVarieties.length === 0) return
     if (varietyFilter.trim() && !uniqueVarieties.includes(varietyFilter.trim())) {
       setVarietyFilter('')
     }
@@ -330,7 +341,7 @@ export function useTransferGatePassMatrix({
 
   const handleResetFilters = useCallback(() => {
     setVoucherSort('asc')
-    setVarietyFilter('')
+    setVarietyFilter(trimmedInitialVariety)
     setVarietyVisibility(initialVarietyVisibility)
     setGatePassSearch('')
     setStockFilterFilter('')
@@ -339,7 +350,12 @@ export function useTransferGatePassMatrix({
     setSelectedPassIds(new Set())
     onAllocationsChange({})
     onStockFilterChange?.('')
-  }, [initialVarietyVisibility, onAllocationsChange, onStockFilterChange])
+  }, [
+    trimmedInitialVariety,
+    initialVarietyVisibility,
+    onAllocationsChange,
+    onStockFilterChange,
+  ])
 
   const handleStockFilterChange = useCallback(
     (value: string) => {
