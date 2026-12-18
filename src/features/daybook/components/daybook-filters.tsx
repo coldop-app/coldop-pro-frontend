@@ -89,11 +89,11 @@ const createActions: {
 const moreActions: {
   label: string
   icon: LucideIcon
-  to?: "/incoming/edit-history"
+  to?: "/incoming/edit-history" | "/outgoing/edit-history"
 }[] = [
   { label: "Get Reports", icon: FileTextIcon },
   { label: "Incoming edit history", icon: HistoryIcon, to: "/incoming/edit-history" },
-  { label: "Outgoing edit history", icon: HistoryIcon },
+  { label: "Outgoing edit history", icon: HistoryIcon, to: "/outgoing/edit-history" },
 ]
 
 const DEFAULT_SEARCH_BY = DEFAULT_DAYBOOK_LIST_QUERY.searchBy
@@ -384,7 +384,16 @@ export function DaybookFilters({
             <DropdownMenuContent align="end" className="w-60">
               {moreActions.map((action) => {
                 const Icon = action.icon
-                return (
+                return action.to ? (
+                  <DropdownMenuItem
+                    key={action.label}
+                    className="min-h-11 text-sm"
+                    render={<Link to={action.to} />}
+                  >
+                    <Icon />
+                    {action.label}
+                  </DropdownMenuItem>
+                ) : (
                   <DropdownMenuItem key={action.label} className="min-h-11 text-sm">
                     <Icon />
                     {action.label}

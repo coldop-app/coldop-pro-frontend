@@ -23,16 +23,19 @@ import {
   DEFAULT_DAYBOOK_LIST_QUERY,
   type DaybookListQuery,
 } from "@/features/daybook/types"
-import { VoidGatePassDialog } from "@/features/incoming/components/void-gate-pass-dialog"
+import {
+  VoidGatePassDialog,
+  type VoidableGatePass,
+} from "@/features/incoming/components/void-gate-pass-dialog"
 import { useVoidIncomingGatePass } from "@/features/incoming/hooks/use-void-incoming-gate-pass"
-import type { IncomingGatePassSummary } from "@/features/incoming/types"
+import { useVoidOutgoingGatePass } from "@/features/outgoing/hooks/use-void-outgoing-gate-pass"
 import { ApiError } from "@/lib/api/client"
 import { useSessionStore } from "@/stores/session-store"
 
 export function DaybookPage() {
   const organizationId = useSessionStore((state) => state.activeOrganizationId)
   const [listQuery, setListQuery] = useState<DaybookListQuery>(DEFAULT_DAYBOOK_LIST_QUERY)
-  const [voidTarget, setVoidTarget] = useState<IncomingGatePassSummary | null>(null)
+  const [voidTarget, setVoidTarget] = useState<VoidableGatePass | null>(null)
 
   const normalizedQ = normalizeSearchQuery(listQuery.q)
   const appliedQ = shouldApplySearch(normalizedQ, listQuery.searchBy)
@@ -45,7 +48,8 @@ export function DaybookPage() {
     searchBy: listQuery.searchBy,
     q: appliedQ,
   })
-  const voidGatePass = useVoidIncomingGatePass(organizationId)
+  const voidIncoming = useVoidIncomingGatePass(organizationId)
+  const voidOutgoing = useVoidOutgoingGatePass(organizationId)
 
   const entries = useMemo(
     () => query.data?.pages.flatMap((page) => page.items) ?? [],
@@ -57,16 +61,19 @@ export function DaybookPage() {
   const isRefreshing =
     query.isFetching && !query.isFetchingNextPage && !isInitialLoading
   const searching = Boolean(appliedQ)
+  const voidPending = voidIncoming.isPending || voidOutgoing.isPending
 
   const patchListQuery = useCallback((patch: Partial<DaybookListQuery>) => {
     setListQuery((current) => ({ ...current, ...patch }))
   }, [])
 
-  function handleVoid(gatePass: IncomingGatePassSummary, reason: string | undefined) {
-    voidGatePass.mutate(
-      { gatePassId: gatePass.id, reason },
-      { onSuccess: () => setVoidTarget(null) },
-    )
+  function handleVoid(gatePass: VoidableGatePass, reason: string | undefined) {
+    const onSuccess = () => setVoidTarget(null)
+    if (gatePass.kind === "outgoing") {
+      voidOutgoing.mutate({ gatePassId: gatePass.id, reason }, { onSuccess })
+      return
+    }
+    voidIncoming.mutate({ gatePassId: gatePass.id, reason }, { onSuccess })
   }
 
   let body: ReactNode
@@ -151,10 +158,30 @@ export function DaybookPage() {
               <IncomingGatePassCard
                 key={`incoming-${entry.id}`}
                 gatePass={entry}
-                onVoid={setVoidTarget}
+                onVoid={(gatePass) =>
+                  setVoidTarget({
+                    id: gatePass.id,
+                    gatePassNumber: gatePass.gatePassNumber,
+                    farmerName: gatePass.farmerName,
+                    isStockTransfer: gatePass.isStockTransfer,
+                    kind: "incoming",
+                  })
+                }
               />
             ) : (
-              <OutgoingGatePassCard key={`outgoing-${entry.id}`} gatePass={entry} />
+              <OutgoingGatePassCard
+                key={`outgoing-${entry.id}`}
+                gatePass={entry}
+                onVoid={(gatePass) =>
+                  setVoidTarget({
+                    id: gatePass.id,
+                    gatePassNumber: gatePass.gatePassNumber,
+                    farmerName: gatePass.farmerName,
+                    isStockTransfer: gatePass.isStockTransfer,
+                    kind: "outgoing",
+                  })
+                }
+              />
             ),
           )}
         </div>
@@ -192,7 +219,7 @@ export function DaybookPage() {
           if (!open) setVoidTarget(null)
         }}
         onConfirm={handleVoid}
-        isPending={voidGatePass.isPending}
+        isPending={voidPending}
       />
     </PageContent>
   )

@@ -22,6 +22,8 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthenticatedIncomingEditRouteImport } from './routes/_authenticated/incoming/edit'
 import { Route as AuthenticatedIncomingEditHistoryRouteImport } from './routes/_authenticated/incoming/edit-history'
 import { Route as AuthenticatedIncomingNewRouteImport } from './routes/_authenticated/incoming/new'
+import { Route as AuthenticatedOutgoingEditRouteImport } from './routes/_authenticated/outgoing/edit'
+import { Route as AuthenticatedOutgoingEditHistoryRouteImport } from './routes/_authenticated/outgoing/edit-history'
 import { Route as AuthenticatedOutgoingNewRouteImport } from './routes/_authenticated/outgoing/new'
 import { Route as AuthenticatedPeopleIdRouteImport } from './routes/_authenticated/people_.$id'
 import { Route as AuthenticatedReportsIncomingRouteImport } from './routes/_authenticated/reports/incoming'
@@ -99,6 +101,18 @@ const AuthenticatedIncomingNewRoute =
   AuthenticatedIncomingNewRouteImport.update({
     id: '/incoming/new',
     path: '/incoming/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOutgoingEditRoute =
+  AuthenticatedOutgoingEditRouteImport.update({
+    id: '/outgoing/edit',
+    path: '/outgoing/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOutgoingEditHistoryRoute =
+  AuthenticatedOutgoingEditHistoryRouteImport.update({
+    id: '/outgoing/edit-history',
+    path: '/outgoing/edit-history',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOutgoingNewRoute =
@@ -185,6 +199,8 @@ export interface FileRoutesByFullPath {
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/outgoing/edit': typeof AuthenticatedOutgoingEditRoute
+  '/outgoing/edit-history': typeof AuthenticatedOutgoingEditHistoryRoute
   '/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
@@ -210,6 +226,8 @@ export interface FileRoutesByTo {
   '/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/outgoing/edit': typeof AuthenticatedOutgoingEditRoute
+  '/outgoing/edit-history': typeof AuthenticatedOutgoingEditHistoryRoute
   '/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
@@ -238,6 +256,8 @@ export interface FileRoutesById {
   '/_authenticated/incoming/edit': typeof AuthenticatedIncomingEditRoute
   '/_authenticated/incoming/edit-history': typeof AuthenticatedIncomingEditHistoryRoute
   '/_authenticated/incoming/new': typeof AuthenticatedIncomingNewRoute
+  '/_authenticated/outgoing/edit': typeof AuthenticatedOutgoingEditRoute
+  '/_authenticated/outgoing/edit-history': typeof AuthenticatedOutgoingEditHistoryRoute
   '/_authenticated/outgoing/new': typeof AuthenticatedOutgoingNewRoute
   '/_authenticated/people_/$id': typeof AuthenticatedPeopleIdRoute
   '/_authenticated/reports/incoming': typeof AuthenticatedReportsIncomingRoute
@@ -265,6 +285,8 @@ export interface FileRouteTypes {
     | '/incoming/edit'
     | '/incoming/edit-history'
     | '/incoming/new'
+    | '/outgoing/edit'
+    | '/outgoing/edit-history'
     | '/outgoing/new'
     | '/people/$id'
     | '/reports/incoming'
@@ -290,6 +312,8 @@ export interface FileRouteTypes {
     | '/incoming/edit'
     | '/incoming/edit-history'
     | '/incoming/new'
+    | '/outgoing/edit'
+    | '/outgoing/edit-history'
     | '/outgoing/new'
     | '/people/$id'
     | '/reports/incoming'
@@ -317,6 +341,8 @@ export interface FileRouteTypes {
     | '/_authenticated/incoming/edit'
     | '/_authenticated/incoming/edit-history'
     | '/_authenticated/incoming/new'
+    | '/_authenticated/outgoing/edit'
+    | '/_authenticated/outgoing/edit-history'
     | '/_authenticated/outgoing/new'
     | '/_authenticated/people_/$id'
     | '/_authenticated/reports/incoming'
@@ -429,6 +455,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIncomingNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/outgoing/edit': {
+      id: '/_authenticated/outgoing/edit'
+      path: '/outgoing/edit'
+      fullPath: '/outgoing/edit'
+      preLoaderRoute: typeof AuthenticatedOutgoingEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/outgoing/edit-history': {
+      id: '/_authenticated/outgoing/edit-history'
+      path: '/outgoing/edit-history'
+      fullPath: '/outgoing/edit-history'
+      preLoaderRoute: typeof AuthenticatedOutgoingEditHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/outgoing/new': {
       id: '/_authenticated/outgoing/new'
       path: '/outgoing/new'
@@ -526,6 +566,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedIncomingEditRoute: typeof AuthenticatedIncomingEditRoute
   AuthenticatedIncomingEditHistoryRoute: typeof AuthenticatedIncomingEditHistoryRoute
   AuthenticatedIncomingNewRoute: typeof AuthenticatedIncomingNewRoute
+  AuthenticatedOutgoingEditRoute: typeof AuthenticatedOutgoingEditRoute
+  AuthenticatedOutgoingEditHistoryRoute: typeof AuthenticatedOutgoingEditHistoryRoute
   AuthenticatedOutgoingNewRoute: typeof AuthenticatedOutgoingNewRoute
   AuthenticatedPeopleIdRoute: typeof AuthenticatedPeopleIdRoute
   AuthenticatedReportsIncomingRoute: typeof AuthenticatedReportsIncomingRoute
@@ -550,6 +592,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIncomingEditRoute: AuthenticatedIncomingEditRoute,
   AuthenticatedIncomingEditHistoryRoute: AuthenticatedIncomingEditHistoryRoute,
   AuthenticatedIncomingNewRoute: AuthenticatedIncomingNewRoute,
+  AuthenticatedOutgoingEditRoute: AuthenticatedOutgoingEditRoute,
+  AuthenticatedOutgoingEditHistoryRoute: AuthenticatedOutgoingEditHistoryRoute,
   AuthenticatedOutgoingNewRoute: AuthenticatedOutgoingNewRoute,
   AuthenticatedPeopleIdRoute: AuthenticatedPeopleIdRoute,
   AuthenticatedReportsIncomingRoute: AuthenticatedReportsIncomingRoute,

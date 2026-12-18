@@ -84,6 +84,21 @@ export function EditIncomingForm() {
     )
   }
 
+  if (gatePassQuery.data.isStockTransfer) {
+    return (
+      <PageContent>
+        <div className="mx-auto flex w-full max-w-4xl flex-col items-start gap-3 p-4">
+          <p role="alert" className="text-destructive text-sm">
+            Stock transfer gate passes cannot be edited. You can void them from the daybook.
+          </p>
+          <Button type="button" variant="outline" render={<Link to="/daybook" />}>
+            Back to daybook
+          </Button>
+        </div>
+      </PageContent>
+    )
+  }
+
   return (
     <IncomingWizard
       mode="edit"

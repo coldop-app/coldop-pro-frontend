@@ -108,7 +108,9 @@ const daybookRelatedPaths = [
   '/incoming/new',
   '/incoming/edit',
   '/incoming/edit-history',
+  '/outgoing/edit-history',
   '/outgoing/new',
+  '/outgoing/edit',
   '/transfer/new',
 ] as const
 

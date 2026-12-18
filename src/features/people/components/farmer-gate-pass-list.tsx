@@ -21,9 +21,12 @@ import {
   shouldApplySearch,
 } from '@/features/daybook/search'
 import type { DaybookItem } from '@/features/daybook/types'
-import { VoidGatePassDialog } from '@/features/incoming/components/void-gate-pass-dialog'
+import {
+  VoidGatePassDialog,
+  type VoidableGatePass,
+} from '@/features/incoming/components/void-gate-pass-dialog'
 import { useVoidIncomingGatePass } from '@/features/incoming/hooks/use-void-incoming-gate-pass'
-import type { IncomingGatePassSummary } from '@/features/incoming/types'
+import { useVoidOutgoingGatePass } from '@/features/outgoing/hooks/use-void-outgoing-gate-pass'
 import type { FarmerProfileSearch } from '@/features/people/search'
 import { filterFarmerGatePasses } from '@/features/people/utils/filter-farmer-gate-passes'
 import { ApiError } from '@/lib/api/client'
@@ -45,9 +48,7 @@ export function FarmerGatePassList({
   onRefresh: () => void
   search: FarmerProfileSearch
 }) {
-  const [voidTarget, setVoidTarget] = useState<IncomingGatePassSummary | null>(
-    null,
-  )
+  const [voidTarget, setVoidTarget] = useState<VoidableGatePass | null>(null)
 
   const normalizedQ = normalizeSearchQuery(search.q ?? '')
   const appliedQ = shouldApplySearch(normalizedQ, search.searchBy)
@@ -59,19 +60,20 @@ export function FarmerGatePassList({
     [allEntries, appliedQ, search],
   )
 
-  const voidGatePass = useVoidIncomingGatePass(organizationId)
+  const voidIncoming = useVoidIncomingGatePass(organizationId)
+  const voidOutgoing = useVoidOutgoingGatePass(organizationId)
+  const voidPending = voidIncoming.isPending || voidOutgoing.isPending
 
   const searching = Boolean(appliedQ || search.fromDate || search.toDate)
   const countLabel = `${entries.length} gate pass${entries.length === 1 ? '' : 'es'}`
 
-  function handleVoid(
-    gatePass: IncomingGatePassSummary,
-    reason: string | undefined,
-  ) {
-    voidGatePass.mutate(
-      { gatePassId: gatePass.id, reason },
-      { onSuccess: () => setVoidTarget(null) },
-    )
+  function handleVoid(gatePass: VoidableGatePass, reason: string | undefined) {
+    const onSuccess = () => setVoidTarget(null)
+    if (gatePass.kind === 'outgoing') {
+      voidOutgoing.mutate({ gatePassId: gatePass.id, reason }, { onSuccess })
+      return
+    }
+    voidIncoming.mutate({ gatePassId: gatePass.id, reason }, { onSuccess })
   }
 
   let body: ReactNode
@@ -132,12 +134,29 @@ export function FarmerGatePassList({
             <IncomingGatePassCard
               key={`incoming-${entry.id}`}
               gatePass={entry}
-              onVoid={setVoidTarget}
+              onVoid={(gatePass) =>
+                setVoidTarget({
+                  id: gatePass.id,
+                  gatePassNumber: gatePass.gatePassNumber,
+                  farmerName: gatePass.farmerName,
+                  isStockTransfer: gatePass.isStockTransfer,
+                  kind: 'incoming',
+                })
+              }
             />
           ) : (
             <OutgoingGatePassCard
               key={`outgoing-${entry.id}`}
               gatePass={entry}
+              onVoid={(gatePass) =>
+                setVoidTarget({
+                  id: gatePass.id,
+                  gatePassNumber: gatePass.gatePassNumber,
+                  farmerName: gatePass.farmerName,
+                  isStockTransfer: gatePass.isStockTransfer,
+                  kind: 'outgoing',
+                })
+              }
             />
           ),
         )}
@@ -185,7 +204,7 @@ export function FarmerGatePassList({
           if (!open) setVoidTarget(null)
         }}
         onConfirm={handleVoid}
-        isPending={voidGatePass.isPending}
+        isPending={voidPending}
       />
     </section>
   )

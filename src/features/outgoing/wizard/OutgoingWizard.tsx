@@ -16,12 +16,19 @@ import { resolveLabel } from '@/features/incoming/utils/incoming-preferences'
 import { focusFirstInvalid } from '@/features/incoming/wizard/wizard-utils'
 import { CreateOutgoingFormSkeleton } from '@/features/outgoing/components/create-outgoing-form-skeleton'
 import { useCreateOutgoingGatePass } from '@/features/outgoing/hooks/use-create-outgoing-gate-pass'
+import { useUpdateOutgoingGatePass } from '@/features/outgoing/hooks/use-update-outgoing-gate-pass'
 import {
   createOutgoingFormSchema,
   type OutgoingFormSchemaConfig,
 } from '@/features/outgoing/schemas/outgoing-form-schema'
-import type { OutgoingUiIncomingPass } from '@/features/outgoing/types'
+import type { OutgoingGatePassDetails, OutgoingUiIncomingPass } from '@/features/outgoing/types'
 import { toCreateOutgoingGatePassInput } from '@/features/outgoing/utils/to-create-outgoing-gate-pass-input'
+import {
+  allocationsFromOutgoingDetails,
+  restoreQtyBySourceLotId,
+  toEditOutgoingWizardValues,
+} from '@/features/outgoing/utils/to-edit-outgoing-wizard-values'
+import { toUpdateOutgoingGatePassInput } from '@/features/outgoing/utils/to-update-outgoing-gate-pass-input'
 import { OutgoingChargesStep } from '@/features/outgoing/wizard/charges-step'
 import {
   clearOutgoingWizardDraft,
@@ -60,6 +67,9 @@ type Props = {
   step: StepId | undefined
   onStepChange: (step: StepId, options?: { replace?: boolean }) => void
   onComplete: () => Promise<void> | void
+  /** Edit mode: prefill from an existing posted gate pass. */
+  mode?: 'create' | 'edit'
+  editGatePass?: OutgoingGatePassDetails
 }
 
 /**
@@ -67,6 +77,7 @@ type Props = {
  * The form's initial values come from the saved draft + this data, so they must not change later.
  */
 export function OutgoingWizard(props: Props) {
+  const mode = props.mode ?? 'create'
   const organizationId = useSessionStore((state) => state.activeOrganizationId)
   const preferencesQuery = useFacilityPreferences(organizationId)
   const farmersQuery = useFarmers(organizationId)
@@ -75,7 +86,7 @@ export function OutgoingWizard(props: Props) {
     return (
       <div className="mx-auto w-full max-w-4xl p-4">
         <p className="text-muted-foreground text-sm">
-          Select a cold storage to create an outgoing gate pass.
+          Select a cold storage to {mode === 'edit' ? 'edit' : 'create'} an outgoing gate pass.
         </p>
       </div>
     )
@@ -114,6 +125,7 @@ export function OutgoingWizard(props: Props) {
   return (
     <OutgoingWizardForm
       {...props}
+      mode={mode}
       organizationId={organizationId}
       farmers={farmersQuery.data}
     />
@@ -121,6 +133,7 @@ export function OutgoingWizard(props: Props) {
 }
 
 type FormProps = Props & {
+  mode: 'create' | 'edit'
   organizationId: string
   farmers: NonNullable<ReturnType<typeof useFarmers>['data']>
 }
@@ -148,9 +161,12 @@ function OutgoingWizardForm({
   step,
   onStepChange,
   onComplete,
+  mode,
+  editGatePass,
   organizationId,
   farmers,
 }: FormProps) {
+  const isEdit = mode === 'edit' && editGatePass != null
   const userId = useSessionStore((state) => state.user?.id)
   const draftKey = outgoingDraftKey(organizationId, userId)
   const profileQuery = useFacilityProfile(organizationId)
@@ -163,10 +179,18 @@ function OutgoingWizardForm({
   const chargesQuery = useCharges(profileReady && financesEnabled ? organizationId : null)
   const charges = chargesQuery.data
   const createGatePass = useCreateOutgoingGatePass(organizationId)
+  const updateGatePass = useUpdateOutgoingGatePass(organizationId)
 
   const [todayIso] = useState(() => new Date().toISOString())
-  // Next number is assigned by the server on submit.
-  const nextGatePassLabel = 'Auto'
+  const nextGatePassLabel =
+    isEdit && editGatePass
+      ? `#${editGatePass.gatePassNumber.toLocaleString('en-IN')}`
+      : 'Auto'
+
+  const restoreByLotId = useMemo(
+    () => (editGatePass ? restoreQtyBySourceLotId(editGatePass) : {}),
+    [editGatePass],
+  )
 
   const [schemaConfig, setSchemaConfig] = useState<OutgoingFormSchemaConfig>({
     requireStockFilter: false,
@@ -188,6 +212,7 @@ function OutgoingWizardForm({
   wizardSchemaRef.current = wizardSchema
 
   const [initialDraft] = useState(() => {
+    if (isEdit) return null
     const draft = readOutgoingWizardDraft(draftKey)
     if (!hasMeaningfulDraft(draft)) return null
     return {
@@ -202,9 +227,13 @@ function OutgoingWizardForm({
   // Kept in state so Reset can update it. TanStack Form's layout `update(opts)`
   // re-applies `defaultValues` whenever the form is untouched — and `reset()`
   // clears isTouched — so a stale draft default would immediately undo reset.
-  const [defaultValues, setDefaultValues] = useState(
-    () => initialDraft?.values ?? createEmptyOutgoingWizardValues(todayIso),
+  const [defaultValues, setDefaultValues] = useState(() =>
+    isEdit && editGatePass
+      ? toEditOutgoingWizardValues(editGatePass)
+      : (initialDraft?.values ?? createEmptyOutgoingWizardValues(todayIso)),
   )
+
+  const allocationsPrefillDone = useRef(false)
 
   const saveDraft = useOutgoingWizardDrafts((s) => s.saveDraft)
   const saveStep = useOutgoingWizardDrafts((s) => s.saveStep)
@@ -255,16 +284,24 @@ function OutgoingWizardForm({
         : []
 
       try {
-        await createGatePass.mutateAsync(
-          toCreateOutgoingGatePassInput(payload.outgoingDetails, {
-            stockFilterEnabled,
-            labourThekedarLedgerId:
-              chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-            chargeIds,
-            recoverChargeIds,
-            passes: visiblePasses,
-          }),
-        )
+        const options = {
+          stockFilterEnabled,
+          labourThekedarLedgerId:
+            chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
+          chargeIds,
+          recoverChargeIds,
+          passes: visiblePasses,
+        }
+        if (isEdit && editGatePass) {
+          await updateGatePass.mutateAsync({
+            gatePassId: editGatePass.id,
+            input: toUpdateOutgoingGatePassInput(payload.outgoingDetails, options),
+          })
+        } else {
+          await createGatePass.mutateAsync(
+            toCreateOutgoingGatePassInput(payload.outgoingDetails, options),
+          )
+        }
       } catch (error) {
         // The mutation already raised a toast; keep the reason visible next to the form too.
         setSubmitError(
@@ -272,18 +309,21 @@ function OutgoingWizardForm({
             ? error.message
             : error instanceof Error && error.message
               ? error.message
-              : 'We could not create the gate pass. Please try again.',
+              : isEdit
+                ? 'We could not update the gate pass. Please try again.'
+                : 'We could not create the gate pass. Please try again.',
         )
         return
       }
 
       skipDraftPersistRef.current = true
-      clearOutgoingWizardDraft(draftKey)
+      if (!isEdit) clearOutgoingWizardDraft(draftKey)
       await onComplete()
     },
   })
 
   useEffect(() => {
+    if (isEdit) return
     const subscription = form.store.subscribe(() => {
       if (skipDraftPersistRef.current) return
       saveDraft(draftKey, form.store.state.values, activeStepRef.current)
@@ -291,7 +331,17 @@ function OutgoingWizardForm({
     return () => {
       subscription.unsubscribe()
     }
-  }, [form.store, saveDraft, draftKey])
+  }, [form.store, saveDraft, draftKey, isEdit])
+
+  // Prefill allocations once restored source lots are visible in edit mode.
+  useEffect(() => {
+    if (!isEdit || !editGatePass || allocationsPrefillDone.current) return
+    if (visiblePasses.length === 0) return
+    const next = allocationsFromOutgoingDetails(editGatePass, visiblePasses)
+    if (Object.keys(next).length === 0) return
+    form.setFieldValue('outgoingDetails.allocations', next)
+    allocationsPrefillDone.current = true
+  }, [editGatePass, form, isEdit, visiblePasses])
 
   const furthest = useSelector(form.store, (s) =>
     getFurthestStepIndex(s.values, outgoingDetailsSchema, steps),
@@ -308,9 +358,9 @@ function OutgoingWizardForm({
   }, [activeStep, step, onStepChange, profileReady])
 
   useEffect(() => {
-    if (skipDraftPersistRef.current) return
+    if (isEdit || skipDraftPersistRef.current) return
     saveStep(draftKey, activeStep)
-  }, [activeStep, saveStep, draftKey])
+  }, [activeStep, saveStep, draftKey, isEdit])
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef(activeStep)
@@ -381,7 +431,10 @@ function OutgoingWizardForm({
 
   const handleReset = useCallback(() => {
     skipDraftPersistRef.current = true
-    const resetValues = createEmptyOutgoingWizardValues(new Date().toISOString())
+    const resetValues =
+      isEdit && editGatePass
+        ? toEditOutgoingWizardValues(editGatePass)
+        : createEmptyOutgoingWizardValues(new Date().toISOString())
     // Same reference for React props and form.reset so the next layout update()
     // does not treat defaultValues as changed and rewrite the store.
     setDefaultValues(resetValues)
@@ -393,15 +446,17 @@ function OutgoingWizardForm({
     setCommodityOptions([])
     setStockFilterOptions([])
     setSchemaConfig({ requireStockFilter: false, availableByAllocationKey: {} })
-    clearOutgoingWizardDraft(draftKey)
+    allocationsPrefillDone.current = false
+    if (!isEdit) clearOutgoingWizardDraft(draftKey)
     onStepChange('outgoingDetails', { replace: true })
     // Re-enable draft persistence after reset side-effects settle.
     queueMicrotask(() => {
       skipDraftPersistRef.current = false
     })
-  }, [draftKey, form, onStepChange])
+  }, [draftKey, editGatePass, form, isEdit, onStepChange])
 
-  const isBusy = form.state.isSubmitting || createGatePass.isPending
+  const isBusy =
+    form.state.isSubmitting || createGatePass.isPending || updateGatePass.isPending
   const showCommoditySelect = commodityOptions.length > 1
 
   if (!profileReady) {
@@ -449,9 +504,13 @@ function OutgoingWizardForm({
                 <span className="text-primary tabular-nums">{nextGatePassLabel}</span>
               </CardTitle>
               <CardDescription className="mt-1.5">
-                {financesEnabled
-                  ? 'Send bags out of cold storage in four steps.'
-                  : 'Send bags out of cold storage.'}
+                {isEdit
+                  ? financesEnabled
+                    ? 'Update this outgoing gate pass in four steps. Farmer cannot be changed.'
+                    : 'Update this outgoing gate pass. Farmer cannot be changed.'
+                  : financesEnabled
+                    ? 'Send bags out of cold storage in four steps.'
+                    : 'Send bags out of cold storage.'}
               </CardDescription>
             </div>
 
@@ -482,6 +541,8 @@ function OutgoingWizardForm({
                 form={form as never}
                 onNext={goNext}
                 farmerOptions={farmerOptions}
+                farmerLocked={isEdit}
+                restoreByLotId={restoreByLotId}
                 onSchemaConfigChange={onSchemaConfigChange}
                 onPassesChange={onPassesChange}
               />
@@ -562,8 +623,12 @@ function OutgoingWizardForm({
             <Button type="button" disabled={isBusy} onClick={submitCurrentStep} className="min-w-28">
               {activeStep === 'review'
                 ? isBusy
-                  ? 'Submitting…'
-                  : 'Confirm & submit'
+                  ? isEdit
+                    ? 'Saving…'
+                    : 'Submitting…'
+                  : isEdit
+                    ? 'Save changes'
+                    : 'Confirm & submit'
                 : 'Next'}
             </Button>
           </div>

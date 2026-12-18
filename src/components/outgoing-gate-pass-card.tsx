@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import {
   Ban,
   Calendar,
   ChevronDown,
   ChevronUp,
   FileText,
+  Loader2,
   Package,
+  Pencil,
+  Printer,
   Truck,
   User,
   type LucideIcon,
@@ -23,11 +27,13 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { TransferGatePassBadge } from '@/components/transfer-gate-pass-badge'
+import { usePrintOutgoingGatePassPdf } from '@/features/outgoing/hooks/use-print-outgoing-gate-pass-pdf'
 import type {
   OutgoingGatePassLotDetails,
   OutgoingGatePassSummary,
 } from '@/features/outgoing/types'
+import { cn } from '@/lib/utils'
 
 const EMPTY = '—'
 
@@ -197,12 +203,15 @@ function OutgoingDetailedBreakdown({ rows }: { rows: BreakdownRow[] }) {
 
 type OutgoingGatePassCardProps = {
   gatePass: OutgoingGatePassSummary
+  onVoid?: (gatePass: OutgoingGatePassSummary) => void
 }
 
-export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
+export function OutgoingGatePassCard({ gatePass, onVoid }: OutgoingGatePassCardProps) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const { printGatePass, isPrinting } = usePrintOutgoingGatePassPdf()
 
   const isVoided = gatePass.status === 'voided'
+  const isTransfer = gatePass.isStockTransfer
   const manualParchi = gatePass.manualParchiNumber?.trim() || null
   const truckNumber = gatePass.truckNumber?.trim() || null
   const fromLocation = gatePass.fromLocation?.trim() || null
@@ -309,10 +318,18 @@ export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
           >
             {primaryVariety}
           </Badge>
-          <Badge variant="outline" className={cn('text-xs tabular-nums', mutedBadge)}>
-            {formatQty(gatePass.totalBags)}{' '}
-            {gatePass.totalBags === 1 ? 'Bag issued' : 'Bags issued'}
-          </Badge>
+          {isTransfer ? (
+            <TransferGatePassBadge
+              bagCount={gatePass.totalBags}
+              typeLabel="Outgoing-transfer"
+              tone="outgoing"
+            />
+          ) : (
+            <Badge variant="outline" className={cn('text-xs tabular-nums', mutedBadge)}>
+              {formatQty(gatePass.totalBags)}{' '}
+              {gatePass.totalBags === 1 ? 'Bag issued' : 'Bags issued'}
+            </Badge>
+          )}
         </div>
       </CardHeader>
 
@@ -474,6 +491,47 @@ export function OutgoingGatePassCard({ gatePass }: OutgoingGatePassCardProps) {
             </>
           )}
         </Button>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {onVoid && !isVoided ? (
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              aria-label={`Void gate pass ${gatePass.gatePassNumber}`}
+              title="Void gate pass"
+              onClick={() => onVoid(gatePass)}
+            >
+              <Ban />
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="bg-background"
+            aria-label="Print"
+            title="Print"
+            disabled={isPrinting}
+            onClick={() => void printGatePass(gatePass)}
+          >
+            {isPrinting ? <Loader2 className="animate-spin" /> : <Printer />}
+          </Button>
+          {!isTransfer ? (
+            <Button
+              nativeButton={false}
+              variant="outline"
+              size="sm"
+              className="bg-background h-8 px-2 sm:px-3"
+              aria-label="Edit"
+              disabled={isVoided}
+              render={
+                <Link to="/outgoing/edit" search={{ gatePassId: gatePass.id }} />
+              }
+            >
+              <Pencil className="h-3.5 w-3.5 sm:mr-2" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+          ) : null}
+        </div>
       </CardFooter>
     </Card>
   )

@@ -11,14 +11,22 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
-import type { IncomingGatePassSummary } from '@/features/incoming/types'
 
 const REASON_MAX_LENGTH = 500
 
+/** Minimal gate-pass shape for the void confirmation dialog. */
+export type VoidableGatePass = {
+  id: string
+  gatePassNumber: number
+  farmerName: string
+  isStockTransfer?: boolean
+  kind?: 'incoming' | 'outgoing'
+}
+
 type VoidGatePassDialogProps = {
-  gatePass: IncomingGatePassSummary | null
+  gatePass: VoidableGatePass | null
   onOpenChange: (open: boolean) => void
-  onConfirm: (gatePass: IncomingGatePassSummary, reason: string | undefined) => void
+  onConfirm: (gatePass: VoidableGatePass, reason: string | undefined) => void
   isPending: boolean
 }
 
@@ -46,13 +54,23 @@ export function VoidGatePassDialog({
   )
 }
 
+function voidDescription(gatePass: VoidableGatePass): string {
+  if (gatePass.isStockTransfer) {
+    return `This voids both sides of the stock transfer for ${gatePass.farmerName}: source stock is restored and the destination incoming pass is voided. The passes stay in the daybook marked as voided and cannot be restored.`
+  }
+  if (gatePass.kind === 'outgoing') {
+    return `This restores source lot quantities and reverses labour entries posted for ${gatePass.farmerName}. The gate pass stays in the daybook marked as voided and cannot be restored.`
+  }
+  return `This reverses the rent bill and labour entries posted for ${gatePass.farmerName}. The gate pass stays in the daybook marked as voided and cannot be restored.`
+}
+
 function VoidGatePassForm({
   gatePass,
   onCancel,
   onConfirm,
   isPending,
 }: {
-  gatePass: IncomingGatePassSummary
+  gatePass: VoidableGatePass
   onCancel: () => void
   onConfirm: VoidGatePassDialogProps['onConfirm']
   isPending: boolean
@@ -72,10 +90,7 @@ function VoidGatePassForm({
         <DialogTitle>
           Void gate pass #{gatePass.gatePassNumber.toLocaleString('en-IN')}?
         </DialogTitle>
-        <DialogDescription>
-          This reverses the rent bill and labour entries posted for {gatePass.farmerName}. The
-          gate pass stays in the daybook marked as voided and cannot be restored.
-        </DialogDescription>
+        <DialogDescription>{voidDescription(gatePass)}</DialogDescription>
       </DialogHeader>
 
       <Field>

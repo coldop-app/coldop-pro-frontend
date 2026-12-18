@@ -136,3 +136,42 @@ export type CreateOutgoingGatePassInput = {
    */
   recoverChargeIds?: string[]
 }
+
+/** PATCH body — same shape as create; farmer must match the existing pass. */
+export type UpdateOutgoingGatePassInput = CreateOutgoingGatePassInput
+
+export type VoidOutgoingGatePassInput = {
+  reason?: string
+}
+
+export type OutgoingGatePassEditChange = {
+  path: string
+  from: unknown
+  to: unknown
+}
+
+export type OutgoingGatePassEditLogEntry = {
+  id: string
+  organizationId: string
+  gatePassId: string
+  gatePassNumber: number
+  manualParchiNumber: string | null
+  entryDate: string
+  farmerName: string
+  actorUserId: string
+  actorName: string
+  ipAddress: string | null
+  userAgent: string | null
+  changes: OutgoingGatePassEditChange[]
+  createdAt: string
+}
+
+export type OutgoingGatePassEditLogPage = {
+  items: OutgoingGatePassEditLogEntry[]
+  nextCursor: string | null
+}
+
+export type ListOutgoingGatePassEditLogsParams = {
+  gatePassId?: string
+  limit?: number
+}

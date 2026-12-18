@@ -34,6 +34,7 @@ import { formatInr } from '@/features/finances/shared/format-currency';
 import { usePrintIncomingGatePassPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-pdf';
 import { usePrintIncomingGatePassQrPdf } from '@/features/incoming/hooks/use-print-incoming-gate-pass-qr-pdf';
 import type { IncomingGatePassSummary } from '@/features/incoming/types';
+import { TransferGatePassBadge } from '@/components/transfer-gate-pass-badge';
 import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile';
 import { useSessionStore } from '@/stores/session-store';
 
@@ -190,9 +191,17 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
               {gatePass.varietyLabel}
             </Badge>
           ) : null}
-          <Badge variant="outline" className="bg-background text-xs tabular-nums">
-            {formatQty(gatePass.totalBags)} {gatePass.totalBags === 1 ? 'Bag' : 'Bags'}
-          </Badge>
+          {gatePass.isStockTransfer ? (
+            <TransferGatePassBadge
+              bagCount={gatePass.totalBags}
+              typeLabel="Incoming-transfer"
+              tone="incoming"
+            />
+          ) : (
+            <Badge variant="outline" className="bg-background text-xs tabular-nums">
+              {formatQty(gatePass.totalBags)} {gatePass.totalBags === 1 ? 'Bag' : 'Bags'}
+            </Badge>
+          )}
           {totalWeightLabel ? (
             <Badge variant="outline" className="bg-background text-xs tabular-nums">
               {totalWeightLabel}
@@ -415,20 +424,22 @@ export function IncomingGatePassCard({ gatePass, onVoid }: IncomingGatePassCardP
           >
             {isPrintingQr ? <Loader2 className="animate-spin" /> : <QrCode />}
           </Button>
-          <Button
-            nativeButton={false}
-            variant="outline"
-            size="sm"
-            className="bg-background h-8 px-2 sm:px-3"
-            aria-label="Edit"
-            disabled={isVoided}
-            render={
-              <Link to="/incoming/edit" search={{ gatePassId: gatePass.id }} />
-            }
-          >
-            <Pencil className="h-3.5 w-3.5 sm:mr-2" />
-            <span className="hidden sm:inline">Edit</span>
-          </Button>
+          {!gatePass.isStockTransfer ? (
+            <Button
+              nativeButton={false}
+              variant="outline"
+              size="sm"
+              className="bg-background h-8 px-2 sm:px-3"
+              aria-label="Edit"
+              disabled={isVoided}
+              render={
+                <Link to="/incoming/edit" search={{ gatePassId: gatePass.id }} />
+              }
+            >
+              <Pencil className="h-3.5 w-3.5 sm:mr-2" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+          ) : null}
           <Button
             variant="secondary"
             size="sm"

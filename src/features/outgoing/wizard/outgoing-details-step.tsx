@@ -34,6 +34,7 @@ import {
   inferCommodityOptionsFromPasses,
   inferStockFilterOptionsFromPasses,
   outgoingPassesToStorageGatePasses,
+  restoreOutgoingEditStockOnIncoming,
 } from '@/features/outgoing/utils/map-incoming-to-outgoing-passes'
 import { outgoingWizardFormOptions } from '@/features/outgoing/wizard/options'
 import { TransferGatePassesSection } from '@/features/transfer-stock/forms/transfer-gate-passes-section'
@@ -52,6 +53,9 @@ export const OutgoingDetailsStep = withForm({
   props: {
     onNext: () => {},
     farmerOptions: [] as ComboboxOption[],
+    /** Edit mode locks the farmer and restores stock already on this OGP. */
+    farmerLocked: false,
+    restoreByLotId: {} as Record<string, number>,
     onSchemaConfigChange: (_config: OutgoingFormSchemaConfig) => {},
     onPassesChange: (
       _visiblePasses: OutgoingUiIncomingPass[],
@@ -64,6 +68,8 @@ export const OutgoingDetailsStep = withForm({
     form,
     onNext,
     farmerOptions,
+    farmerLocked,
+    restoreByLotId,
     onSchemaConfigChange,
     onPassesChange,
   }) {
@@ -98,10 +104,10 @@ export const OutgoingDetailsStep = withForm({
       if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
     }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
-    const incomingGatePasses = useMemo(
-      () => incomingPassesData?.pages.flatMap((page) => page.items) ?? [],
-      [incomingPassesData],
-    )
+    const incomingGatePasses = useMemo(() => {
+      const raw = incomingPassesData?.pages.flatMap((page) => page.items) ?? []
+      return restoreOutgoingEditStockOnIncoming(raw, restoreByLotId)
+    }, [incomingPassesData, restoreByLotId])
 
     const commodityOptions = useMemo(
       () => inferCommodityOptionsFromPasses(incomingGatePasses),
@@ -263,30 +269,46 @@ export const OutgoingDetailsStep = withForm({
                   >
                     {(field) => {
                       const isInvalid = isFieldInvalid(field.state.meta)
+                      const selectedFarmerLabel =
+                        farmerOptions.find((option) => option.id === field.state.value)?.label ??
+                        field.state.value
+
                       return (
                         <Field data-invalid={isInvalid}>
                           <FieldLabel htmlFor="outgoing-wizard-farmer">Farmer</FieldLabel>
-                          <SearchableOptionCombobox
-                            id="outgoing-wizard-farmer"
-                            name={field.name}
-                            value={field.state.value}
-                            onValueChange={(value) => {
-                              field.handleChange(value)
-                              handleFarmerChange(value)
-                            }}
-                            onBlur={field.handleBlur}
-                            isInvalid={isInvalid}
-                            placeholder="Search farmers…"
-                            emptyMessage="No farmers found."
-                            options={farmerOptions}
-                            sortedOptions={sortedFarmers}
-                            search={farmerSearch}
-                            setSearch={setFarmerSearch}
-                            open={farmerComboboxOpen}
-                            setOpen={setFarmerComboboxOpen}
-                          />
+                          {farmerLocked ? (
+                            <Input
+                              id="outgoing-wizard-farmer"
+                              value={selectedFarmerLabel}
+                              readOnly
+                              tabIndex={-1}
+                              className="pointer-events-none bg-muted/60 text-muted-foreground"
+                            />
+                          ) : (
+                            <SearchableOptionCombobox
+                              id="outgoing-wizard-farmer"
+                              name={field.name}
+                              value={field.state.value}
+                              onValueChange={(value) => {
+                                field.handleChange(value)
+                                handleFarmerChange(value)
+                              }}
+                              onBlur={field.handleBlur}
+                              isInvalid={isInvalid}
+                              placeholder="Search farmers…"
+                              emptyMessage="No farmers found."
+                              options={farmerOptions}
+                              sortedOptions={sortedFarmers}
+                              search={farmerSearch}
+                              setSearch={setFarmerSearch}
+                              open={farmerComboboxOpen}
+                              setOpen={setFarmerComboboxOpen}
+                            />
+                          )}
                           <FieldDescription>
-                            Farmer account whose stock is going out.
+                            {farmerLocked
+                              ? 'Farmer account cannot be changed on an existing outgoing pass.'
+                              : 'Farmer account whose stock is going out.'}
                           </FieldDescription>
                           {isInvalid ? <FieldError errors={field.state.meta.errors} /> : null}
                         </Field>

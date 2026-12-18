@@ -153,6 +153,20 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
     )
   }
 
+  if (path === '/outgoing/edit') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Edit outgoing form' },
+    )
+  }
+
+  if (path === '/outgoing/edit-history') {
+    return crumbs(
+      { label: 'Daybook', path: '/daybook' },
+      { label: 'Outgoing edit history' },
+    )
+  }
+
   if (path === '/transfer/new') {
     return crumbs(
       { label: 'Daybook', path: '/daybook' },

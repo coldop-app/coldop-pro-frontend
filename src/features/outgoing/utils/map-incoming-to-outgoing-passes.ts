@@ -56,6 +56,28 @@ export function isOutgoingEligibleIncomingPass(pass: IncomingGatePassSummary): b
 }
 
 /**
+ * Add back bags already taken by the outgoing pass being edited so the matrix
+ * available qty matches backend restore-then-deduct.
+ */
+export function restoreOutgoingEditStockOnIncoming(
+  passes: IncomingGatePassSummary[],
+  restoreByLotId: Record<string, number>,
+): IncomingGatePassSummary[] {
+  if (Object.keys(restoreByLotId).length === 0) return passes
+  return passes.map((pass) => ({
+    ...pass,
+    lots: pass.lots.map((lot) => {
+      const add = restoreByLotId[lot.id] ?? 0
+      if (!add) return lot
+      return {
+        ...lot,
+        currentQuantity: (lot.currentQuantity ?? 0) + add,
+      }
+    }),
+  }))
+}
+
+/**
  * Map farmer-scoped incoming passes into outgoing UI rows.
  * Includes zero-current lots (muted slots); drops fully empty passes.
  * Optionally filters by commodity / stock filter.

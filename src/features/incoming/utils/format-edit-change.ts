@@ -12,6 +12,8 @@ const FIELD_LABELS: Record<string, string> = {
   entryDate: 'Entry date',
   manualParchiNumber: 'Manual parchi',
   truckNumber: 'Truck number',
+  fromLocation: 'From',
+  toLocation: 'To',
   remarks: 'Remarks',
   charges: 'Labour charges',
   recoverChargeIds: 'Farmer recoveries',
@@ -29,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
   floorId: 'Floor',
   row: 'Row',
   lotNumber: 'Lot number',
+  source: 'Source lot',
 }
 
 const UUID_RE =
