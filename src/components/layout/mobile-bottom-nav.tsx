@@ -7,6 +7,7 @@ import {
   Settings,
   Users,
   Wallet,
+  Warehouse,
   type LucideIcon,
 } from 'lucide-react'
 import { LayoutGroup, motion, MotionConfig } from 'motion/react'
@@ -30,6 +31,7 @@ import { useSessionStore } from '@/stores/session-store'
 
 type AppPath =
   | '/daybook'
+  | '/shed'
   | '/people'
   | '/analytics'
   | '/finances'
@@ -37,6 +39,10 @@ type AppPath =
   | '/reports/incoming'
   | '/reports/outgoing'
   | '/reports/transfer-stock'
+  | '/reports/shed-storage-to-shed'
+  | '/reports/shed-direct-entry'
+  | '/reports/shed-grading'
+  | '/reports/shed-dispatch'
 
 type TabItem = {
   name: string
@@ -57,6 +63,13 @@ const reportDestinations: { name: string; to: AppPath }[] = [
   { name: 'Transfer Stock', to: '/reports/transfer-stock' },
 ]
 
+const shedReportDestinations: { name: string; to: AppPath }[] = [
+  { name: 'Storage to Shed', to: '/reports/shed-storage-to-shed' },
+  { name: 'Direct Entry', to: '/reports/shed-direct-entry' },
+  { name: 'Grading', to: '/reports/shed-grading' },
+  { name: 'Dispatch', to: '/reports/shed-dispatch' },
+]
+
 function matchesPath(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`)
 }
@@ -65,7 +78,8 @@ function isMoreRoute(pathname: string) {
   return (
     pathname === '/more' ||
     pathname.startsWith('/reports') ||
-    pathname.startsWith('/settings')
+    pathname.startsWith('/settings') ||
+    pathname.startsWith('/shed')
   )
 }
 
@@ -152,14 +166,20 @@ function MoreSheet({
   open,
   onOpenChange,
   pathname,
+  shedEnabled,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   pathname: string
+  shedEnabled: boolean
 }) {
   function close() {
     onOpenChange(false)
   }
+  const reports = shedEnabled
+    ? [...reportDestinations, ...shedReportDestinations]
+    : reportDestinations
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -177,11 +197,23 @@ function MoreSheet({
           <SheetDescription className="sr-only">Reports and settings</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col">
+          {shedEnabled ? (
+            <>
+              <MoreLink
+                to="/shed"
+                icon={Warehouse}
+                label="Shed"
+                active={matchesPath(pathname, '/shed')}
+                onNavigate={close}
+              />
+              <div className="bg-border mx-3 my-2 h-px" />
+            </>
+          ) : null}
           <div className="text-muted-foreground font-heading flex items-center gap-3 px-3 pt-1 pb-1 text-xs font-medium">
             <FileBarChart className="size-5" />
             Reports
           </div>
-          {reportDestinations.map((item) => (
+          {reports.map((item) => (
             <MoreLink
               key={item.name}
               to={item.to}
@@ -215,6 +247,8 @@ export function MobileBottomNav() {
   const profileQuery = useFacilityProfile(activeOrganizationId)
   const financesEnabled =
     profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false
+  const shedEnabled =
+    profileQuery.data?.enabledFeatures.includes('SHED') ?? false
   const visibleTabs = financesEnabled
     ? tabs
     : tabs.filter((tab) => tab.to !== '/finances')
@@ -275,7 +309,12 @@ export function MobileBottomNav() {
             </motion.button>
           </div>
         </nav>
-        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} pathname={pathname} />
+        <MoreSheet
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          pathname={pathname}
+          shedEnabled={shedEnabled}
+        />
       </LayoutGroup>
     </MotionConfig>
   )

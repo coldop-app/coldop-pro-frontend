@@ -14,6 +14,7 @@ import {
   Settings,
   Users,
   Wallet,
+  Warehouse,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -70,6 +71,7 @@ import { useSessionStore } from '@/stores/session-store.ts'
 
 type AppPath =
   | '/daybook'
+  | '/shed'
   | '/people'
   | '/analytics'
   | '/finances'
@@ -77,6 +79,10 @@ type AppPath =
   | '/reports/incoming'
   | '/reports/outgoing'
   | '/reports/transfer-stock'
+  | '/reports/shed-storage-to-shed'
+  | '/reports/shed-direct-entry'
+  | '/reports/shed-grading'
+  | '/reports/shed-dispatch'
   | '/dashboard'
 
 type NavItem = {
@@ -92,10 +98,23 @@ const coreNavItems: NavItem[] = [
   { name: 'Finances', to: '/finances', icon: Wallet },
 ]
 
+const shedNavItem: NavItem = {
+  name: 'Shed',
+  to: '/shed',
+  icon: Warehouse,
+}
+
 const reportNavItems: { name: string; to: AppPath }[] = [
   { name: 'Incoming', to: '/reports/incoming' },
   { name: 'Outgoing', to: '/reports/outgoing' },
   { name: 'Transfer Stock', to: '/reports/transfer-stock' },
+]
+
+const shedReportNavItems: { name: string; to: AppPath }[] = [
+  { name: 'Storage to Shed', to: '/reports/shed-storage-to-shed' },
+  { name: 'Direct Entry', to: '/reports/shed-direct-entry' },
+  { name: 'Grading', to: '/reports/shed-grading' },
+  { name: 'Dispatch', to: '/reports/shed-dispatch' },
 ]
 
 const settingsNavItem = {
@@ -353,17 +372,21 @@ const ReportNavItem = memo(function ReportNavItem({
   )
 })
 
-function ReportsNavMenu() {
+function ReportsNavMenu({
+  items,
+}: {
+  items: { name: string; to: AppPath }[]
+}) {
   const navigate = useNavigate()
   const matchRoute = useMatchRoute()
   const { isMobile, state } = useSidebar()
   const { pendingTo, setPendingTo } = useContext(PendingNavContext)
   const collapsed = state === 'collapsed' && !isMobile
-  const reportsRouteActive = reportNavItems.some((item) =>
+  const reportsRouteActive = items.some((item) =>
     Boolean(matchRoute({ to: item.to, fuzzy: true })),
   )
   const reportsPending = pendingTo
-    ? reportNavItems.some((item) => item.to === pendingTo)
+    ? items.some((item) => item.to === pendingTo)
     : false
   const reportsActive = pendingTo ? reportsPending : reportsRouteActive
   const [open, setOpen] = useState(reportsActive)
@@ -404,7 +427,7 @@ function ReportsNavMenu() {
               <DropdownMenuLabel>Reports</DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            {reportNavItems.map((item) => {
+            {items.map((item) => {
               const routeActive = Boolean(
                 matchRoute({ to: item.to, fuzzy: false }),
               )
@@ -451,7 +474,7 @@ function ReportsNavMenu() {
           </SidebarMenuButton>
           {open ? (
             <SidebarMenuSub>
-              {reportNavItems.map((item) => (
+              {items.map((item) => (
                 <ReportNavItem key={item.name} to={item.to} label={item.name} />
               ))}
             </SidebarMenuSub>
@@ -467,9 +490,19 @@ function NavMain() {
   const profileQuery = useFacilityProfile(activeOrganizationId)
   const financesEnabled =
     profileQuery.data?.enabledFeatures.includes('FINANCES') ?? false
-  const navItems = financesEnabled
+  const shedEnabled =
+    profileQuery.data?.enabledFeatures.includes('SHED') ?? false
+  const baseNavItems = financesEnabled
     ? coreNavItems
     : coreNavItems.filter((item) => item.to !== '/finances')
+  const navItems = shedEnabled
+    ? baseNavItems.flatMap((item) =>
+        item.to === '/daybook' ? [item, shedNavItem] : [item],
+      )
+    : baseNavItems
+  const reportItems = shedEnabled
+    ? [...reportNavItems, ...shedReportNavItems]
+    : reportNavItems
 
   return (
     <MotionConfig reducedMotion="user">
@@ -493,7 +526,7 @@ function NavMain() {
                     label={item.name}
                   />
                 ))}
-                <ReportsNavMenu />
+                <ReportsNavMenu items={reportItems} />
                 <SidebarNavItem
                   to={settingsNavItem.to}
                   tooltip={settingsNavItem.name}

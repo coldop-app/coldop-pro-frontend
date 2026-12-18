@@ -28,11 +28,20 @@ import { Route as AuthenticatedOutgoingNewRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPeopleIdRouteImport } from './routes/_authenticated/people_.$id'
 import { Route as AuthenticatedReportsIncomingRouteImport } from './routes/_authenticated/reports/incoming'
 import { Route as AuthenticatedReportsOutgoingRouteImport } from './routes/_authenticated/reports/outgoing'
+import { Route as AuthenticatedReportsShedDirectEntryRouteImport } from './routes/_authenticated/reports/shed-direct-entry'
+import { Route as AuthenticatedReportsShedDispatchRouteImport } from './routes/_authenticated/reports/shed-dispatch'
+import { Route as AuthenticatedReportsShedGradingRouteImport } from './routes/_authenticated/reports/shed-grading'
+import { Route as AuthenticatedReportsShedStorageToShedRouteImport } from './routes/_authenticated/reports/shed-storage-to-shed'
 import { Route as AuthenticatedReportsTransferStockRouteImport } from './routes/_authenticated/reports/transfer-stock'
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSettingsPreferencesRouteImport } from './routes/_authenticated/settings/preferences'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
 import { Route as AuthenticatedSettingsUsersRouteImport } from './routes/_authenticated/settings/users'
+import { Route as AuthenticatedShedIndexRouteImport } from './routes/_authenticated/shed/index'
+import { Route as AuthenticatedShedDirectNewRouteImport } from './routes/_authenticated/shed/direct-new'
+import { Route as AuthenticatedShedDispatchNewRouteImport } from './routes/_authenticated/shed/dispatch-new'
+import { Route as AuthenticatedShedGradingNewRouteImport } from './routes/_authenticated/shed/grading-new'
+import { Route as AuthenticatedShedNewRouteImport } from './routes/_authenticated/shed/new'
 import { Route as AuthenticatedTransferNewRouteImport } from './routes/_authenticated/transfer/new'
 import { Route as AuthenticatedFinancesLedgersIdRouteImport } from './routes/_authenticated/finances_.ledgers.$id'
 import { Route as AuthenticatedPeopleIdStockLedgerRouteImport } from './routes/_authenticated/people_.$id_.stock-ledger'
@@ -138,6 +147,30 @@ const AuthenticatedReportsOutgoingRoute =
     path: '/reports/outgoing',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedReportsShedDirectEntryRoute =
+  AuthenticatedReportsShedDirectEntryRouteImport.update({
+    id: '/reports/shed-direct-entry',
+    path: '/reports/shed-direct-entry',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedReportsShedDispatchRoute =
+  AuthenticatedReportsShedDispatchRouteImport.update({
+    id: '/reports/shed-dispatch',
+    path: '/reports/shed-dispatch',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedReportsShedGradingRoute =
+  AuthenticatedReportsShedGradingRouteImport.update({
+    id: '/reports/shed-grading',
+    path: '/reports/shed-grading',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedReportsShedStorageToShedRoute =
+  AuthenticatedReportsShedStorageToShedRouteImport.update({
+    id: '/reports/shed-storage-to-shed',
+    path: '/reports/shed-storage-to-shed',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedReportsTransferStockRoute =
   AuthenticatedReportsTransferStockRouteImport.update({
     id: '/reports/transfer-stock',
@@ -168,6 +201,34 @@ const AuthenticatedSettingsUsersRoute =
     path: '/settings/users',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedShedIndexRoute = AuthenticatedShedIndexRouteImport.update({
+  id: '/shed/',
+  path: '/shed/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedShedDirectNewRoute =
+  AuthenticatedShedDirectNewRouteImport.update({
+    id: '/shed/direct-new',
+    path: '/shed/direct-new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedShedDispatchNewRoute =
+  AuthenticatedShedDispatchNewRouteImport.update({
+    id: '/shed/dispatch-new',
+    path: '/shed/dispatch-new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedShedGradingNewRoute =
+  AuthenticatedShedGradingNewRouteImport.update({
+    id: '/shed/grading-new',
+    path: '/shed/grading-new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedShedNewRoute = AuthenticatedShedNewRouteImport.update({
+  id: '/shed/new',
+  path: '/shed/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedTransferNewRoute =
   AuthenticatedTransferNewRouteImport.update({
     id: '/transfer/new',
@@ -205,12 +266,21 @@ export interface FileRoutesByFullPath {
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/reports/shed-direct-entry': typeof AuthenticatedReportsShedDirectEntryRoute
+  '/reports/shed-dispatch': typeof AuthenticatedReportsShedDispatchRoute
+  '/reports/shed-grading': typeof AuthenticatedReportsShedGradingRoute
+  '/reports/shed-storage-to-shed': typeof AuthenticatedReportsShedStorageToShedRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
+  '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
+  '/shed/new': typeof AuthenticatedShedNewRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/shed/': typeof AuthenticatedShedIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
@@ -232,12 +302,21 @@ export interface FileRoutesByTo {
   '/people/$id': typeof AuthenticatedPeopleIdRoute
   '/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/reports/shed-direct-entry': typeof AuthenticatedReportsShedDirectEntryRoute
+  '/reports/shed-dispatch': typeof AuthenticatedReportsShedDispatchRoute
+  '/reports/shed-grading': typeof AuthenticatedReportsShedGradingRoute
+  '/reports/shed-storage-to-shed': typeof AuthenticatedReportsShedStorageToShedRoute
   '/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
   '/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
+  '/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
+  '/shed/new': typeof AuthenticatedShedNewRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
+  '/shed': typeof AuthenticatedShedIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
@@ -262,12 +341,21 @@ export interface FileRoutesById {
   '/_authenticated/people_/$id': typeof AuthenticatedPeopleIdRoute
   '/_authenticated/reports/incoming': typeof AuthenticatedReportsIncomingRoute
   '/_authenticated/reports/outgoing': typeof AuthenticatedReportsOutgoingRoute
+  '/_authenticated/reports/shed-direct-entry': typeof AuthenticatedReportsShedDirectEntryRoute
+  '/_authenticated/reports/shed-dispatch': typeof AuthenticatedReportsShedDispatchRoute
+  '/_authenticated/reports/shed-grading': typeof AuthenticatedReportsShedGradingRoute
+  '/_authenticated/reports/shed-storage-to-shed': typeof AuthenticatedReportsShedStorageToShedRoute
   '/_authenticated/reports/transfer-stock': typeof AuthenticatedReportsTransferStockRoute
   '/_authenticated/settings/preferences': typeof AuthenticatedSettingsPreferencesRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/users': typeof AuthenticatedSettingsUsersRoute
+  '/_authenticated/shed/direct-new': typeof AuthenticatedShedDirectNewRoute
+  '/_authenticated/shed/dispatch-new': typeof AuthenticatedShedDispatchNewRoute
+  '/_authenticated/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
+  '/_authenticated/shed/new': typeof AuthenticatedShedNewRoute
   '/_authenticated/transfer/new': typeof AuthenticatedTransferNewRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
+  '/_authenticated/shed/': typeof AuthenticatedShedIndexRoute
   '/_authenticated/finances_/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/_authenticated/people_/$id_/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
 }
@@ -291,12 +379,21 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/reports/incoming'
     | '/reports/outgoing'
+    | '/reports/shed-direct-entry'
+    | '/reports/shed-dispatch'
+    | '/reports/shed-grading'
+    | '/reports/shed-storage-to-shed'
     | '/reports/transfer-stock'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/shed/direct-new'
+    | '/shed/dispatch-new'
+    | '/shed/grading-new'
+    | '/shed/new'
     | '/transfer/new'
     | '/settings/'
+    | '/shed/'
     | '/finances/ledgers/$id'
     | '/people/$id/stock-ledger'
   fileRoutesByTo: FileRoutesByTo
@@ -318,12 +415,21 @@ export interface FileRouteTypes {
     | '/people/$id'
     | '/reports/incoming'
     | '/reports/outgoing'
+    | '/reports/shed-direct-entry'
+    | '/reports/shed-dispatch'
+    | '/reports/shed-grading'
+    | '/reports/shed-storage-to-shed'
     | '/reports/transfer-stock'
     | '/settings/preferences'
     | '/settings/profile'
     | '/settings/users'
+    | '/shed/direct-new'
+    | '/shed/dispatch-new'
+    | '/shed/grading-new'
+    | '/shed/new'
     | '/transfer/new'
     | '/settings'
+    | '/shed'
     | '/finances/ledgers/$id'
     | '/people/$id/stock-ledger'
   id:
@@ -347,12 +453,21 @@ export interface FileRouteTypes {
     | '/_authenticated/people_/$id'
     | '/_authenticated/reports/incoming'
     | '/_authenticated/reports/outgoing'
+    | '/_authenticated/reports/shed-direct-entry'
+    | '/_authenticated/reports/shed-dispatch'
+    | '/_authenticated/reports/shed-grading'
+    | '/_authenticated/reports/shed-storage-to-shed'
     | '/_authenticated/reports/transfer-stock'
     | '/_authenticated/settings/preferences'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/users'
+    | '/_authenticated/shed/direct-new'
+    | '/_authenticated/shed/dispatch-new'
+    | '/_authenticated/shed/grading-new'
+    | '/_authenticated/shed/new'
     | '/_authenticated/transfer/new'
     | '/_authenticated/settings/'
+    | '/_authenticated/shed/'
     | '/_authenticated/finances_/ledgers/$id'
     | '/_authenticated/people_/$id_/stock-ledger'
   fileRoutesById: FileRoutesById
@@ -497,6 +612,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsOutgoingRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/reports/shed-direct-entry': {
+      id: '/_authenticated/reports/shed-direct-entry'
+      path: '/reports/shed-direct-entry'
+      fullPath: '/reports/shed-direct-entry'
+      preLoaderRoute: typeof AuthenticatedReportsShedDirectEntryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports/shed-dispatch': {
+      id: '/_authenticated/reports/shed-dispatch'
+      path: '/reports/shed-dispatch'
+      fullPath: '/reports/shed-dispatch'
+      preLoaderRoute: typeof AuthenticatedReportsShedDispatchRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports/shed-grading': {
+      id: '/_authenticated/reports/shed-grading'
+      path: '/reports/shed-grading'
+      fullPath: '/reports/shed-grading'
+      preLoaderRoute: typeof AuthenticatedReportsShedGradingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/reports/shed-storage-to-shed': {
+      id: '/_authenticated/reports/shed-storage-to-shed'
+      path: '/reports/shed-storage-to-shed'
+      fullPath: '/reports/shed-storage-to-shed'
+      preLoaderRoute: typeof AuthenticatedReportsShedStorageToShedRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/reports/transfer-stock': {
       id: '/_authenticated/reports/transfer-stock'
       path: '/reports/transfer-stock'
@@ -530,6 +673,41 @@ declare module '@tanstack/react-router' {
       path: '/settings/users'
       fullPath: '/settings/users'
       preLoaderRoute: typeof AuthenticatedSettingsUsersRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/': {
+      id: '/_authenticated/shed/'
+      path: '/shed'
+      fullPath: '/shed/'
+      preLoaderRoute: typeof AuthenticatedShedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/direct-new': {
+      id: '/_authenticated/shed/direct-new'
+      path: '/shed/direct-new'
+      fullPath: '/shed/direct-new'
+      preLoaderRoute: typeof AuthenticatedShedDirectNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/dispatch-new': {
+      id: '/_authenticated/shed/dispatch-new'
+      path: '/shed/dispatch-new'
+      fullPath: '/shed/dispatch-new'
+      preLoaderRoute: typeof AuthenticatedShedDispatchNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/grading-new': {
+      id: '/_authenticated/shed/grading-new'
+      path: '/shed/grading-new'
+      fullPath: '/shed/grading-new'
+      preLoaderRoute: typeof AuthenticatedShedGradingNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/new': {
+      id: '/_authenticated/shed/new'
+      path: '/shed/new'
+      fullPath: '/shed/new'
+      preLoaderRoute: typeof AuthenticatedShedNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/transfer/new': {
@@ -572,12 +750,21 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPeopleIdRoute: typeof AuthenticatedPeopleIdRoute
   AuthenticatedReportsIncomingRoute: typeof AuthenticatedReportsIncomingRoute
   AuthenticatedReportsOutgoingRoute: typeof AuthenticatedReportsOutgoingRoute
+  AuthenticatedReportsShedDirectEntryRoute: typeof AuthenticatedReportsShedDirectEntryRoute
+  AuthenticatedReportsShedDispatchRoute: typeof AuthenticatedReportsShedDispatchRoute
+  AuthenticatedReportsShedGradingRoute: typeof AuthenticatedReportsShedGradingRoute
+  AuthenticatedReportsShedStorageToShedRoute: typeof AuthenticatedReportsShedStorageToShedRoute
   AuthenticatedReportsTransferStockRoute: typeof AuthenticatedReportsTransferStockRoute
   AuthenticatedSettingsPreferencesRoute: typeof AuthenticatedSettingsPreferencesRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsUsersRoute: typeof AuthenticatedSettingsUsersRoute
+  AuthenticatedShedDirectNewRoute: typeof AuthenticatedShedDirectNewRoute
+  AuthenticatedShedDispatchNewRoute: typeof AuthenticatedShedDispatchNewRoute
+  AuthenticatedShedGradingNewRoute: typeof AuthenticatedShedGradingNewRoute
+  AuthenticatedShedNewRoute: typeof AuthenticatedShedNewRoute
   AuthenticatedTransferNewRoute: typeof AuthenticatedTransferNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
+  AuthenticatedShedIndexRoute: typeof AuthenticatedShedIndexRoute
   AuthenticatedFinancesLedgersIdRoute: typeof AuthenticatedFinancesLedgersIdRoute
   AuthenticatedPeopleIdStockLedgerRoute: typeof AuthenticatedPeopleIdStockLedgerRoute
 }
@@ -598,13 +785,24 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPeopleIdRoute: AuthenticatedPeopleIdRoute,
   AuthenticatedReportsIncomingRoute: AuthenticatedReportsIncomingRoute,
   AuthenticatedReportsOutgoingRoute: AuthenticatedReportsOutgoingRoute,
+  AuthenticatedReportsShedDirectEntryRoute:
+    AuthenticatedReportsShedDirectEntryRoute,
+  AuthenticatedReportsShedDispatchRoute: AuthenticatedReportsShedDispatchRoute,
+  AuthenticatedReportsShedGradingRoute: AuthenticatedReportsShedGradingRoute,
+  AuthenticatedReportsShedStorageToShedRoute:
+    AuthenticatedReportsShedStorageToShedRoute,
   AuthenticatedReportsTransferStockRoute:
     AuthenticatedReportsTransferStockRoute,
   AuthenticatedSettingsPreferencesRoute: AuthenticatedSettingsPreferencesRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsUsersRoute: AuthenticatedSettingsUsersRoute,
+  AuthenticatedShedDirectNewRoute: AuthenticatedShedDirectNewRoute,
+  AuthenticatedShedDispatchNewRoute: AuthenticatedShedDispatchNewRoute,
+  AuthenticatedShedGradingNewRoute: AuthenticatedShedGradingNewRoute,
+  AuthenticatedShedNewRoute: AuthenticatedShedNewRoute,
   AuthenticatedTransferNewRoute: AuthenticatedTransferNewRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
+  AuthenticatedShedIndexRoute: AuthenticatedShedIndexRoute,
   AuthenticatedFinancesLedgersIdRoute: AuthenticatedFinancesLedgersIdRoute,
   AuthenticatedPeopleIdStockLedgerRoute: AuthenticatedPeopleIdStockLedgerRoute,
 }

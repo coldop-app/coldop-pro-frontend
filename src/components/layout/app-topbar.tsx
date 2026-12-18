@@ -52,6 +52,7 @@ const THEME_COLOR: Record<ThemeMode, string> = {
 }
 type RegisteredPath =
   | '/daybook'
+  | '/shed'
   | '/people'
   | '/analytics'
   | '/finances'
@@ -65,6 +66,7 @@ type BreadcrumbCrumb = {
 
 const registeredPaths = new Set<string>([
   '/daybook',
+  '/shed',
   '/people',
   '/analytics',
   '/finances',
@@ -137,6 +139,26 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
 
   if (path === '/daybook') {
     return crumbs({ label: 'Daybook', path: '/daybook' })
+  }
+
+  if (path === '/shed') {
+    return crumbs({ label: 'Shed', path: '/shed' })
+  }
+
+  if (path === '/shed/new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Storage to Shed' })
+  }
+
+  if (path === '/shed/direct-new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Direct Entry' })
+  }
+
+  if (path === '/shed/grading-new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Grading' })
+  }
+
+  if (path === '/shed/dispatch-new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Dispatch' })
   }
 
   if (path === '/incoming/new') {
@@ -223,6 +245,22 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
 
   if (path === '/reports/transfer-stock') {
     return crumbs({ label: 'Reports', path: '/reports' }, { label: 'Transfer Stock Reports' })
+  }
+
+  if (path === '/reports/shed-storage-to-shed') {
+    return crumbs({ label: 'Reports', path: '/reports' }, { label: 'Storage to Shed Report' })
+  }
+
+  if (path === '/reports/shed-direct-entry') {
+    return crumbs({ label: 'Reports', path: '/reports' }, { label: 'Direct Entry Report' })
+  }
+
+  if (path === '/reports/shed-grading') {
+    return crumbs({ label: 'Reports', path: '/reports' }, { label: 'Grading Report' })
+  }
+
+  if (path === '/reports/shed-dispatch') {
+    return crumbs({ label: 'Reports', path: '/reports' }, { label: 'Dispatch Report' })
   }
 
   if (path === '/settings/preferences') {
