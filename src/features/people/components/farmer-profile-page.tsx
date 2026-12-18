@@ -4,6 +4,9 @@ import {
   type ErrorComponentProps,
 } from '@tanstack/react-router'
 import { HistoryBackButton } from '@/components/layout/history-back-button'
+import { toast } from '@/components/ui/toast'
+import { useLedgers } from '@/features/finances/hooks/use-ledgers'
+import { DEFAULT_FINANCES_PERIOD } from '@/features/finances/shared/constants'
 import { FarmerGatePassList } from '@/features/people/components/farmer-gate-pass-list'
 import { FarmerProfileFilters } from '@/features/people/components/farmer-profile-filters'
 import { FarmerProfileHeader } from '@/features/people/components/farmer-profile-header'
@@ -24,6 +27,7 @@ export function FarmerProfilePage() {
 
   const { data: farmer } = useFarmerSuspense(organizationId, farmerAccountId)
   const gatePassesQuery = useFarmerGatePasses(organizationId, farmerAccountId)
+  const { data: ledgers } = useLedgers(organizationId)
 
   const entries = useMemo(
     () => gatePassesQuery.data?.items ?? [],
@@ -40,6 +44,11 @@ export function FarmerProfilePage() {
         toDate: search.toDate,
       }),
     [entries, search.fromDate, search.toDate],
+  )
+
+  const farmerLedger = useMemo(
+    () => ledgers.find((ledger) => ledger.farmerAccountId === farmer.id),
+    [farmer.id, ledgers],
   )
 
   const onSearchChange = useCallback(
@@ -66,6 +75,18 @@ export function FarmerProfilePage() {
     })
   }, [farmer.id, navigate, search.fromDate, search.toDate])
 
+  const onFinancialLedgerClick = useCallback(() => {
+    if (!farmerLedger) {
+      toast.add({ title: 'Financial ledger not found for this farmer' })
+      return
+    }
+    void navigate({
+      to: '/finances/ledgers/$id',
+      params: { id: farmerLedger.id },
+      search: { period: DEFAULT_FINANCES_PERIOD },
+    })
+  }, [farmerLedger, navigate])
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:gap-6">
       <HistoryBackButton fallbackTo="/people" alwaysFallback />
@@ -75,6 +96,7 @@ export function FarmerProfilePage() {
         stats={stats}
         statsPending={entriesPending}
         onStockLedgerClick={onStockLedgerClick}
+        onFinancialLedgerClick={onFinancialLedgerClick}
       />
 
       <FarmerProfileFilters search={search} onSearchChange={onSearchChange} />

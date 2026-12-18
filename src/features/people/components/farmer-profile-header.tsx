@@ -47,7 +47,6 @@ type BagStat = {
 
 const PLACEHOLDER_ACTIONS: ProfileAction[] = [
   { label: 'Finances', icon: WalletIcon },
-  { label: 'View Financial Ledger', icon: BookOpenIcon },
 ]
 
 function comingSoon() {
@@ -59,11 +58,13 @@ export function FarmerProfileHeader({
   stats,
   statsPending,
   onStockLedgerClick,
+  onFinancialLedgerClick,
 }: {
   farmer: FarmerDetail
   stats: FarmerStats | undefined
   statsPending: boolean
   onStockLedgerClick: () => void
+  onFinancialLedgerClick: () => void
 }) {
   const phoneDisplay = farmer.phoneNumber?.trim() || undefined
   const addressDisplay = farmer.address?.trim() || undefined
@@ -169,6 +170,16 @@ export function FarmerProfileHeader({
             </Button>
           )
         })}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={onFinancialLedgerClick}
+        >
+          <BookOpenIcon className="text-primary" aria-hidden />
+          View Financial Ledger
+        </Button>
         <Button
           type="button"
           variant="outline"
