@@ -3,6 +3,7 @@ import { toast } from '@/components/ui/toast'
 import { daybookOrgQueryKey } from '@/features/daybook/hooks/use-daybook-entries'
 import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-incoming-gate-passes'
 import { createOutgoingGatePass } from '@/features/outgoing/api'
+import { outgoingGatePassesOrgQueryKey } from '@/features/outgoing/hooks/use-outgoing-gate-passes'
 import type { CreateOutgoingGatePassInput } from '@/features/outgoing/types'
 import { farmerGatePassesOrgQueryKey } from '@/features/people/hooks/use-farmer-gate-passes'
 import { ApiError } from '@/lib/api/client'
@@ -20,6 +21,9 @@ export function useCreateOutgoingGatePass(organizationId: string | null) {
         // Source lot currentQuantity changed — refresh incoming stock.
         void queryClient.invalidateQueries({
           queryKey: incomingGatePassesOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: outgoingGatePassesOrgQueryKey(organizationId),
         })
         void queryClient.invalidateQueries({
           queryKey: daybookOrgQueryKey(organizationId),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   flexRender,
   getCoreRowModel,
@@ -48,21 +48,21 @@ import {
   selectedValuesFilterFn,
   type AdvancedStockLedgerGlobalFilter,
 } from '@/features/people/stock-ledger/utils/stock-ledger-filter-fns'
+import {
+  CLOSING_BALANCE_ROW_CLASS,
+  getCellClassName,
+  getColumnAlign,
+  getFooterClassName,
+  getHeadClassName,
+  INCOMING_TOTAL_ROW_CLASS,
+  OPENING_BALANCE_ROW_CLASS,
+  STICKY_TABLE_SCROLL_CLASS,
+  TABLE_GRID_CLASS,
+} from '@/lib/table/table-chrome'
+import { useStickyTableScroll } from '@/lib/table/use-sticky-table-scroll'
 import { cn } from '@/lib/utils'
 
 const bagFormatter = new Intl.NumberFormat('en-IN')
-
-const OPENING_BALANCE_ROW_CLASS = cn(
-  'border-0 font-semibold',
-  'bg-primary/5 hover:bg-primary/5',
-  'shadow-[inset_3px_0_0_0] shadow-primary/70',
-)
-
-const CLOSING_BALANCE_ROW_CLASS = cn(
-  'border-0 font-semibold hover:bg-transparent',
-  'bg-primary/5',
-  'shadow-[inset_3px_0_0_0] shadow-primary/70',
-)
 
 function SortIcon({ sorted }: { sorted: false | 'asc' | 'desc' }) {
   if (sorted === 'asc') return <ArrowUpIcon className="size-3.5 opacity-70" />
@@ -238,6 +238,20 @@ export function StockLedgerTable({
 
   const pageRows = isGroupingActive ? groupableRows : pagination.pageRows
 
+  const {
+    scrollRef,
+    onScroll,
+    isHeaderScrolled,
+    isFooterElevated,
+    resetScrollTop,
+  } = useStickyTableScroll({
+    deps: [pageRows.length, columns.length, pinnedRows.length],
+  })
+
+  useEffect(() => {
+    resetScrollTop()
+  }, [pagination.currentPage, resetScrollTop])
+
   const pinnedTable = useReactTable({
     data: pinnedRows,
     columns,
@@ -295,29 +309,88 @@ export function StockLedgerTable({
     )
   }, [filteredRows, gatePassRows, sectionMode, sizeColumns])
 
-  const totalBags =
-    sectionMode === 'incoming'
-      ? gatePassRows.reduce(
-          (sum, row) => sum + getStockLedgerRowBagTotal(row),
-          0,
-        )
-      : closingBalance
-
-  const visibleColumns = table.getVisibleLeafColumns()
-  const sizeIds = new Set(sizeColumns.map((size) => `size:${size}`))
-  const leadingColSpan = Math.max(
-    visibleColumns.filter(
-      (column) =>
-        !sizeIds.has(column.id) &&
-        column.id !== 'rowBags' &&
-        column.id !== 'runningTotal' &&
-        column.id !== 'remarks',
-    ).length,
-    1,
+  const outgoingRowBagsTotal = useMemo(
+    () =>
+      gatePassRows.reduce(
+        (sum, row) => sum + getStockLedgerRowBagTotal(row),
+        0,
+      ),
+    [gatePassRows],
   )
 
+  const totalBags =
+    sectionMode === 'incoming' ? outgoingRowBagsTotal : closingBalance
+
+  const visibleColumns = table.getVisibleLeafColumns()
   const footerLabel =
     sectionMode === 'incoming' ? 'Totals' : 'Closing Balance'
+  const footerRowClassName =
+    sectionMode === 'outgoing'
+      ? CLOSING_BALANCE_ROW_CLASS
+      : INCOMING_TOTAL_ROW_CLASS
+
+  const footerContentsByColumnId = useMemo(() => {
+    const contents = new Map<string, ReactNode>()
+
+    visibleColumns.forEach((column, columnIndex) => {
+      if (columnIndex === 0) {
+        contents.set(
+          column.id,
+          sectionMode === 'outgoing' ? (
+            <span className="text-primary font-semibold">{footerLabel}</span>
+          ) : (
+            <span className="font-semibold">{footerLabel}</span>
+          ),
+        )
+        return
+      }
+
+      if (column.id.startsWith('size:')) {
+        const size = column.id.slice('size:'.length)
+        contents.set(
+          column.id,
+          <span className="tabular-nums font-semibold">
+            {bagFormatter.format(footerSizeTotals[size] ?? 0)}
+          </span>,
+        )
+        return
+      }
+
+      if (column.id === 'rowBags') {
+        contents.set(
+          column.id,
+          <span className="tabular-nums font-semibold">
+            {bagFormatter.format(
+              sectionMode === 'incoming' ? totalBags : outgoingRowBagsTotal,
+            )}
+          </span>,
+        )
+        return
+      }
+
+      if (column.id === 'runningTotal') {
+        contents.set(
+          column.id,
+          <span className="tabular-nums font-semibold">
+            {bagFormatter.format(closingBalance)}
+          </span>,
+        )
+        return
+      }
+
+      contents.set(column.id, null)
+    })
+
+    return contents
+  }, [
+    closingBalance,
+    footerLabel,
+    footerSizeTotals,
+    outgoingRowBagsTotal,
+    sectionMode,
+    totalBags,
+    visibleColumns,
+  ])
 
   const pinnedTableRows = pinnedTable.getRowModel().rows
   const bodyRows = table.getRowModel().rows
@@ -343,26 +416,47 @@ export function StockLedgerTable({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
+          <div
+            ref={scrollRef}
+            onScroll={onScroll}
+            className={STICKY_TABLE_SCROLL_CLASS}
+          >
+            <Table className={TABLE_GRID_CLASS}>
+              <TableHeader
+                className={cn(
+                  'sticky top-0 z-10 [&_tr]:border-0 [&_tr]:hover:bg-transparent',
+                  isHeaderScrolled && 'shadow-border/80 shadow-[0_1px_0_0]',
+                )}
+              >
                 {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow
-                    key={headerGroup.id}
-                    className="bg-secondary hover:bg-secondary"
-                  >
+                  <TableRow key={headerGroup.id} className="border-0">
                     {headerGroup.headers.map((header) => {
+                      const meta = header.column.columnDef.meta
+                      const align = getColumnAlign(meta)
                       const canSort = header.column.getCanSort()
                       const sorted = header.column.getIsSorted()
                       return (
                         <TableHead
                           key={header.id}
-                          className="text-secondary-foreground h-11 whitespace-nowrap font-semibold"
+                          className={cn(
+                            'group/head',
+                            getHeadClassName(meta, isHeaderScrolled),
+                          )}
+                          aria-sort={
+                            sorted === 'asc'
+                              ? 'ascending'
+                              : sorted === 'desc'
+                                ? 'descending'
+                                : 'none'
+                          }
                         >
                           {header.isPlaceholder ? null : canSort ? (
                             <button
                               type="button"
-                              className="inline-flex items-center gap-1"
+                              className={cn(
+                                'inline-flex items-center gap-1',
+                                align === 'right' && 'w-full justify-end',
+                              )}
                               onClick={header.column.getToggleSortingHandler()}
                             >
                               {flexRender(
@@ -385,12 +479,12 @@ export function StockLedgerTable({
               </TableHeader>
               <TableBody className="[&_tr:last-child]:border-0">
                 {pinnedTableRows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className={getTableRowClassName(row)}
-                  >
+                  <TableRow key={row.id} className={getTableRowClassName(row)}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="align-top">
+                      <TableCell
+                        key={cell.id}
+                        className={getCellClassName(cell.column.columnDef.meta)}
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),
@@ -401,15 +495,12 @@ export function StockLedgerTable({
                 ))}
 
                 {bodyRows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className={getTableRowClassName(row)}
-                  >
+                  <TableRow key={row.id} className={getTableRowClassName(row)}>
                     {row.getVisibleCells().map((cell, cellIndex) => (
                       <TableCell
                         key={cell.id}
                         className={cn(
-                          'align-top',
+                          getCellClassName(cell.column.columnDef.meta),
                           isGroupingActive &&
                             row.depth > 0 &&
                             'bg-background/40',
@@ -430,45 +521,21 @@ export function StockLedgerTable({
                   </TableRow>
                 ))}
               </TableBody>
-              <TableFooter>
-                <TableRow className={CLOSING_BALANCE_ROW_CLASS}>
-                  <TableCell colSpan={leadingColSpan} className="font-semibold">
-                    {sectionMode === 'outgoing' ? (
-                      <span className="text-primary">{footerLabel}</span>
-                    ) : (
-                      footerLabel
-                    )}
-                  </TableCell>
-                  {sizeColumns.map((size) => {
-                    if (columnVisibility[`size:${size}`] === false) return null
-                    return (
-                      <TableCell
-                        key={size}
-                        className="tabular-nums font-semibold"
-                      >
-                        {bagFormatter.format(footerSizeTotals[size] ?? 0)}
-                      </TableCell>
-                    )
-                  })}
-                  {columnVisibility.rowBags !== false ? (
-                    <TableCell className="tabular-nums font-semibold">
-                      {bagFormatter.format(
-                        sectionMode === 'incoming'
-                          ? totalBags
-                          : gatePassRows.reduce(
-                              (sum, row) =>
-                                sum + getStockLedgerRowBagTotal(row),
-                              0,
-                            ),
-                      )}
+              <TableFooter
+                className={cn(
+                  'sticky bottom-0 z-10 border-t-0 backdrop-blur-sm supports-backdrop-filter:bg-transparent',
+                  isFooterElevated && 'shadow-border/80 shadow-[0_-1px_0_0]',
+                )}
+              >
+                <TableRow className={footerRowClassName}>
+                  {visibleColumns.map((column) => (
+                    <TableCell
+                      key={column.id}
+                      className={getFooterClassName(column.columnDef.meta)}
+                    >
+                      {footerContentsByColumnId.get(column.id)}
                     </TableCell>
-                  ) : null}
-                  {columnVisibility.runningTotal !== false ? (
-                    <TableCell className="tabular-nums font-semibold">
-                      {bagFormatter.format(closingBalance)}
-                    </TableCell>
-                  ) : null}
-                  {columnVisibility.remarks !== false ? <TableCell /> : null}
+                  ))}
                 </TableRow>
               </TableFooter>
             </Table>

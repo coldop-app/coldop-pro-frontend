@@ -70,7 +70,7 @@ export function TwoColumnAmountTable({
         <TableHeader className="border-border bg-muted/50 border-b">
           <TableRow className="hover:bg-transparent">
             <TableHead className="text-muted-foreground h-10 px-3 font-medium">{leftTitle}</TableHead>
-            <TableHead className="border-border text-muted-foreground h-10 border-r border-dashed px-3 text-right font-medium">
+            <TableHead className="border-border text-muted-foreground h-10 border-l border-dashed px-3 text-right font-medium">
               Amount
             </TableHead>
             <TableHead className="text-muted-foreground h-10 px-3 font-medium">{rightTitle}</TableHead>
@@ -89,7 +89,7 @@ export function TwoColumnAmountTable({
                 className="border-border hover:bg-muted/50 border-b"
               >
                 <LabelCell row={left} />
-                <AmountCell row={left} className="border-border border-r border-dashed" />
+                <AmountCell row={left} className="border-border border-l border-dashed" />
                 <LabelCell row={right} />
                 <AmountCell row={right} />
               </TableRow>
@@ -98,7 +98,7 @@ export function TwoColumnAmountTable({
           {leftTotal != null && rightTotal != null ? (
             <TableRow className="border-border bg-muted/50 hover:bg-muted/50 border-t-2 font-medium">
               <TableCell className="px-3 py-3">{leftTotalLabel}</TableCell>
-              <TableCell className="border-border border-r border-dashed px-3 py-3 text-right tabular-nums">
+              <TableCell className="border-border border-l border-dashed px-3 py-3 text-right tabular-nums">
                 {formatAmount(leftTotal)}
               </TableCell>
               <TableCell className="px-3 py-3">{rightTotalLabel}</TableCell>

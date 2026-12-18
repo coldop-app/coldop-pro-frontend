@@ -20,7 +20,7 @@ type TradingPlViewProps = {
   period: FinancesPeriod
 }
 
-const dividerClass = 'border-border border-r border-dashed'
+const dividerClass = 'border-border border-l border-dashed'
 
 function ParticularCell({ row, period }: { row?: TradingPlRow; period: FinancesPeriod }) {
   return (

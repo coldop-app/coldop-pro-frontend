@@ -1,18 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PageContent } from '@/components/layout/page-content'
+import { OutgoingReportPage } from '@/features/outgoing-report/components/outgoing-report-page'
 
 export const Route = createFileRoute('/_authenticated/reports/outgoing')({
-  component: OutgoingReportPage,
+  component: OutgoingReportRoute,
 })
 
-function OutgoingReportPage() {
+function OutgoingReportRoute() {
   return (
-    <PageContent className="bg-muted">
-      <h1 className="text-lg font-medium tracking-tight">Outgoing report</h1>
-      <div
-        aria-hidden
-        className="bg-card min-h-64 flex-1 rounded-xl ring-1 ring-foreground/5"
-      />
+    <PageContent className="w-full min-w-0">
+      <OutgoingReportPage />
     </PageContent>
   )
 }

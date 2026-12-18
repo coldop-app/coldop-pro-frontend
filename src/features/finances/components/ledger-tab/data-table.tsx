@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
 
@@ -14,15 +14,18 @@ import {
 import { LedgerBalance, LedgerKindBadge } from '@/features/finances/components/ledger-tab/ledger-badges'
 import { ListPaginationFooter } from '@/features/finances/components/list-pagination-footer'
 import {
-  cellClassName,
-  headClassName,
+  getCellClassName,
+  getHeadClassName,
+  STICKY_TABLE_SCROLL_CLASS,
   TABLE_GRID_CLASS,
+  type TableColumnMeta,
 } from '@/features/finances/components/table-styles'
 import { PAGE_SIZE_OPTIONS, usePagination } from '@/features/finances/hooks/use-pagination'
 import { canDeleteLedger } from '@/features/finances/mappers/map-ledger'
 import type { FinancesPeriod } from '@/features/finances/search'
 import { formatBalance } from '@/features/finances/shared/format-currency'
 import type { Ledger } from '@/features/finances/types'
+import { useStickyTableScroll } from '@/lib/table/use-sticky-table-scroll'
 import { cn } from '@/lib/utils'
 
 type DataTableProps = {
@@ -31,6 +34,17 @@ type DataTableProps = {
   period: FinancesPeriod
   onEdit: (ledger: Ledger) => void
   onDelete: (ledger: Ledger) => void
+}
+
+const META = {
+  name: { wrap: true } satisfies TableColumnMeta,
+  type: { compact: true } satisfies TableColumnMeta,
+  subType: { wrap: true } satisfies TableColumnMeta,
+  category: { compact: true } satisfies TableColumnMeta,
+  opening: { align: 'right', numeric: true } satisfies TableColumnMeta,
+  balance: { align: 'right', numeric: true } satisfies TableColumnMeta,
+  kind: { compact: true } satisfies TableColumnMeta,
+  actions: { compact: true } satisfies TableColumnMeta,
 }
 
 export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTableProps) {
@@ -44,40 +58,78 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
   }, [data, sortDir])
 
   const pagination = usePagination(sorted, `${resetKey}|${sortDir}`)
+  const {
+    scrollRef,
+    onScroll,
+    isHeaderScrolled,
+    resetScrollTop,
+  } = useStickyTableScroll({ deps: [pagination.pageRows.length] })
+
+  useEffect(() => {
+    resetScrollTop()
+  }, [pagination.currentPage, resetScrollTop])
+
   const SortIcon = sortDir === 'asc' ? ArrowUp : ArrowDown
+  const hasDataRows = pagination.pageRows.length > 0
 
   return (
     <div className="border-border bg-card min-w-0 overflow-hidden rounded-xl border">
-      <div className="max-h-[min(70vh,42rem)] overflow-auto">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className={STICKY_TABLE_SCROLL_CLASS}
+      >
         <Table className={TABLE_GRID_CLASS}>
-          <TableHeader className="sticky top-0 z-10">
-            <TableRow className="border-0 hover:bg-transparent">
-              <TableHead className={headClassName}>
+          <TableHeader
+            className={cn(
+              'sticky top-0 z-10 [&_tr]:border-0 [&_tr]:hover:bg-transparent',
+              isHeaderScrolled && 'shadow-border/80 shadow-[0_1px_0_0]',
+            )}
+          >
+            <TableRow className="border-0">
+              <TableHead className={getHeadClassName(META.name, isHeaderScrolled)}>
                 <button
                   type="button"
                   className="inline-flex items-center gap-1"
-                  onClick={() => setSortDir((current) => (current === 'asc' ? 'desc' : 'asc'))}
+                  onClick={() =>
+                    setSortDir((current) => (current === 'asc' ? 'desc' : 'asc'))
+                  }
                 >
                   Name
                   <SortIcon className="size-3.5" />
                 </button>
               </TableHead>
-              <TableHead className={headClassName}>Type</TableHead>
-              <TableHead className={headClassName}>Sub-Type</TableHead>
-              <TableHead className={headClassName}>Category</TableHead>
-              <TableHead className={cn(headClassName, 'text-right')}>Opening Balance</TableHead>
-              <TableHead className={cn(headClassName, 'text-right')}>Balance</TableHead>
-              <TableHead className={headClassName}>Kind</TableHead>
-              <TableHead className={headClassName}>
+              <TableHead className={getHeadClassName(META.type, isHeaderScrolled)}>
+                Type
+              </TableHead>
+              <TableHead className={getHeadClassName(META.subType, isHeaderScrolled)}>
+                Sub-Type
+              </TableHead>
+              <TableHead className={getHeadClassName(META.category, isHeaderScrolled)}>
+                Category
+              </TableHead>
+              <TableHead className={getHeadClassName(META.opening, isHeaderScrolled)}>
+                Opening Balance
+              </TableHead>
+              <TableHead className={getHeadClassName(META.balance, isHeaderScrolled)}>
+                Balance
+              </TableHead>
+              <TableHead className={getHeadClassName(META.kind, isHeaderScrolled)}>
+                Kind
+              </TableHead>
+              <TableHead className={getHeadClassName(META.actions, isHeaderScrolled)}>
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {pagination.pageRows.length > 0 ? (
+          <TableBody className="[&_tr:last-child]:border-0">
+            {hasDataRows ? (
               pagination.pageRows.map((ledger) => (
-                <TableRow key={ledger.id} className="hover:bg-muted/30 bg-background border-0">
-                  <TableCell className={cn(cellClassName, 'whitespace-normal')}>
+                <TableRow
+                  key={ledger.id}
+                  className="even:bg-muted/20 hover:bg-muted/40 border-0"
+                >
+                  <TableCell className={getCellClassName(META.name)}>
                     <Link
                       to="/finances/ledgers/$id"
                       params={{ id: ledger.id }}
@@ -87,23 +139,32 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
                       {ledger.name}
                     </Link>
                   </TableCell>
-                  <TableCell className={cellClassName}>{ledger.type}</TableCell>
-                  <TableCell className={cn(cellClassName, 'whitespace-normal')}>
+                  <TableCell className={getCellClassName(META.type)}>
+                    {ledger.type}
+                  </TableCell>
+                  <TableCell className={getCellClassName(META.subType)}>
                     {ledger.subType}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'max-w-40 truncate')}>
+                  <TableCell
+                    className={cn(getCellClassName(META.category), 'max-w-40 truncate')}
+                  >
                     {ledger.category}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'text-muted-foreground text-right tabular-nums')}>
+                  <TableCell
+                    className={cn(
+                      getCellClassName(META.opening),
+                      'text-muted-foreground',
+                    )}
+                  >
                     {formatBalance(ledger.openingBalance, ledger.openingBalanceSide)}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'text-right')}>
+                  <TableCell className={getCellClassName(META.balance)}>
                     <LedgerBalance ledger={ledger} />
                   </TableCell>
-                  <TableCell className={cellClassName}>
+                  <TableCell className={getCellClassName(META.kind)}>
                     <LedgerKindBadge ledger={ledger} />
                   </TableCell>
-                  <TableCell className={cellClassName}>
+                  <TableCell className={getCellClassName(META.actions)}>
                     <div className="flex items-center gap-0.5">
                       <Button
                         type="button"
@@ -131,7 +192,10 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
               ))
             ) : (
               <TableRow className="border-0">
-                <TableCell colSpan={8} className="text-muted-foreground h-32 text-center text-sm">
+                <TableCell
+                  colSpan={8}
+                  className="text-muted-foreground h-32 text-center text-sm"
+                >
                   No ledgers found.
                 </TableCell>
               </TableRow>
@@ -140,7 +204,7 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
         </Table>
       </div>
 
-      {pagination.pageRows.length > 0 ? (
+      {hasDataRows ? (
         <ListPaginationFooter
           rangeStart={pagination.rangeStart}
           rangeEnd={pagination.rangeEnd}

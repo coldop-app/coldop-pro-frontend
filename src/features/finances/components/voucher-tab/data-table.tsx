@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 
 import {
@@ -11,15 +11,18 @@ import {
 } from '@/components/ui/table'
 import { ListPaginationFooter } from '@/features/finances/components/list-pagination-footer'
 import {
-  cellClassName,
-  headClassName,
+  getCellClassName,
+  getHeadClassName,
+  STICKY_TABLE_SCROLL_CLASS,
   TABLE_GRID_CLASS,
+  type TableColumnMeta,
 } from '@/features/finances/components/table-styles'
 import { VoucherRowActions } from '@/features/finances/components/voucher-tab/voucher-row-actions'
 import { PAGE_SIZE_OPTIONS, usePagination } from '@/features/finances/hooks/use-pagination'
 import { formatDateKey } from '@/features/finances/shared/date-keys'
 import { formatInr } from '@/features/finances/shared/format-currency'
 import type { Voucher } from '@/features/finances/types'
+import { useStickyTableScroll } from '@/lib/table/use-sticky-table-scroll'
 import { cn } from '@/lib/utils'
 
 type SortKey = 'date' | 'amount' | 'voucherNo'
@@ -31,6 +34,15 @@ type DataTableProps = {
   resetKey: string
   onEdit: (voucher: Voucher) => void
   onCancel: (voucher: Voucher) => void
+}
+
+const META = {
+  voucherNo: { mono: true, compact: true } satisfies TableColumnMeta,
+  date: { compact: true } satisfies TableColumnMeta,
+  party: { wrap: true } satisfies TableColumnMeta,
+  amount: { align: 'right', numeric: true } satisfies TableColumnMeta,
+  narration: { wrap: true } satisfies TableColumnMeta,
+  actions: { compact: true } satisfies TableColumnMeta,
 }
 
 function SortButton({
@@ -64,7 +76,9 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
     return [...data].sort((a, b) => {
       let cmp = 0
       if (sortKey === 'date') {
-        cmp = a.date.localeCompare(b.date) || a.voucherNo.localeCompare(b.voucherNo, 'en', { numeric: true })
+        cmp =
+          a.date.localeCompare(b.date) ||
+          a.voucherNo.localeCompare(b.voucherNo, 'en', { numeric: true })
       } else if (sortKey === 'amount') {
         cmp = a.amount - b.amount
       } else {
@@ -75,6 +89,16 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
   }, [data, sortDir, sortKey])
 
   const pagination = usePagination(sorted, `${resetKey}|${sortKey}|${sortDir}`)
+  const {
+    scrollRef,
+    onScroll,
+    isHeaderScrolled,
+    resetScrollTop,
+  } = useStickyTableScroll({ deps: [pagination.pageRows.length] })
+
+  useEffect(() => {
+    resetScrollTop()
+  }, [pagination.currentPage, resetScrollTop])
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
@@ -85,13 +109,24 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
     setSortDir(key === 'date' ? 'desc' : 'asc')
   }
 
+  const hasDataRows = pagination.pageRows.length > 0
+
   return (
     <div className="border-border bg-card min-w-0 overflow-hidden rounded-xl border">
-      <div className="max-h-[min(70vh,42rem)] overflow-auto">
+      <div
+        ref={scrollRef}
+        onScroll={onScroll}
+        className={STICKY_TABLE_SCROLL_CLASS}
+      >
         <Table className={TABLE_GRID_CLASS}>
-          <TableHeader className="sticky top-0 z-10">
-            <TableRow className="border-0 hover:bg-transparent">
-              <TableHead className={headClassName}>
+          <TableHeader
+            className={cn(
+              'sticky top-0 z-10 [&_tr]:border-0 [&_tr]:hover:bg-transparent',
+              isHeaderScrolled && 'shadow-border/80 shadow-[0_1px_0_0]',
+            )}
+          >
+            <TableRow className="border-0">
+              <TableHead className={getHeadClassName(META.voucherNo, isHeaderScrolled)}>
                 <SortButton
                   column="voucherNo"
                   label="Voucher No."
@@ -100,7 +135,7 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
                   onToggle={toggleSort}
                 />
               </TableHead>
-              <TableHead className={headClassName}>
+              <TableHead className={getHeadClassName(META.date, isHeaderScrolled)}>
                 <SortButton
                   column="date"
                   label="Date"
@@ -109,9 +144,13 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
                   onToggle={toggleSort}
                 />
               </TableHead>
-              <TableHead className={headClassName}>Debit</TableHead>
-              <TableHead className={headClassName}>Credit</TableHead>
-              <TableHead className={cn(headClassName, 'text-right')}>
+              <TableHead className={getHeadClassName(META.party, isHeaderScrolled)}>
+                Debit
+              </TableHead>
+              <TableHead className={getHeadClassName(META.party, isHeaderScrolled)}>
+                Credit
+              </TableHead>
+              <TableHead className={getHeadClassName(META.amount, isHeaderScrolled)}>
                 <SortButton
                   column="amount"
                   label="Amount"
@@ -120,35 +159,49 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
                   onToggle={toggleSort}
                 />
               </TableHead>
-              <TableHead className={headClassName}>Narration</TableHead>
-              <TableHead className={headClassName}>
+              <TableHead className={getHeadClassName(META.narration, isHeaderScrolled)}>
+                Narration
+              </TableHead>
+              <TableHead className={getHeadClassName(META.actions, isHeaderScrolled)}>
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {pagination.pageRows.length > 0 ? (
+          <TableBody className="[&_tr:last-child]:border-0">
+            {hasDataRows ? (
               pagination.pageRows.map((voucher) => (
-                <TableRow key={voucher.id} className="hover:bg-muted/30 bg-background border-0">
-                  <TableCell className={cn(cellClassName, 'font-mono')}>{voucher.voucherNo}</TableCell>
-                  <TableCell className={cn(cellClassName, 'font-semibold tabular-nums')}>
+                <TableRow
+                  key={voucher.id}
+                  className="even:bg-muted/20 hover:bg-muted/40 border-0"
+                >
+                  <TableCell className={getCellClassName(META.voucherNo)}>
+                    {voucher.voucherNo}
+                  </TableCell>
+                  <TableCell
+                    className={cn(getCellClassName(META.date), 'font-semibold')}
+                  >
                     {formatDateKey(voucher.date)}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'max-w-48 whitespace-normal')}>
+                  <TableCell className={getCellClassName(META.party)}>
                     {voucher.debit}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'max-w-48 whitespace-normal')}>
+                  <TableCell className={getCellClassName(META.party)}>
                     {voucher.credit}
                   </TableCell>
-                  <TableCell className={cn(cellClassName, 'text-right font-semibold tabular-nums')}>
+                  <TableCell
+                    className={cn(getCellClassName(META.amount), 'font-semibold')}
+                  >
                     {formatInr(voucher.amount)}
                   </TableCell>
                   <TableCell
-                    className={cn(cellClassName, 'text-muted-foreground max-w-64 whitespace-normal')}
+                    className={cn(
+                      getCellClassName(META.narration),
+                      'text-muted-foreground',
+                    )}
                   >
                     {voucher.narration}
                   </TableCell>
-                  <TableCell className={cellClassName}>
+                  <TableCell className={getCellClassName(META.actions)}>
                     <VoucherRowActions
                       voucher={voucher}
                       size="icon"
@@ -160,7 +213,10 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
               ))
             ) : (
               <TableRow className="border-0">
-                <TableCell colSpan={7} className="text-muted-foreground h-32 text-center text-sm">
+                <TableCell
+                  colSpan={7}
+                  className="text-muted-foreground h-32 text-center text-sm"
+                >
                   No vouchers found.
                 </TableCell>
               </TableRow>
@@ -169,7 +225,7 @@ export function DataTable({ data, resetKey, onEdit, onCancel }: DataTableProps) 
         </Table>
       </div>
 
-      {pagination.pageRows.length > 0 ? (
+      {hasDataRows ? (
         <ListPaginationFooter
           rangeStart={pagination.rangeStart}
           rangeEnd={pagination.rangeEnd}

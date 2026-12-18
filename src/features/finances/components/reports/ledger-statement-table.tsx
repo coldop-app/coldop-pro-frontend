@@ -47,23 +47,37 @@ export function LedgerStatementTable({ statement, groupByDate = true }: LedgerSt
   }
 
   return (
-    <div className="border-border overflow-hidden rounded-lg border">
-      <div className="max-h-[min(70vh,42rem)] overflow-auto">
+    <div className="border-border relative w-full overflow-hidden rounded-lg border">
+      <div className="overflow-auto">
         <Table className="w-full min-w-2xl text-sm">
-          <TableHeader className="bg-muted/50 sticky top-0 z-10">
+          <TableHeader className="border-border bg-muted/50 border-b">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-10 px-3">Date</TableHead>
-              <TableHead className="h-10 px-3">Voucher No.</TableHead>
-              <TableHead className="h-10 px-3">Particulars</TableHead>
-              <TableHead className="h-10 px-3 text-right">Debit</TableHead>
-              <TableHead className="h-10 px-3 text-right">Credit</TableHead>
-              <TableHead className="h-10 px-3 text-right">Balance</TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 font-medium">
+                Date
+              </TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 font-medium">
+                Voucher No.
+              </TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 font-medium">
+                Particulars
+              </TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 text-right font-medium">
+                Debit
+              </TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 text-right font-medium">
+                Credit
+              </TableHead>
+              <TableHead className="text-muted-foreground h-10 px-3 text-right font-medium">
+                Balance
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {hasOpening ? (
-              <TableRow className="bg-muted/30 hover:bg-muted/30">
-                <TableCell className="px-3 py-2.5 tabular-nums">{formatDateKey(statement.from)}</TableCell>
+              <TableRow className="border-border hover:bg-muted/50 border-b">
+                <TableCell className="px-3 py-2.5 tabular-nums">
+                  {formatDateKey(statement.from)}
+                </TableCell>
                 <TableCell className="px-3 py-2.5 font-mono">OB</TableCell>
                 <TableCell className="px-3 py-2.5 font-medium">Opening Balance</TableCell>
                 <TableCell className="px-3 py-2.5 text-right tabular-nums">
@@ -112,7 +126,7 @@ export function LedgerStatementTable({ statement, groupByDate = true }: LedgerSt
           </TableBody>
           {entries.length > 0 ? (
             <TableFooter>
-              <TableRow className="hover:bg-transparent">
+              <TableRow className="border-border bg-muted/50 hover:bg-muted/50 border-t-2 font-medium">
                 <TableCell colSpan={3} className="px-3 py-2.5 font-medium">
                   Period total
                 </TableCell>
@@ -171,7 +185,7 @@ function DateGroupRows({
 }) {
   return (
     <>
-      <TableRow className="bg-muted/40 hover:bg-muted/50 font-medium">
+      <TableRow className="border-border bg-muted/50 hover:bg-muted/50 border-b font-medium">
         <TableCell className="px-3 py-2.5" colSpan={3}>
           <button
             type="button"
@@ -208,7 +222,12 @@ function EntryRow({ entry, showDate }: { entry: LedgerStatementEntry; showDate: 
   const particulars = `${isDebit ? 'To' : 'By'} ${entry.counterpartyName ?? '—'}`
 
   return (
-    <TableRow className={cn(!showDate && 'bg-muted/10')}>
+    <TableRow
+      className={cn(
+        'border-border hover:bg-muted/50 border-b',
+        !showDate && 'bg-muted/10',
+      )}
+    >
       <TableCell className="px-3 py-2.5 tabular-nums">
         {showDate ? formatDateKey(entry.date) : ''}
       </TableCell>

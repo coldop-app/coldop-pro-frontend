@@ -67,10 +67,7 @@ function formatSizeCell(
 
   return [
     bagFormatter.format(quantity),
-    ...lines.map(
-      (line) =>
-        `(${bagFormatter.format(line.quantity)} · ${line.locationLabel})`,
-    ),
+    ...lines.map((line) => `(${line.locationLabel})`),
   ].join('\n')
 }
 

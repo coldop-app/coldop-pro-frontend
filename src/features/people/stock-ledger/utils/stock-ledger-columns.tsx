@@ -78,7 +78,7 @@ function SizeCell({
           key={`${line.locationLabel}-${line.quantity}`}
           className="text-muted-foreground text-[11px] leading-tight"
         >
-          ({formatBags(line.quantity)} · {line.locationLabel})
+          ({line.locationLabel})
         </p>
       ))}
     </div>
@@ -161,7 +161,7 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Gate pass number' },
+      meta: { mono: true, numeric: true, filterLabel: 'Gate pass number' },
       cell: ({ row }) => {
         if (row.original.kind === 'opening-balance') {
           return <span className="text-muted-foreground">—</span>
@@ -187,7 +187,12 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Manual parchi number' },
+      meta: {
+        mono: true,
+        compact: true,
+        numeric: true,
+        filterLabel: 'Manual parchi number',
+      },
       cell: ({ row }) =>
         row.original.entry?.manualParchiNumber?.trim() || '—',
     },
@@ -204,7 +209,7 @@ export function getStockLedgerColumns({
       enableGrouping: true,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Variety' },
+      meta: { groupable: true, wrap: true, filterLabel: 'Variety' },
       cell: ({ row }) => <VarietyCell row={row.original} />,
     },
   ]
@@ -221,7 +226,7 @@ export function getStockLedgerColumns({
       enableGrouping: true,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Stock filter' },
+      meta: { groupable: true, filterLabel: 'Stock filter' },
       cell: ({ row }) => {
         if (row.original.kind === 'opening-balance' || !row.original.entry) {
           return '—'
@@ -242,7 +247,7 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Marka' },
+      meta: { compact: true, filterLabel: 'Marka' },
       cell: ({ row }) => {
         if (row.original.kind === 'opening-balance' || !row.original.entry) {
           return '—'
@@ -252,7 +257,7 @@ export function getStockLedgerColumns({
     })
   }
 
-  for (const size of sizeColumns) {
+  sizeColumns.forEach((size, index) => {
     columns.push({
       id: `size:${size}`,
       header: size,
@@ -260,7 +265,12 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: 'sum',
       aggregatedCell: ({ getValue }) => <AggregatedSumCell value={getValue()} />,
-      meta: { filterLabel: size },
+      meta: {
+        align: 'right',
+        numeric: true,
+        groupStart: index === 0,
+        filterLabel: size,
+      },
       cell: ({ row }) => (
         <SizeCell
           row={row.original}
@@ -269,7 +279,7 @@ export function getStockLedgerColumns({
         />
       ),
     })
-  }
+  })
 
   columns.push(
     {
@@ -279,7 +289,7 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: 'sum',
       aggregatedCell: ({ getValue }) => <AggregatedSumCell value={getValue()} />,
-      meta: { filterLabel: 'Total bags' },
+      meta: { align: 'right', numeric: true, filterLabel: 'Total bags' },
       cell: ({ row }) => {
         const total = getStockLedgerRowBagTotal(row.original)
         if (row.original.kind === 'opening-balance') {
@@ -305,7 +315,7 @@ export function getStockLedgerColumns({
       filterFn: selectedValuesFilterFn,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Cumulative total' },
+      meta: { align: 'right', numeric: true, filterLabel: 'Cumulative total' },
       cell: ({ row }) => (
         <span className="tabular-nums font-semibold">
           {formatBags(row.original.runningTotal)}
@@ -323,7 +333,7 @@ export function getStockLedgerColumns({
       enableGrouping: true,
       aggregationFn: () => null,
       aggregatedCell: () => null,
-      meta: { filterLabel: 'Remarks' },
+      meta: { wrap: true, filterLabel: 'Remarks' },
       cell: ({ row }) => {
         if (row.original.kind === 'opening-balance') return '—'
         return row.original.entry?.remarks?.trim() || '—'
