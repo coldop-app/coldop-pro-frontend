@@ -1,4 +1,4 @@
-import { BAG_SIZES, BAG_TYPES, DEFAULT_BAG_TYPE } from '@/lib/constants'
+import { BAG_SIZES } from '@/lib/constants'
 import type { ShedGradingSourceKind } from '@/features/shed/types'
 
 export type ShedGradingSelectedSource = {
@@ -10,9 +10,6 @@ export type ShedGradingQuantityRow = {
   size: string
   isExtra: boolean
   qty: number | undefined
-  bagType: (typeof BAG_TYPES)[number]
-  /** Kg per bag (form); converted to total kg on submit. */
-  weight: number | undefined
 }
 
 export type ShedGradingFormValues = {
@@ -28,8 +25,8 @@ export type ShedGradingFormValues = {
   remarks: string
 }
 
-export const JUTE_BAG_WEIGHT = 0.7
-export const LENO_BAG_WEIGHT = 0.06
+/** Graded bags are packed to a standard 50 kg. */
+export const GRADING_KG_PER_BAG = 50
 
 export function createDefaultGradingQuantities(
   bagSizes: readonly string[] = BAG_SIZES,
@@ -38,8 +35,6 @@ export function createDefaultGradingQuantities(
     size,
     isExtra: false,
     qty: undefined,
-    bagType: DEFAULT_BAG_TYPE,
-    weight: undefined,
   }))
 }
 
@@ -48,8 +43,6 @@ export function createEmptyGradingQuantityRow(): ShedGradingQuantityRow {
     size: '',
     isExtra: true,
     qty: undefined,
-    bagType: DEFAULT_BAG_TYPE,
-    weight: undefined,
   }
 }
 
@@ -70,20 +63,12 @@ export function createInitialShedGradingValues(
   }
 }
 
-export function getBagWeightKg(bagType: string) {
-  return bagType === 'LENO' ? LENO_BAG_WEIGHT : JUTE_BAG_WEIGHT
+export function gradingRowWeightKg(row: ShedGradingQuantityRow) {
+  return (row.qty ?? 0) * GRADING_KG_PER_BAG
 }
 
 export function gradingTotalWeightKg(rows: readonly ShedGradingQuantityRow[]) {
-  return rows.reduce((sum, row) => sum + (row.qty ?? 0) * (row.weight ?? 0), 0)
-}
-
-export function gradingRowBagWeightKg(row: ShedGradingQuantityRow) {
-  return (row.qty ?? 0) * getBagWeightKg(row.bagType)
-}
-
-export function gradingRowNetProductKg(row: ShedGradingQuantityRow) {
-  return (row.qty ?? 0) * (row.weight ?? 0) - gradingRowBagWeightKg(row)
+  return rows.reduce((sum, row) => sum + gradingRowWeightKg(row), 0)
 }
 
 export function getActiveGradingQuantityRows(quantities: ShedGradingQuantityRow[]) {

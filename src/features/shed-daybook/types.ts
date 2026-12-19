@@ -83,6 +83,22 @@ export type ShedGatePassCardKind =
   | 'shed-grading'
   | 'shed-dispatch'
 
+export type ShedGradingCardInputLine = {
+  id: string
+  sourcePassNumber: number
+  sourceKind: 'storage_to_shed' | 'direct_entry_to_shed'
+  sizeLabel: string
+  quantityTaken: number
+  weightTaken: number | null
+}
+
+export type ShedGradingCardOutputLine = {
+  id: string
+  sizeLabel: string
+  quantity: number
+  weight: number | null
+}
+
 export type ShedGatePassCardView = {
   id: string
   kind: ShedGatePassCardKind
@@ -110,7 +126,14 @@ export type ShedGatePassCardView = {
     inputQuantity: number
     outputQuantity: number
     wastageQuantity: number
+    inputWeight: number | null
+    outputWeight: number | null
+    wastageWeight: number | null
   }
+  /** Source lots consumed by grading. Present when kind is shed-grading. */
+  gradingInputs?: ShedGradingCardInputLine[]
+  /** Graded output lots restocked after grading. Present when kind is shed-grading. */
+  gradingOutputs?: ShedGradingCardOutputLine[]
   /** Dispatch-only truck / route summary. */
   dispatchMeta?: {
     truckNumber: string

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSelector } from '@tanstack/react-form'
 import { HistoryBackButton } from '@/components/layout/history-back-button'
 import type { ComboboxOption } from '@/components/searchable-option-combobox'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,7 @@ import {
   type DispatchStepId,
 } from '@/features/shed/dispatch-wizard/schema'
 import { useCreateShedDispatch } from '@/features/shed/hooks/use-create-shed-dispatch'
+import { useEligibleShedDispatchLots } from '@/features/shed/hooks/use-eligible-shed-dispatch-lots'
 import { useNextShedDispatchNumber } from '@/features/shed/hooks/use-next-shed-dispatch-number'
 import {
   createDefaultShedDispatchBagLines,
@@ -49,6 +51,7 @@ import type {
   ShedDispatchAllocationProposal,
   ProposeShedDispatchAllocationsResult,
 } from '@/features/shed/types'
+import { buildShedDispatchStockSummary } from '@/features/shed/utils/build-shed-dispatch-stock-summary'
 import { mergeFifoAllocationsOntoEligibleLots } from '@/features/shed/utils/merge-fifo-allocations'
 import {
   allocationTotalsMatchBagLines,
@@ -191,6 +194,21 @@ function ShedDispatchWizardLoaded({
       (selectedCommodity.varieties ?? []).filter((variety) => variety.active),
     )
   }, [selectedCommodity])
+
+  const dispatchKind = useSelector(form.store, (state) => state.values.dispatchKind)
+  const farmerAccountId = useSelector(
+    form.store,
+    (state) => state.values.farmerAccountId,
+  )
+  const eligibleLotsQuery = useEligibleShedDispatchLots(
+    organizationId,
+    dispatchKind,
+    farmerAccountId,
+  )
+  const stockSummary = useMemo(() => {
+    if (!eligibleLotsQuery.data) return null
+    return buildShedDispatchStockSummary(eligibleLotsQuery.data, bagSizeDefs)
+  }, [bagSizeDefs, eligibleLotsQuery.data])
 
   const activeStep: DispatchStepId = step ?? 'details'
   const activeStepIndex = DISPATCH_STEPS.indexOf(activeStep)
@@ -451,6 +469,15 @@ function ShedDispatchWizardLoaded({
                     }}
                     farmerOptions={farmerOptions}
                     varietyOptions={varietyOptions}
+                    stockSummary={stockSummary}
+                    stockSummaryLoading={
+                      eligibleLotsQuery.isPending &&
+                      eligibleLotsQuery.fetchStatus !== 'idle'
+                    }
+                    stockSummaryError={eligibleLotsQuery.error}
+                    onRetryStockSummary={() => {
+                      void eligibleLotsQuery.refetch()
+                    }}
                     onDispatchKindChange={() => {
                       setAllocations([])
                       setShortfalls([])

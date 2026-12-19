@@ -13,6 +13,7 @@ import { FormStepper } from '@/components/ui/form-stepper'
 import { HistoryBackButton } from '@/components/layout/history-back-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ComboboxOption } from '@/components/searchable-option-combobox'
+import { labourChargesFromForm } from '@/features/incoming/wizard/charges-form'
 import { CreateShedFormSkeleton } from '@/features/shed/components/create-shed-form-skeleton'
 import { useCreateStorageToShed } from '@/features/shed/hooks/use-create-storage-to-shed'
 import { useNextStorageToShedNumber } from '@/features/shed/hooks/use-next-storage-to-shed-number'
@@ -270,9 +271,7 @@ function ShedWizardForm({
       try {
         const options = {
           visiblePasses,
-          labourThekedarLedgerId:
-            chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-          chargeIds,
+          labourCharges: labourChargesFromForm(payload.charges, chargeIds),
           recoverChargeIds,
         }
         if (isEdit && editGatePass) {

@@ -37,7 +37,12 @@ import {
   buildMarkaLotNumber,
   shouldReplaceLotNumber,
 } from '@/features/incoming/utils/marka-lot-number';
-import type { FarmerStorageLink } from '@/features/people/types';
+import {
+  billingAmount,
+  billingQuantity,
+  lotTotalsFromQuantities,
+} from '@/features/incoming/wizard/charge-amount';
+import type { FarmerStorageLink, RateUnit } from '@/features/people/types';
 import type { ChamberWithFloors } from '@/features/settings/types';
 import { formatInr } from '@/features/finances/shared/format-currency';
 import { numericInputProps, normalizeUppercase, parseOptionalNumber } from '@/lib/form-utils';
@@ -781,14 +786,17 @@ export function IncomingQuantitiesSection({
           farmerAccountId: state.values.gatePass.farmerAccountId,
         })}
         children={({ quantities, farmerAccountId }) => {
-          const totalBags = quantities.reduce((sum, row) => sum + (row.qty ?? 0), 0);
-          const totalWeight = quantities.reduce((sum, row) => sum + (row.weight ?? 0), 0);
+          const totals = lotTotalsFromQuantities(quantities);
+          const totalBags = totals.bags;
+          const totalWeight = totals.weight;
           const selectedFarmer = farmerStorageLinks.find(
             (link) => link._id === farmerAccountId,
           );
           const costPerBag = selectedFarmer?.costPerBag;
+          const rateUnit: RateUnit = selectedFarmer?.rateUnit ?? 'bag';
           const showTotalRent = Boolean(farmerAccountId) && typeof costPerBag === 'number';
-          const totalRent = showTotalRent ? totalBags * costPerBag : 0;
+          const totalRent = showTotalRent ? billingAmount(costPerBag, rateUnit, totals) : 0;
+          const rentQuantity = billingQuantity(rateUnit, totals);
 
           return (
             <div className="divide-border border-border bg-muted/30 mt-4 divide-y rounded-lg border">
@@ -814,7 +822,7 @@ export function IncomingQuantitiesSection({
                       {formatInr(totalRent)}
                     </span>
                     <span className="text-muted-foreground mt-0.5 block text-xs tabular-nums">
-                      ({totalBags.toLocaleString('en-IN')} × {formatInr(costPerBag)})
+                      ({rentQuantity.toLocaleString('en-IN')} {rateUnit} × {formatInr(costPerBag)})
                     </span>
                   </div>
                 </div>

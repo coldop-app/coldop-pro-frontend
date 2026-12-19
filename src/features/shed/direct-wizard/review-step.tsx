@@ -4,6 +4,7 @@ import {
   chargeRateUnitLabel,
   type LotTotals,
 } from '@/features/incoming/wizard/charge-amount'
+import { labourChargeThekedarName } from '@/features/incoming/wizard/charges-form'
 import {
   resolveSelectableCharges,
   sumSelectableChargeRates,
@@ -89,6 +90,9 @@ function SelectedChargesCard({
                   <p className="text-muted-foreground text-xs">
                     {formatInr(item.rate)} {item.unit}
                   </p>
+                  {item.thekedarName ? (
+                    <p className="text-muted-foreground text-xs">Thekedar: {item.thekedarName}</p>
+                  ) : null}
                 </div>
                 <p className="shrink-0 font-medium tabular-nums">
                   {formatInr(item.amount ?? item.rate)}
@@ -165,17 +169,24 @@ export const DirectShedReviewStep = withForm({
                 amount: computed.amount,
               }
             })
-            const labourItems = resolveSelectableCharges(catalogue, values.charges.selectedIds)
+            const labourItems = resolveSelectableCharges(catalogue, values.charges.selectedIds).map(
+              (charge) => ({
+                ...charge,
+                thekedarName: labourChargeThekedarName(
+                  values.charges.thekedarByChargeId,
+                  charge.id,
+                  thekedarsQuery.data ?? [],
+                ),
+              }),
+            )
             const recoveredItems = resolveSelectableCharges(
               catalogue,
               values.farmerBilling.selectedIds,
             )
             const recoveredIds = new Set(values.farmerBilling.selectedIds)
-            const storeBorneItems = labourItems.filter((item) => !recoveredIds.has(item.id))
-            const thekedarName =
-              (thekedarsQuery.data ?? []).find(
-                (ledger) => ledger.id === values.charges.labourThekedarLedgerId,
-              )?.name ?? null
+            const storeBorneItems = labourItems
+              .filter((item) => !recoveredIds.has(item.id))
+              .map((item) => ({ ...item, thekedarName: null }))
 
             return (
               <>
@@ -214,7 +225,6 @@ export const DirectShedReviewStep = withForm({
                   title="Labour charges"
                   icon={ReceiptIcon}
                   items={labourItems}
-                  subtitle={thekedarName ? `Thekedar: ${thekedarName}` : null}
                   onEdit={() => onEdit('charges')}
                 />
                 <SelectedChargesCard

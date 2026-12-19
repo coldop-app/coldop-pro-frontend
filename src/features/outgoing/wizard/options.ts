@@ -1,4 +1,5 @@
 import { formOptions, revalidateLogic } from '@tanstack/react-form'
+import { createEmptyChargesState } from '@/features/incoming/wizard/charges-form'
 import { createDefaultOutgoingFormValues } from '@/features/outgoing/schemas/outgoing-form-schema'
 import type { OutgoingWizardValues } from '@/features/outgoing/wizard/schema'
 import { outgoingWizardSchema } from '@/features/outgoing/wizard/schema'
@@ -9,7 +10,7 @@ export function createEmptyOutgoingWizardValues(
 ): OutgoingWizardValues {
   return {
     outgoingDetails: createDefaultOutgoingFormValues({ date: dateIso }),
-    charges: { selectedIds: [], labourThekedarLedgerId: null },
+    charges: createEmptyChargesState(),
     farmerBilling: { selectedIds: [] },
   }
 }

@@ -37,13 +37,7 @@ export const selectSourcesStepSchema = z.object({
     .min(1),
 })
 
-export type GradingDetailsStepConfig = {
-  requireWeight: boolean
-}
-
-export function createGradingDetailsStepSchema(config: GradingDetailsStepConfig = {
-  requireWeight: false,
-}) {
+export function createGradingDetailsStepSchema() {
   return z
     .object({
       manualParchiNumber: z.string(),
@@ -63,20 +57,6 @@ export function createGradingDetailsStepSchema(config: GradingDetailsStepConfig 
           path: ['quantities'],
         })
       }
-      if (config.requireWeight) {
-        for (const [index, row] of (
-          value.quantities as ShedGradingFormValues['quantities']
-        ).entries()) {
-          if ((row.qty ?? 0) <= 0) continue
-          if (row.weight === undefined) {
-            ctx.addIssue({
-              code: 'custom',
-              message: 'Weight per bag is required when quantity is entered.',
-              path: ['quantities', index, 'weight'],
-            })
-          }
-        }
-      }
       const wastage = value.wastageQuantity
       if (wastage != null && (!Number.isInteger(wastage) || wastage < 0)) {
         ctx.addIssue({
@@ -90,10 +70,8 @@ export function createGradingDetailsStepSchema(config: GradingDetailsStepConfig 
 
 export const gradingDetailsStepSchema = createGradingDetailsStepSchema()
 
-export function createGradingWizardSchema(
-  config: GradingDetailsStepConfig = { requireWeight: false },
-) {
-  const detailsSchema = createGradingDetailsStepSchema(config)
+export function createGradingWizardSchema() {
+  const detailsSchema = createGradingDetailsStepSchema()
   return z
     .object({
       gradingDetails: z.custom<ShedGradingFormValues>(),

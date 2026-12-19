@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import {
+  chargesDraftSchema,
+  migrateChargesDraft,
+  migratePersistedDraftCharges,
+} from '@/features/incoming/wizard/charges-form'
 import { createEmptyDirectShedWizardValues } from '@/features/shed/direct-wizard/options'
 import {
   STEPS,
@@ -33,10 +38,7 @@ const directShedDetailsDraftSchema = z.object({
 const persistedSchema = z.object({
   values: z.object({
     directShedDetails: directShedDetailsDraftSchema,
-    charges: z.object({
-      selectedIds: z.array(z.string()),
-      labourThekedarLedgerId: z.string().nullable().optional(),
-    }),
+    charges: chargesDraftSchema,
     farmerBilling: z.object({ selectedIds: z.array(z.string()) }),
   }),
   step: z.enum(STEPS),
@@ -98,7 +100,7 @@ export const useDirectShedWizardDraft = create<DraftState>()(
     {
       name: 'direct-shed-create-draft',
       // v2: quantity `weight` is kg per bag (net/avg are derived, not stored).
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ values, step, savedAt }) => ({
         values: {
@@ -109,13 +111,18 @@ export const useDirectShedWizardDraft = create<DraftState>()(
         step,
         savedAt,
       }),
-      migrate: () => ({
-        values: createEmptyDirectShedWizardValues(),
-        step: 'directShedDetails',
-        savedAt: 0,
-      }),
+      migrate: (persisted, version) => {
+        if (version < 2) {
+          return {
+            values: createEmptyDirectShedWizardValues(),
+            step: 'directShedDetails' as const,
+            savedAt: 0,
+          }
+        }
+        return migratePersistedDraftCharges(persisted) as Persisted
+      },
       merge: (stored, current) => {
-        const result = persistedSchema.safeParse(stored)
+        const result = persistedSchema.safeParse(migratePersistedDraftCharges(stored))
         if (!result.success || Date.now() - result.data.savedAt > TTL_MS) {
           return current
         }
@@ -133,10 +140,7 @@ export const useDirectShedWizardDraft = create<DraftState>()(
                 weight: row.weight,
               })),
             },
-            charges: {
-              selectedIds: values.charges.selectedIds,
-              labourThekedarLedgerId: values.charges.labourThekedarLedgerId ?? null,
-            },
+            charges: migrateChargesDraft(values.charges),
             farmerBilling: values.farmerBilling,
           },
           step,

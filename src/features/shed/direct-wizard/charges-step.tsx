@@ -1,14 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { FieldDescription, FieldError, FieldLegend, FieldSet } from '@/components/ui/field'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatInr } from '@/features/finances/shared/format-currency'
 import { useThekedarLedgers } from '@/features/incoming/hooks/use-thekedar-ledgers'
 import {
   chargeAmount,
@@ -16,6 +8,10 @@ import {
   type LotTotals,
 } from '@/features/incoming/wizard/charge-amount'
 import { ChargeSelectList } from '@/features/incoming/wizard/charge-select-list'
+import {
+  applyChargeSelection,
+  applyChargeThekedar,
+} from '@/features/incoming/wizard/charges-form'
 import type { SelectableCharge } from '@/features/incoming/wizard/sample-charges'
 import { focusFirstInvalid, submitWith } from '@/features/incoming/wizard/wizard-utils'
 import { zodGroupValidator } from '@/features/incoming/wizard/zod-validator'
@@ -70,10 +66,10 @@ export const DirectShedChargesStep = withForm({
 
     useEffect(() => {
       if (!chargesLoaded) return
-      const selected = form.getFieldValue('charges.selectedIds')
-      const next = selected.filter((id) => shedIds.has(id))
-      if (next.length !== selected.length) {
-        form.setFieldValue('charges.selectedIds', next)
+      const current = form.getFieldValue('charges')
+      const nextIds = current.selectedIds.filter((id) => shedIds.has(id))
+      if (nextIds.length !== current.selectedIds.length) {
+        form.setFieldValue('charges', applyChargeSelection(current, nextIds))
       }
     }, [form, shedIds, chargesLoaded])
 
@@ -83,8 +79,15 @@ export const DirectShedChargesStep = withForm({
       const recovery = form
         .getFieldValue('farmerBilling.selectedIds')
         .filter((id) => nextSet.has(id))
-      form.setFieldValue('charges.selectedIds', nextIds)
+      form.setFieldValue('charges', applyChargeSelection(form.getFieldValue('charges'), nextIds))
       form.setFieldValue('farmerBilling.selectedIds', recovery)
+    }
+
+    const handleThekedarChange = (chargeId: string, ledgerId: string | null) => {
+      form.setFieldValue(
+        'charges',
+        applyChargeThekedar(form.getFieldValue('charges'), chargeId, ledgerId),
+      )
     }
 
     return (
@@ -123,14 +126,14 @@ export const DirectShedChargesStep = withForm({
                       Select labour charges
                     </FieldLegend>
                     <FieldDescription>
-                      Apply shed labour charges paid to a thekedar. You can continue without
-                      selecting any. On the next step you choose which of these to recover from the
-                      farmer.
+                      Apply shed labour charges and choose the thekedar paid for each selected
+                      charge. You can continue without selecting any. On the next step you choose
+                      which of these to recover from the farmer.
                     </FieldDescription>
                   </FieldSet>
 
-                  <form.Field name="charges.selectedIds">
-                    {(field) =>
+                  <form.Subscribe selector={(state) => state.values.charges}>
+                    {(charges) =>
                       chargesQuery.isPending ? (
                         <div className="space-y-2.5" aria-busy="true" aria-label="Loading charges">
                           {['a', 'b', 'c'].map((key) => (
@@ -150,90 +153,29 @@ export const DirectShedChargesStep = withForm({
                       ) : (
                         <ChargeSelectList
                           items={items}
-                          selectedIds={field.state.value.filter((id) => shedIds.has(id))}
+                          selectedIds={charges.selectedIds.filter((id) => shedIds.has(id))}
                           onChange={handleSelectionChange}
                           emptyHint="No labour charges selected — you can continue."
+                          thekedar={{
+                            options: thekedarOptions,
+                            values: charges.thekedarByChargeId,
+                            onChange: handleThekedarChange,
+                            loading: thekedarsQuery.isPending,
+                            emptyHint:
+                              thekedarsQuery.isSuccess && thekedarOptions.length === 0
+                                ? 'No thekedar ledgers found. Create a ledger under Sundry Creditors first.'
+                                : undefined,
+                            errors: Object.fromEntries(
+                              charges.selectedIds.map((chargeId) => [
+                                chargeId,
+                                charges.thekedarByChargeId[chargeId]
+                                  ? null
+                                  : 'Select a labour thekedar for this charge.',
+                              ]),
+                            ),
+                          }}
                         />
                       )
-                    }
-                  </form.Field>
-
-                  <form.Subscribe selector={(state) => state.values.charges.selectedIds}>
-                    {(selectedIds) =>
-                      selectedIds.length > 0 ? (
-                        <form.Field name="charges.labourThekedarLedgerId">
-                          {(field) => {
-                            const error: unknown = field.state.meta.errors[0]
-                            const message =
-                              typeof error === 'string'
-                                ? error
-                                : error && typeof error === 'object' && 'message' in error
-                                  ? String((error as { message: unknown }).message)
-                                  : null
-                            return (
-                              <div className="flex flex-col gap-3">
-                                <label
-                                  htmlFor="direct-shed-labour-thekedar"
-                                  className="text-sm font-medium"
-                                >
-                                  Labour thekedar ledger
-                                </label>
-                                <Select
-                                  items={thekedarOptions}
-                                  disabled={thekedarsQuery.isPending}
-                                  value={field.state.value ?? null}
-                                  onValueChange={(value) =>
-                                    field.handleChange(
-                                      typeof value === 'string' && value.length > 0
-                                        ? value
-                                        : null,
-                                    )
-                                  }
-                                >
-                                  <SelectTrigger
-                                    id="direct-shed-labour-thekedar"
-                                    className="w-full"
-                                    aria-invalid={message ? true : undefined}
-                                  >
-                                    <SelectValue
-                                      placeholder={
-                                        thekedarsQuery.isPending
-                                          ? 'Loading thekedars…'
-                                          : 'Select thekedar ledger'
-                                      }
-                                    />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {thekedarOptions.map((option) => (
-                                      <SelectItem key={option.value} value={option.value}>
-                                        {option.label}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                {message ? <FieldError errors={[{ message }]} /> : null}
-                                {thekedarsQuery.isSuccess && thekedarOptions.length === 0 ? (
-                                  <p className="text-muted-foreground text-xs">
-                                    No thekedar ledgers found. Create a ledger under Sundry
-                                    Creditors first.
-                                  </p>
-                                ) : null}
-                                <p className="text-muted-foreground text-xs">
-                                  Selected charges credit this payable ledger
-                                  {selectedIds.length > 0
-                                    ? ` · preview ${formatInr(
-                                        items
-                                          .filter((item) => selectedIds.includes(item.id))
-                                          .reduce((sum, item) => sum + (item.amount ?? 0), 0),
-                                      )}`
-                                    : ''}
-                                  .
-                                </p>
-                              </div>
-                            )
-                          }}
-                        </form.Field>
-                      ) : null
                     }
                   </form.Subscribe>
 

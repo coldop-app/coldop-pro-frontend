@@ -2,6 +2,7 @@ import { IndianRupeeIcon, ReceiptIcon } from 'lucide-react'
 import { formatInr } from '@/features/finances/shared/format-currency'
 import { useThekedarLedgers } from '@/features/incoming/hooks/use-thekedar-ledgers'
 import { chargeAmount, chargeRateUnitLabel } from '@/features/incoming/wizard/charge-amount'
+import { labourChargeThekedarName } from '@/features/incoming/wizard/charges-form'
 import {
   resolveSelectableCharges,
   sumSelectableChargeRates,
@@ -9,7 +10,7 @@ import {
 } from '@/features/incoming/wizard/sample-charges'
 import { submitWith } from '@/features/incoming/wizard/wizard-utils'
 import { OutgoingReviewSummary } from '@/features/outgoing/forms/outgoing-summary'
-import type { OutgoingFormValues } from '@/features/outgoing/types'
+import type { OutgoingFormValues, OutgoingUiIncomingPass } from '@/features/outgoing/types'
 import { totalsFromAllocations } from '@/features/outgoing/utils/allocation-totals'
 import { outgoingWizardFormOptions } from '@/features/outgoing/wizard/options'
 import type { StepId } from '@/features/outgoing/wizard/schema'
@@ -71,6 +72,9 @@ function SelectedChargesCard({
                   <p className="text-muted-foreground text-xs">
                     {formatInr(item.rate)} {item.unit}
                   </p>
+                  {item.thekedarName ? (
+                    <p className="text-muted-foreground text-xs">Thekedar: {item.thekedarName}</p>
+                  ) : null}
                 </div>
                 <p className="shrink-0 font-medium tabular-nums">
                   {formatInr(item.amount ?? item.rate)}
@@ -94,6 +98,7 @@ type ReviewStepProps = {
   commodityLabel?: string
   stockFilterLabel?: string
   storagePasses: StorageGatePass[]
+  visiblePasses: OutgoingUiIncomingPass[]
   showCommodity?: boolean
   /** When false, labour/recovery cards are hidden (Finances feature off). */
   showCharges?: boolean
@@ -110,6 +115,7 @@ export const OutgoingReviewStep = withForm({
     commodityLabel: undefined as string | undefined,
     stockFilterLabel: undefined as string | undefined,
     storagePasses: [] as StorageGatePass[],
+    visiblePasses: [] as OutgoingUiIncomingPass[],
     showCommodity: false,
     showCharges: true,
     outgoingDetailsSchema: {
@@ -123,6 +129,7 @@ export const OutgoingReviewStep = withForm({
     commodityLabel,
     stockFilterLabel,
     storagePasses,
+    visiblePasses,
     showCommodity = false,
     showCharges = true,
     outgoingDetailsSchema,
@@ -144,7 +151,7 @@ export const OutgoingReviewStep = withForm({
           {(values) => {
             const parsed = outgoingDetailsSchema.safeParse(values.outgoingDetails)
             const summaryValues = parsed.success ? parsed.data : null
-            const totals = totalsFromAllocations(values.outgoingDetails.allocations)
+            const totals = totalsFromAllocations(values.outgoingDetails.allocations, visiblePasses)
 
             const labourPool: SelectableCharge[] = chargeCatalog
               .filter((charge) => charge.category === 'OUTGOING' && charge.status === 'active')
@@ -158,16 +165,22 @@ export const OutgoingReviewStep = withForm({
                 amount: chargeAmount(charge.rate, charge.rateUnit, totals).amount,
               }))
             const labourItems = showCharges
-              ? resolveSelectableCharges(labourPool, values.charges.selectedIds)
+              ? resolveSelectableCharges(labourPool, values.charges.selectedIds).map((charge) => ({
+                  ...charge,
+                  thekedarName: labourChargeThekedarName(
+                    values.charges.thekedarByChargeId,
+                    charge.id,
+                    thekedarCatalog,
+                  ),
+                }))
               : []
             const recoveredItems = showCharges
               ? resolveSelectableCharges(labourPool, values.farmerBilling.selectedIds)
               : []
             const recoveredIds = new Set(values.farmerBilling.selectedIds)
-            const storeBorneItems = labourItems.filter((item) => !recoveredIds.has(item.id))
-            const thekedarName =
-              thekedarCatalog.find((ledger) => ledger.id === values.charges.labourThekedarLedgerId)
-                ?.name ?? null
+            const storeBorneItems = labourItems
+              .filter((item) => !recoveredIds.has(item.id))
+              .map((item) => ({ ...item, thekedarName: null }))
 
             return (
               <>
@@ -213,13 +226,6 @@ export const OutgoingReviewStep = withForm({
                       title="Labour charges"
                       icon={ReceiptIcon}
                       items={labourItems}
-                      subtitle={
-                        labourItems.length > 0
-                          ? thekedarName
-                            ? `Thekedar: ${thekedarName}`
-                            : 'Thekedar not selected'
-                          : null
-                      }
                       onEdit={() => onEdit('charges')}
                     />
                     <SelectedChargesCard

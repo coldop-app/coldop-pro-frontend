@@ -1,5 +1,6 @@
 import { formOptions, revalidateLogic } from '@tanstack/react-form'
 import { createDefaultIncomingQuantities } from '@/features/incoming/schemas/incoming-form-schema'
+import { createEmptyChargesState } from '@/features/incoming/wizard/charges-form'
 import type { IncomingWizardValues } from '@/features/incoming/wizard/schema'
 import { incomingWizardSchema } from '@/features/incoming/wizard/schema'
 import { zodFormValidator } from '@/features/incoming/wizard/zod-validator'
@@ -21,7 +22,7 @@ export function createEmptyIncomingWizardValues(
       quantities: createDefaultIncomingQuantities(bagSizeIds),
       remarks: '',
     },
-    charges: { selectedIds: [], labourThekedarLedgerId: null },
+    charges: createEmptyChargesState(),
     farmerBilling: { selectedIds: [] },
   }
 }

@@ -13,6 +13,7 @@ import { FormStepper } from '@/components/ui/form-stepper'
 import { HistoryBackButton } from '@/components/layout/history-back-button'
 import type { ComboboxOption } from '@/components/searchable-option-combobox'
 import { resolveLabel } from '@/features/incoming/utils/incoming-preferences'
+import { labourChargesFromForm } from '@/features/incoming/wizard/charges-form'
 import { focusFirstInvalid } from '@/features/incoming/wizard/wizard-utils'
 import { CreateOutgoingFormSkeleton } from '@/features/outgoing/components/create-outgoing-form-skeleton'
 import { useCreateOutgoingGatePass } from '@/features/outgoing/hooks/use-create-outgoing-gate-pass'
@@ -26,6 +27,7 @@ import { toCreateOutgoingGatePassInput } from '@/features/outgoing/utils/to-crea
 import {
   allocationsFromOutgoingDetails,
   restoreQtyBySourceLotId,
+  restoreWeightBySourceLotId,
   toEditOutgoingWizardValues,
 } from '@/features/outgoing/utils/to-edit-outgoing-wizard-values'
 import { toUpdateOutgoingGatePassInput } from '@/features/outgoing/utils/to-update-outgoing-gate-pass-input'
@@ -191,6 +193,10 @@ function OutgoingWizardForm({
     () => (editGatePass ? restoreQtyBySourceLotId(editGatePass) : {}),
     [editGatePass],
   )
+  const restoreWeightByLotId = useMemo(
+    () => (editGatePass ? restoreWeightBySourceLotId(editGatePass) : {}),
+    [editGatePass],
+  )
 
   const [schemaConfig, setSchemaConfig] = useState<OutgoingFormSchemaConfig>({
     requireStockFilter: false,
@@ -286,9 +292,7 @@ function OutgoingWizardForm({
       try {
         const options = {
           stockFilterEnabled,
-          labourThekedarLedgerId:
-            chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-          chargeIds,
+          labourCharges: labourChargesFromForm(payload.charges, chargeIds),
           recoverChargeIds,
           passes: visiblePasses,
         }
@@ -543,6 +547,7 @@ function OutgoingWizardForm({
                 farmerOptions={farmerOptions}
                 farmerLocked={isEdit}
                 restoreByLotId={restoreByLotId}
+                restoreWeightByLotId={restoreWeightByLotId}
                 onSchemaConfigChange={onSchemaConfigChange}
                 onPassesChange={onPassesChange}
               />
@@ -553,6 +558,7 @@ function OutgoingWizardForm({
                 key={`charges-${wizardResetKey}`}
                 form={form as never}
                 onNext={goNext}
+                visiblePasses={visiblePasses}
               />
             ) : null}
 
@@ -561,6 +567,7 @@ function OutgoingWizardForm({
                 key={`farmer-billing-${wizardResetKey}`}
                 form={form as never}
                 onNext={goNext}
+                visiblePasses={visiblePasses}
               />
             ) : null}
 
@@ -581,6 +588,7 @@ function OutgoingWizardForm({
                         : undefined
                     }
                     storagePasses={storagePasses}
+                    visiblePasses={visiblePasses}
                     showCommodity={showCommoditySelect}
                     showCharges={financesEnabled}
                     outgoingDetailsSchema={outgoingDetailsSchema}

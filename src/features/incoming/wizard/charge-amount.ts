@@ -12,7 +12,9 @@ export function lotTotalsFromQuantities(
   let bags = 0
   let weight = 0
   for (const row of quantities) {
-    bags += row.qty ?? 0
+    const qty = row.qty ?? 0
+    if (qty <= 0) continue
+    bags += qty
     weight += row.weight ?? 0
   }
   return { bags, weight }

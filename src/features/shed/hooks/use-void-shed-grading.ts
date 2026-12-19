@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast'
 import { voidShedGrading } from '@/features/shed/api'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { shedDaybookOrgQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { ApiError } from '@/lib/api/client'
 
@@ -22,6 +23,9 @@ export function useVoidShedGrading(organizationId: string | null) {
       if (organizationId) {
         void queryClient.invalidateQueries({
           queryKey: shedDaybookOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

@@ -1,4 +1,8 @@
-import type { ShedGradingFormValues } from '@/features/shed/schemas/shed-grading-form-types'
+import type { LabourChargeInput } from '@/features/incoming/wizard/charges-form'
+import {
+  GRADING_KG_PER_BAG,
+  type ShedGradingFormValues,
+} from '@/features/shed/schemas/shed-grading-form-types'
 import type { CreateShedGradingInput } from '@/features/shed/types'
 
 function toEntryDate(isoDatetime: string): string {
@@ -18,10 +22,9 @@ function optionalText(value: string | undefined | null): string | undefined {
 }
 
 export type ToCreateShedGradingInputOptions = {
-  labourThekedarLedgerId?: string | null
-  chargeIds?: string[]
+  labourCharges?: LabourChargeInput[]
   recoverChargeIds?: string[]
-  /** When true, include total `weight` (qty × kg/bag) on each output line. */
+  /** When true, include total `weight` (qty × 50 kg) on each output line. */
   enableWeightTracking?: boolean
 }
 
@@ -34,13 +37,11 @@ export function toCreateShedGradingInput(
     .filter((row) => (row.qty ?? 0) > 0 && row.size.trim() !== '')
     .map((row) => {
       const quantity = row.qty as number
-      // Form stores kg/bag; API expects total kg for the line.
-      const weight =
-        row.weight == null ? null : Number((quantity * row.weight).toFixed(3))
+      const weight = Number((quantity * GRADING_KG_PER_BAG).toFixed(3))
       return {
         commoditySizeId: row.size,
         quantity,
-        ...(options?.enableWeightTracking || weight != null ? { weight } : {}),
+        ...(options?.enableWeightTracking ? { weight } : {}),
       }
     })
 
@@ -65,11 +66,11 @@ export function toCreateShedGradingInput(
   const remarks = optionalText(values.remarks)
   if (remarks) input.remarks = remarks
 
-  const chargeIds = options?.chargeIds ?? []
-  if (chargeIds.length > 0) {
-    input.labourThekedarLedgerId = options?.labourThekedarLedgerId ?? null
-    input.charges = chargeIds.map((chargeId) => ({ chargeId }))
-    const recoverChargeIds = options?.recoverChargeIds ?? []
+  const labourCharges = options?.labourCharges ?? []
+  if (labourCharges.length > 0) {
+    input.charges = labourCharges
+    const chargeIdSet = new Set(labourCharges.map((line) => line.chargeId))
+    const recoverChargeIds = (options?.recoverChargeIds ?? []).filter((id) => chargeIdSet.has(id))
     if (recoverChargeIds.length > 0) input.recoverChargeIds = recoverChargeIds
   }
 

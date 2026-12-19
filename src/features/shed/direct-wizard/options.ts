@@ -1,4 +1,5 @@
 import { formOptions, revalidateLogic } from '@tanstack/react-form'
+import { createEmptyChargesState } from '@/features/incoming/wizard/charges-form'
 import { zodFormValidator } from '@/features/incoming/wizard/zod-validator'
 import { createDefaultDirectShedFormValues } from '@/features/shed/schemas/direct-shed-form-schema'
 import type { DirectShedWizardValues } from '@/features/shed/direct-wizard/schema'
@@ -14,7 +15,7 @@ export function createEmptyDirectShedWizardValues(
       commodityId: overrides?.commodityId,
       bagSizeIds: overrides?.bagSizeIds,
     }),
-    charges: { selectedIds: [], labourThekedarLedgerId: null },
+    charges: createEmptyChargesState(),
     farmerBilling: { selectedIds: [] },
   }
 }

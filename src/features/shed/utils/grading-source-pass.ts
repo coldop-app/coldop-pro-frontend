@@ -1,3 +1,8 @@
+import type { ComboboxOption } from '@/components/searchable-option-combobox'
+import type {
+  ShedDaybookDirectEntryToShedItem,
+  ShedDaybookStorageToShedItem,
+} from '@/features/shed-daybook/types'
 import type { DirectEntryToShedSummary, StorageToShedSummary } from '@/features/shed/types'
 import type { ShedGradingSourceKind } from '@/features/shed/types'
 
@@ -17,6 +22,7 @@ export type GradingSourcePass = {
   displayDate: string
   farmerAccountId: string
   commodityId: string
+  commodityLabel: string
   shedOptionId: string
   varietyId: string | null
   varietyLabel: string | null
@@ -99,6 +105,7 @@ export function toGradingSourceFromStorageToShed(
     displayDate: pass.displayDate,
     farmerAccountId: pass.farmerAccountId,
     commodityId: pass.commodityId,
+    commodityLabel: pass.commodityLabel,
     shedOptionId: pass.shedOptionId,
     varietyId: pass.varietyId,
     varietyLabel: pass.varietyLabel,
@@ -121,6 +128,7 @@ export function toGradingSourceFromDirectEntry(
     displayDate: pass.displayDate,
     farmerAccountId: pass.farmerAccountId,
     commodityId: pass.commodityId,
+    commodityLabel: pass.commodityLabel,
     shedOptionId: pass.shedOptionId,
     varietyId: pass.varietyId,
     varietyLabel: pass.varietyLabel,
@@ -128,6 +136,64 @@ export function toGradingSourceFromDirectEntry(
     remainingWeightKg: remaining.weightKg,
     sizeLots: remaining.sizeLots,
   }
+}
+
+export function mapGradingSourcePasses(
+  items: ReadonlyArray<ShedDaybookStorageToShedItem | ShedDaybookDirectEntryToShedItem>,
+): GradingSourcePass[] {
+  return items.flatMap((item) => {
+    if (item.kind === 'storage-to-shed') {
+      return [toGradingSourceFromStorageToShed(item)]
+    }
+    if (item.kind === 'direct-entry-to-shed') {
+      return [toGradingSourceFromDirectEntry(item)]
+    }
+    return []
+  })
+}
+
+function remainingPasses(passes: readonly GradingSourcePass[]): GradingSourcePass[] {
+  return passes.filter((pass) => pass.remainingBags > 0)
+}
+
+function optionLabel(preferred: string | null | undefined, fallback: string): string {
+  const trimmed = preferred?.trim()
+  return trimmed || fallback
+}
+
+/** Unique commodities present on remaining shed source passes. */
+export function inferCommodityOptionsFromGradingPasses(
+  passes: readonly GradingSourcePass[],
+  commodities: ReadonlyArray<{ id: string; name?: string | null }> = [],
+): ComboboxOption[] {
+  const nameById = new Map(commodities.map((commodity) => [commodity.id, commodity.name]))
+  const byId = new Map<string, ComboboxOption>()
+  for (const pass of remainingPasses(passes)) {
+    if (!pass.commodityId || byId.has(pass.commodityId)) continue
+    byId.set(pass.commodityId, {
+      id: pass.commodityId,
+      label: optionLabel(nameById.get(pass.commodityId) ?? pass.commodityLabel, pass.commodityId),
+    })
+  }
+  return [...byId.values()]
+}
+
+/** Unique varieties present on remaining shed source passes for a commodity. */
+export function inferVarietyOptionsFromGradingPasses(
+  passes: readonly GradingSourcePass[],
+  commodityId: string,
+): ComboboxOption[] {
+  if (!commodityId) return []
+  const byId = new Map<string, ComboboxOption>()
+  for (const pass of remainingPasses(passes)) {
+    if (pass.commodityId !== commodityId) continue
+    if (!pass.varietyId || byId.has(pass.varietyId)) continue
+    byId.set(pass.varietyId, {
+      id: pass.varietyId,
+      label: optionLabel(pass.varietyLabel, pass.varietyId),
+    })
+  }
+  return [...byId.values()]
 }
 
 export function sourcePassKey(pass: Pick<GradingSourcePass, 'kind' | 'id'>) {

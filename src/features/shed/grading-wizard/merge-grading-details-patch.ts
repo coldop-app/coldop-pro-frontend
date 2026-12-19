@@ -15,6 +15,12 @@ export function mergeGradingDetailsPatch(
   activeCommodities: Commodity[],
 ): ShedGradingFormValues {
   const next = { ...prev, ...patch }
+  if (patch.farmerAccountId != null && patch.farmerAccountId !== prev.farmerAccountId) {
+    next.commodityId = ''
+    next.varietyId = ''
+    next.selectedSources = []
+    next.quantities = createDefaultGradingQuantities()
+  }
   if (patch.commodityId != null && patch.commodityId !== prev.commodityId) {
     const commodity = getCommodityById(activeCommodities, patch.commodityId)
     next.quantities = createDefaultGradingQuantities(getBagSizeIdsForCommodity(commodity))

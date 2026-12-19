@@ -36,6 +36,23 @@ export function mapShedGradingToCardView(pass: ShedGradingSummary): ShedGatePass
       inputQuantity: pass.totalInputQuantity,
       outputQuantity: pass.totalOutputQuantity,
       wastageQuantity: pass.totalWastageQuantity,
+      inputWeight: pass.totalInputWeight,
+      outputWeight: pass.totalOutputWeight,
+      wastageWeight: pass.totalWastageWeight,
     },
+    gradingInputs: pass.inputs.map((line) => ({
+      id: line.id,
+      sourcePassNumber: line.sourcePassNumber,
+      sourceKind: line.sourceKind,
+      sizeLabel: line.sizeLabel,
+      quantityTaken: line.quantityTaken,
+      weightTaken: line.weightTaken,
+    })),
+    gradingOutputs: pass.outputs.map((line) => ({
+      id: line.id,
+      sizeLabel: line.sizeLabel,
+      quantity: line.quantity,
+      weight: line.weight,
+    })),
   }
 }

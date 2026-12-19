@@ -35,6 +35,7 @@ import {
   toEditIncomingWizardValues,
 } from '@/features/incoming/utils/to-edit-incoming-wizard-values'
 import { toUpdateIncomingGatePassInput } from '@/features/incoming/utils/to-update-incoming-gate-pass-input'
+import { labourChargesFromForm } from '@/features/incoming/wizard/charges-form'
 import { ChargesStep } from '@/features/incoming/wizard/charges-step'
 import {
   clearIncomingWizardDraft,
@@ -383,9 +384,7 @@ function IncomingWizardForm({
       const mappingOptions = {
         stockFilterEnabled,
         enableWeightTracking,
-        labourThekedarLedgerId:
-          chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-        chargeIds,
+        labourCharges: labourChargesFromForm(payload.charges, chargeIds),
         recoverChargeIds,
       }
 
@@ -526,6 +525,11 @@ function IncomingWizardForm({
   const getFarmerCostPerBag = useCallback(
     (farmerAccountId: string) =>
       farmerLinks.find((link) => link._id === farmerAccountId)?.costPerBag,
+    [farmerLinks],
+  )
+  const getFarmerRateUnit = useCallback(
+    (farmerAccountId: string) =>
+      farmerLinks.find((link) => link._id === farmerAccountId)?.rateUnit ?? 'bag',
     [farmerLinks],
   )
 
@@ -719,6 +723,7 @@ function IncomingWizardForm({
                     onEdit={onStepChange}
                     farmerLabel={getFarmerLabel(farmerAccountId)}
                     costPerBag={getFarmerCostPerBag(farmerAccountId)}
+                    rateUnit={getFarmerRateUnit(farmerAccountId)}
                     commodityLabel={resolveLabel(
                       commodityOptions,
                       form.state.values.gatePass.commodity,

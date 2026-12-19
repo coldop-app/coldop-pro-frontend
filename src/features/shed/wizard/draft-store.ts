@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import {
+  chargesDraftSchema,
+  migrateChargesDraft,
+  migratePersistedDraftCharges,
+} from '@/features/incoming/wizard/charges-form'
 import { createEmptyShedWizardValues } from '@/features/shed/wizard/options'
 import {
   STEPS,
@@ -26,10 +31,7 @@ const shedDetailsDraftSchema = z.object({
 const draftSchema = z.object({
   values: z.object({
     shedDetails: shedDetailsDraftSchema,
-    charges: z.object({
-      selectedIds: z.array(z.string()),
-      labourThekedarLedgerId: z.string().nullable(),
-    }),
+    charges: chargesDraftSchema,
     farmerBilling: z.object({ selectedIds: z.array(z.string()) }),
   }),
   step: z.enum(STEPS),
@@ -122,12 +124,12 @@ export const useShedWizardDrafts = create<DraftState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => safeStorage),
       partialize: (state) => ({ drafts: pruneDrafts(state.drafts) }),
-      migrate: () => ({ drafts: {} }),
+      migrate: (persisted) => migratePersistedDraftCharges(persisted) as { drafts: Record<string, ShedWizardDraft> },
       merge: (stored, current) => {
-        const result = persistedSchema.safeParse(stored)
+        const result = persistedSchema.safeParse(migratePersistedDraftCharges(stored))
         if (!result.success) return current
         return {
           ...current,
@@ -142,11 +144,7 @@ export const useShedWizardDrafts = create<DraftState>()(
                       ...draft.values.shedDetails,
                       allocations: draft.values.shedDetails.allocations ?? {},
                     },
-                    charges: {
-                      selectedIds: draft.values.charges.selectedIds,
-                      labourThekedarLedgerId:
-                        draft.values.charges.labourThekedarLedgerId ?? null,
-                    },
+                    charges: migrateChargesDraft(draft.values.charges),
                     farmerBilling: draft.values.farmerBilling,
                   },
                   step: draft.step,

@@ -19,6 +19,7 @@ export const GradingSelectSourcesStep = withForm({
     showCommoditySelect: false,
     candidatePasses: [] as GradingSourcePass[],
     candidatesLoading: false,
+    stockLoading: false,
     selectedGatePasses: [] as GradingSourcePass[],
     activeCommodities: [] as Commodity[],
   },
@@ -31,6 +32,7 @@ export const GradingSelectSourcesStep = withForm({
     showCommoditySelect,
     candidatePasses,
     candidatesLoading,
+    stockLoading,
     selectedGatePasses,
     activeCommodities,
   }) {
@@ -78,6 +80,7 @@ export const GradingSelectSourcesStep = withForm({
               showCommoditySelect={showCommoditySelect}
               candidatePasses={candidatePasses}
               candidatesLoading={candidatesLoading}
+              stockLoading={stockLoading}
             />
           )}
         </form.Subscribe>

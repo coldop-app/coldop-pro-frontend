@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { chargesStepSchema } from '@/features/incoming/wizard/charges-form'
 import {
   createShedFormBaseSchema,
   createShedFormSchema,
@@ -16,21 +17,7 @@ export const STEP_LABELS: Record<StepId, string> = {
   review: 'Review and submit',
 }
 
-export const chargesStepSchema = z
-  .object({
-    selectedIds: z.array(z.string()),
-    labourThekedarLedgerId: z.string().nullable(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.selectedIds.length === 0) return
-    if (value.labourThekedarLedgerId == null || value.labourThekedarLedgerId.trim() === '') {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Select a labour thekedar ledger when charges are selected.',
-        path: ['labourThekedarLedgerId'],
-      })
-    }
-  })
+export { chargesStepSchema }
 
 export const farmerBillingStepSchema = z.object({
   selectedIds: z.array(z.string()),

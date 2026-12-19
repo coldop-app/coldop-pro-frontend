@@ -13,6 +13,8 @@ export type OutgoingUiLot = {
   currentQuantity: number
   /** Original bags when the lot was created (for matrix color coding). */
   initialQuantity: number
+  /** Kg still available on this lot. Null when weight tracking is off. */
+  currentWeight: number | null
   chamberId: string | null
   floorId: string | null
   row: string | null
@@ -128,8 +130,7 @@ export type CreateOutgoingGatePassInput = {
   toLocation: string
   remarks?: string | null
   lots: CreateOutgoingGatePassLotInput[]
-  labourThekedarLedgerId?: string | null
-  charges?: { chargeId: string }[]
+  charges?: { chargeId: string; labourThekedarLedgerId: string }[]
   /**
    * Subset of `charges[].chargeId` to recover from the farmer.
    * Omitted ids are store-borne.

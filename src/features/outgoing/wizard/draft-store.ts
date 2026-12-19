@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import {
+  chargesDraftSchema,
+  migrateChargesDraft,
+  migratePersistedDraftCharges,
+} from '@/features/incoming/wizard/charges-form'
 import { STEPS, type OutgoingWizardValues, type StepId } from '@/features/outgoing/wizard/schema'
 
 const TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -23,10 +28,7 @@ const outgoingDetailsDraftSchema = z.object({
 const draftSchema = z.object({
   values: z.object({
     outgoingDetails: outgoingDetailsDraftSchema,
-    charges: z.object({
-      selectedIds: z.array(z.string()),
-      labourThekedarLedgerId: z.string().nullable(),
-    }),
+    charges: chargesDraftSchema,
     farmerBilling: z.object({ selectedIds: z.array(z.string()) }),
   }),
   step: z.enum(STEPS),
@@ -119,13 +121,26 @@ export const useOutgoingWizardDrafts = create<DraftState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ drafts }) => ({ drafts }),
+      migrate: (persisted) => migratePersistedDraftCharges(persisted) as { drafts: Record<string, OutgoingWizardDraft> },
       merge: (stored, current) => {
-        const result = persistedSchema.safeParse(stored)
+        const result = persistedSchema.safeParse(migratePersistedDraftCharges(stored))
         if (!result.success) return current
-        return { ...current, drafts: pruneDrafts(result.data.drafts) }
+        const drafts = Object.fromEntries(
+          Object.entries(result.data.drafts).map(([key, draft]) => [
+            key,
+            {
+              ...draft,
+              values: {
+                ...draft.values,
+                charges: migrateChargesDraft(draft.values.charges),
+              },
+            },
+          ]),
+        )
+        return { ...current, drafts: pruneDrafts(drafts) }
       },
     },
   ),

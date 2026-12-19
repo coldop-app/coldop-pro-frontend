@@ -6,6 +6,7 @@ import { incomingGatePassQueryKey } from '@/features/incoming/hooks/use-incoming
 import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-incoming-gate-passes'
 import { incomingEditLogsOrgQueryKey } from '@/features/incoming/hooks/use-incoming-edit-logs'
 import type { UpdateIncomingGatePassInput } from '@/features/incoming/types'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { farmerGatePassesOrgQueryKey } from '@/features/people/hooks/use-farmer-gate-passes'
 import { ApiError } from '@/lib/api/client'
 
@@ -39,6 +40,9 @@ export function useUpdateIncomingGatePass(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: incomingEditLogsOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

@@ -3,6 +3,7 @@ import { toast } from '@/components/ui/toast'
 import { createDirectEntryToShed } from '@/features/shed/api'
 import { nextDirectEntryToShedNumberQueryKey } from '@/features/shed/hooks/use-next-direct-entry-to-shed-number'
 import type { CreateDirectEntryToShedInput } from '@/features/shed/types'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { shedDaybookOrgQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { ApiError } from '@/lib/api/client'
 
@@ -21,6 +22,9 @@ export function useCreateDirectEntryToShed(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: nextDirectEntryToShedNumberQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

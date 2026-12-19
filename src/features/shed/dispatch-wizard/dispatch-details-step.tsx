@@ -17,10 +17,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ShedDispatchBagLinesSection } from '@/features/shed/dispatch-wizard/shed-dispatch-bag-lines-section'
+import { ShedDispatchStockSummary } from '@/features/shed/dispatch-wizard/shed-dispatch-stock-summary'
 import {
   sumShedDispatchQuantityIssued,
   type ShedDispatchFormValues,
 } from '@/features/shed/schemas/shed-dispatch-form-schema'
+import type { ShedDispatchStockSummary as ShedDispatchStockSummaryData } from '@/features/shed/utils/build-shed-dispatch-stock-summary'
 import {
   normalizeUppercase,
   numericInputProps,
@@ -33,6 +35,10 @@ type DispatchDetailsStepProps = {
   onChange: (patch: Partial<ShedDispatchFormValues>) => void
   farmerOptions: ComboboxOption[]
   varietyOptions: ComboboxOption[]
+  stockSummary: ShedDispatchStockSummaryData | null
+  stockSummaryLoading: boolean
+  stockSummaryError: unknown
+  onRetryStockSummary: () => void
   onDispatchKindChange: (kind: 'farmer' | 'owner') => void
   onNext: () => void
 }
@@ -43,6 +49,10 @@ export function DispatchDetailsStep({
   onChange,
   farmerOptions,
   varietyOptions,
+  stockSummary,
+  stockSummaryLoading,
+  stockSummaryError,
+  onRetryStockSummary,
   onDispatchKindChange,
   onNext,
 }: DispatchDetailsStepProps) {
@@ -208,6 +218,17 @@ export function DispatchDetailsStep({
           </Field>
         </FieldGroup>
       </FieldSet>
+
+      <FieldSeparator />
+
+      <ShedDispatchStockSummary
+        dispatchKind={values.dispatchKind}
+        farmerSelected={Boolean(values.farmerAccountId)}
+        summary={stockSummary}
+        isLoading={stockSummaryLoading}
+        error={stockSummaryError}
+        onRetry={onRetryStockSummary}
+      />
 
       <FieldSeparator />
 

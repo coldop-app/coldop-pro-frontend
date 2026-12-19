@@ -1,3 +1,4 @@
+import type { LabourChargeInput } from '@/features/incoming/wizard/charges-form'
 import type { CreateStorageToShedInput, ShedFormValues, ShedUiIncomingPass } from '@/features/shed/types'
 import { getSelectedShedAllocations } from '@/features/shed/utils/map-incoming-to-shed-passes'
 
@@ -19,8 +20,7 @@ function optionalText(value: string | undefined | null): string | undefined {
 
 export type ToCreateStorageToShedInputOptions = {
   visiblePasses: ShedUiIncomingPass[]
-  labourThekedarLedgerId?: string | null
-  chargeIds?: string[]
+  labourCharges?: LabourChargeInput[]
   recoverChargeIds?: string[]
 }
 
@@ -56,11 +56,11 @@ export function toCreateStorageToShedInput(
   const remarks = optionalText(values.remarks)
   if (remarks) input.remarks = remarks
 
-  const chargeIds = options.chargeIds ?? []
-  if (chargeIds.length > 0) {
-    input.charges = chargeIds.map((chargeId) => ({ chargeId }))
-    input.labourThekedarLedgerId = options.labourThekedarLedgerId ?? null
-    const recover = (options.recoverChargeIds ?? []).filter((id) => chargeIds.includes(id))
+  const labourCharges = options.labourCharges ?? []
+  if (labourCharges.length > 0) {
+    input.charges = labourCharges
+    const chargeIdSet = new Set(labourCharges.map((line) => line.chargeId))
+    const recover = (options.recoverChargeIds ?? []).filter((id) => chargeIdSet.has(id))
     if (recover.length > 0) input.recoverChargeIds = recover
   }
 

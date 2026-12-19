@@ -133,8 +133,7 @@ export type CreateIncomingGatePassInput = {
   truckNumber?: string | null
   remarks?: string | null
   lots: CreateIncomingGatePassLotInput[]
-  labourThekedarLedgerId?: string | null
-  charges?: { chargeId: string }[]
+  charges?: { chargeId: string; labourThekedarLedgerId: string }[]
   /**
    * Subset of `charges[].chargeId` to recover from the farmer.
    * Omitted ids are store-borne. Default on-inward rent is applied server-side.

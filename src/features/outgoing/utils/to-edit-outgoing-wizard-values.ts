@@ -1,3 +1,4 @@
+import { chargesFromChargeLines } from '@/features/incoming/wizard/charges-form'
 import type { OutgoingGatePassDetails } from '@/features/outgoing/types'
 import type { OutgoingWizardValues } from '@/features/outgoing/wizard/schema'
 import { allocationKey } from '@/features/transfer-stock/utils/gate-pass-matrix-utils'
@@ -22,6 +23,19 @@ export function restoreQtyBySourceLotId(
   return byLot
 }
 
+/** Weight to add back onto each source lot so kg charge previews match restore-then-deduct. */
+export function restoreWeightBySourceLotId(
+  details: OutgoingGatePassDetails,
+): Record<string, number> {
+  const byLot: Record<string, number> = {}
+  for (const lot of details.lots) {
+    if (lot.weight == null) continue
+    byLot[lot.sourceIncomingGatePassLotId] =
+      (byLot[lot.sourceIncomingGatePassLotId] ?? 0) + lot.weight
+  }
+  return byLot
+}
+
 /**
  * Map a loaded outgoing gate pass into wizard values.
  * Allocations are filled once visible passes (with restored stock) are available —
@@ -30,11 +44,7 @@ export function restoreQtyBySourceLotId(
 export function toEditOutgoingWizardValues(
   details: OutgoingGatePassDetails,
 ): OutgoingWizardValues {
-  const chargeIds = details.chargeLines.map((line) => line.chargeId)
-  const recoverIds = details.chargeLines
-    .filter((line) => line.recoveredFromFarmer)
-    .map((line) => line.chargeId)
-  const thekedarId = details.chargeLines[0]?.labourThekedarLedgerId ?? null
+  const { charges, recoverIds } = chargesFromChargeLines(details.chargeLines)
 
   return {
     outgoingDetails: {
@@ -49,10 +59,7 @@ export function toEditOutgoingWizardValues(
       remarks: details.remarks ?? '',
       allocations: {},
     },
-    charges: {
-      selectedIds: chargeIds,
-      labourThekedarLedgerId: thekedarId,
-    },
+    charges,
     farmerBilling: {
       selectedIds: recoverIds,
     },

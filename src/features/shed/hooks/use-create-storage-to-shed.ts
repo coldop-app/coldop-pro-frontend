@@ -4,6 +4,7 @@ import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-inc
 import { createStorageToShed } from '@/features/shed/api'
 import { nextStorageToShedNumberQueryKey } from '@/features/shed/hooks/use-next-storage-to-shed-number'
 import type { CreateStorageToShedInput } from '@/features/shed/types'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { shedDaybookOrgQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { ApiError } from '@/lib/api/client'
 
@@ -25,6 +26,9 @@ export function useCreateStorageToShed(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: nextStorageToShedNumberQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

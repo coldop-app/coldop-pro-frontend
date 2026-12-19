@@ -1,5 +1,6 @@
 import { IndianRupeeIcon, ReceiptIcon } from 'lucide-react'
 import { IncomingReviewSummary } from '@/features/incoming/forms/incoming-summary-sheet'
+import type { RateUnit } from '@/features/people/types'
 import type { IncomingFormValues } from '@/features/incoming/types'
 import {
   chargeAmount,
@@ -7,6 +8,7 @@ import {
   lotTotalsFromQuantities,
 } from '@/features/incoming/wizard/charge-amount'
 import { incomingWizardFormOptions } from '@/features/incoming/wizard/options'
+import { labourChargeThekedarName } from '@/features/incoming/wizard/charges-form'
 import {
   resolveSelectableCharges,
   sumSelectableChargeRates,
@@ -73,6 +75,9 @@ function SelectedChargesCard({
                   <p className="text-muted-foreground text-xs">
                     {formatInr(item.rate)} {item.unit}
                   </p>
+                  {item.thekedarName ? (
+                    <p className="text-muted-foreground text-xs">Thekedar: {item.thekedarName}</p>
+                  ) : null}
                 </div>
                 <p className="shrink-0 font-medium tabular-nums">
                   {formatInr(item.amount ?? item.rate)}
@@ -94,6 +99,7 @@ type ReviewStepProps = {
   onEdit: (step: StepId) => void
   farmerLabel: string
   costPerBag?: number
+  rateUnit?: RateUnit
   commodityLabel?: string
   varietyLabel?: string
   stockFilterLabel?: string
@@ -112,6 +118,7 @@ export const ReviewStep = withForm({
     onEdit: (_step: StepId) => {},
     farmerLabel: '',
     costPerBag: undefined as number | undefined,
+    rateUnit: undefined as RateUnit | undefined,
     commodityLabel: undefined as string | undefined,
     varietyLabel: undefined as string | undefined,
     stockFilterLabel: undefined as string | undefined,
@@ -129,6 +136,7 @@ export const ReviewStep = withForm({
     onEdit,
     farmerLabel,
     costPerBag,
+    rateUnit,
     commodityLabel,
     varietyLabel,
     stockFilterLabel,
@@ -174,19 +182,22 @@ export const ReviewStep = withForm({
               .filter((charge) => charge.category === 'INCOMING' && charge.status === 'active')
               .map(toSelectable)
             const selectedCharges = showCharges
-              ? resolveSelectableCharges(labourPool, values.charges.selectedIds)
+              ? resolveSelectableCharges(labourPool, values.charges.selectedIds).map((charge) => ({
+                  ...charge,
+                  thekedarName: labourChargeThekedarName(
+                    values.charges.thekedarByChargeId,
+                    charge.id,
+                    thekedarCatalog,
+                  ),
+                }))
               : []
             const selectedBilling = showCharges
               ? resolveSelectableCharges(labourPool, values.farmerBilling.selectedIds)
               : []
             const recoveredIdSet = new Set(values.farmerBilling.selectedIds)
-            const storeBorneCharges = selectedCharges.filter(
-              (charge) => !recoveredIdSet.has(charge.id),
-            )
-            const thekedarName =
-              thekedarCatalog.find(
-                (ledger) => ledger.id === values.charges.labourThekedarLedgerId,
-              )?.name ?? null
+            const storeBorneCharges = selectedCharges
+              .filter((charge) => !recoveredIdSet.has(charge.id))
+              .map((charge) => ({ ...charge, thekedarName: null }))
 
             return (
               <ReviewBillingBlock
@@ -194,9 +205,9 @@ export const ReviewStep = withForm({
                 selectedCharges={selectedCharges}
                 selectedBilling={selectedBilling}
                 storeBorneCharges={storeBorneCharges}
-                thekedarName={thekedarName}
                 farmerLabel={farmerLabel}
                 costPerBag={costPerBag}
+                rateUnit={rateUnit}
                 commodityLabel={commodityLabel}
                 varietyLabel={varietyLabel}
                 stockFilterLabel={stockFilterLabel}
@@ -230,9 +241,9 @@ function ReviewBillingBlock({
   selectedCharges,
   selectedBilling,
   storeBorneCharges,
-  thekedarName,
   farmerLabel,
   costPerBag,
+  rateUnit,
   commodityLabel,
   varietyLabel,
   stockFilterLabel,
@@ -247,9 +258,9 @@ function ReviewBillingBlock({
   selectedCharges: SelectableCharge[]
   selectedBilling: SelectableCharge[]
   storeBorneCharges: SelectableCharge[]
-  thekedarName: string | null
   farmerLabel: string
   costPerBag?: number
+  rateUnit?: RateUnit
   commodityLabel?: string
   varietyLabel?: string
   stockFilterLabel?: string
@@ -282,6 +293,7 @@ function ReviewBillingBlock({
           values={summaryValues}
           farmerLabel={farmerLabel}
           costPerBag={costPerBag}
+          rateUnit={rateUnit}
           commodityLabel={commodityLabel}
           varietyLabel={varietyLabel}
           stockFilterLabel={stockFilterLabel}
@@ -309,13 +321,6 @@ function ReviewBillingBlock({
             title="Labour charges"
             icon={ReceiptIcon}
             items={selectedCharges}
-            subtitle={
-              selectedCharges.length > 0
-                ? thekedarName
-                  ? `Thekedar: ${thekedarName}`
-                  : 'Thekedar not selected'
-                : null
-            }
             onEdit={() => onEdit('charges')}
           />
 

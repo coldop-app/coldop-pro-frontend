@@ -4,6 +4,7 @@ import {
   type IncomingFormSchemaConfig,
 } from '@/features/incoming/schemas/incoming-form-schema'
 import type { IncomingFormValues as GatePassFormValues } from '@/features/incoming/types'
+import { chargesStepSchema } from '@/features/incoming/wizard/charges-form'
 
 export const STEPS = ['gatePass', 'charges', 'farmerBilling', 'review'] as const
 export type StepId = (typeof STEPS)[number]
@@ -22,21 +23,7 @@ export function wizardSteps(financesEnabled: boolean): readonly StepId[] {
   return financesEnabled ? STEPS : STEPS_WITHOUT_FINANCES
 }
 
-export const chargesStepSchema = z
-  .object({
-    selectedIds: z.array(z.string()),
-    labourThekedarLedgerId: z.string().nullable(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.selectedIds.length === 0) return
-    if (value.labourThekedarLedgerId == null || value.labourThekedarLedgerId.trim() === '') {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Select a labour thekedar ledger when charges are selected.',
-        path: ['labourThekedarLedgerId'],
-      })
-    }
-  })
+export { chargesStepSchema }
 
 /**
  * Step 3: subset of Step 2 charge ids to recover from the farmer.

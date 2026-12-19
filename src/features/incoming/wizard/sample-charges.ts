@@ -7,6 +7,8 @@ export type SelectableCharge = {
   category: string
   /** Computed amount for this gate pass when available. */
   amount?: number
+  /** Per-charge labour thekedar, shown on review rows. */
+  thekedarName?: string | null
 }
 
 export function resolveSelectableCharges(

@@ -1,6 +1,11 @@
 import { z } from 'zod'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import {
+  chargesDraftSchema,
+  migrateChargesDraft,
+  migratePersistedDraftCharges,
+} from '@/features/incoming/wizard/charges-form'
 import { createEmptyGradingWizardValues } from '@/features/shed/grading-wizard/options'
 import {
   STEPS,
@@ -19,8 +24,9 @@ const quantityRowDraftSchema = z.object({
   size: z.string(),
   isExtra: z.boolean(),
   qty: z.number().optional(),
+  // Older drafts stored bag type and kg/bag; ignore them on restore.
   weight: z.number().optional(),
-  bagType: z.string(),
+  bagType: z.string().optional(),
 })
 
 const gradingDetailsDraftSchema = z.object({
@@ -38,10 +44,7 @@ const gradingDetailsDraftSchema = z.object({
 const persistedSchema = z.object({
   values: z.object({
     gradingDetails: gradingDetailsDraftSchema,
-    charges: z.object({
-      selectedIds: z.array(z.string()),
-      labourThekedarLedgerId: z.string().nullable().optional(),
-    }),
+    charges: chargesDraftSchema,
     farmerBilling: z.object({ selectedIds: z.array(z.string()) }),
   }),
   step: z.enum(STEPS),
@@ -102,7 +105,7 @@ export const useGradingShedWizardDraft = create<DraftState>()(
     }),
     {
       name: 'shed-grading-create-draft',
-      version: 1,
+      version: 3,
       storage: createJSONStorage(() => safeStorage),
       partialize: ({ values, step, savedAt }) => ({
         values: {
@@ -113,13 +116,9 @@ export const useGradingShedWizardDraft = create<DraftState>()(
         step,
         savedAt,
       }),
-      migrate: () => ({
-        values: createEmptyGradingWizardValues(),
-        step: 'selectSources',
-        savedAt: 0,
-      }),
+      migrate: (persisted) => migratePersistedDraftCharges(persisted) as Persisted,
       merge: (stored, current) => {
-        const result = persistedSchema.safeParse(stored)
+        const result = persistedSchema.safeParse(migratePersistedDraftCharges(stored))
         if (!result.success || Date.now() - result.data.savedAt > TTL_MS) {
           return current
         }
@@ -132,17 +131,13 @@ export const useGradingShedWizardDraft = create<DraftState>()(
               ...values.gradingDetails,
               selectedSources: values.gradingDetails.selectedSources,
               quantities: values.gradingDetails.quantities.map((row) => ({
-                ...row,
-                bagType: row.bagType === 'LENO' ? 'LENO' : 'JUTE',
+                size: row.size,
+                isExtra: row.isExtra,
                 qty: row.qty,
-                weight: row.weight,
               })),
               wastageQuantity: values.gradingDetails.wastageQuantity,
             },
-            charges: {
-              selectedIds: values.charges.selectedIds,
-              labourThekedarLedgerId: values.charges.labourThekedarLedgerId ?? null,
-            },
+            charges: migrateChargesDraft(values.charges),
             farmerBilling: values.farmerBilling,
           },
           step,

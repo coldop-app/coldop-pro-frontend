@@ -5,6 +5,7 @@ import {
   chargeRateUnitLabel,
 } from '@/features/incoming/wizard/charge-amount'
 import { ChargeSelectList } from '@/features/incoming/wizard/charge-select-list'
+import type { OutgoingUiIncomingPass } from '@/features/outgoing/types'
 import { totalsFromAllocations } from '@/features/outgoing/utils/allocation-totals'
 import { outgoingWizardFormOptions } from '@/features/outgoing/wizard/options'
 import type { SelectableCharge } from '@/features/incoming/wizard/sample-charges'
@@ -23,8 +24,9 @@ export const OutgoingFarmerBillingStep = withForm({
   ...outgoingWizardFormOptions,
   props: {
     onNext: () => {},
+    visiblePasses: [] as OutgoingUiIncomingPass[],
   },
-  render: function OutgoingFarmerBillingStepRender({ form, onNext }) {
+  render: function OutgoingFarmerBillingStepRender({ form, onNext, visiblePasses }) {
     const organizationId = useSessionStore((state) => state.activeOrganizationId)
     const chargesQuery = useCharges(organizationId)
     const chargesLoaded = chargesQuery.isSuccess
@@ -61,7 +63,7 @@ export const OutgoingFarmerBillingStep = withForm({
         {({ labourIds, allocations }) => {
           const recoverableIds = labourIds.filter((id) => outgoingById.has(id))
           const recoverableIdSet = new Set(recoverableIds)
-          const totals = totalsFromAllocations(allocations)
+          const totals = totalsFromAllocations(allocations, visiblePasses)
           const items: SelectableCharge[] = recoverableIds.flatMap((id) => {
             const charge = outgoingById.get(id)
             if (!charge) return []

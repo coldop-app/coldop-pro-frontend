@@ -4,6 +4,7 @@ import {
   chargeRateUnitLabel,
   type LotTotals,
 } from '@/features/incoming/wizard/charge-amount'
+import { labourChargeThekedarName } from '@/features/incoming/wizard/charges-form'
 import {
   resolveSelectableCharges,
   sumSelectableChargeRates,
@@ -16,6 +17,10 @@ import { ShedGradingReviewContent } from '@/features/shed/forms/shed-grading-sum
 import { gradingWizardFormOptions } from '@/features/shed/grading-wizard/options'
 import type { StepId } from '@/features/shed/grading-wizard/schema'
 import type { ShedGradingQuantityRow } from '@/features/shed/schemas/shed-grading-form-types'
+import {
+  gradingTotalWeightKg,
+  sumGradingBags,
+} from '@/features/shed/schemas/shed-grading-form-types'
 import type { GradingSourcePass } from '@/features/shed/utils/grading-source-pass'
 import { useCharges } from '@/features/settings/hooks/use-charges'
 import { chargeCategoryLabels } from '@/features/settings/types'
@@ -23,15 +28,10 @@ import { withForm } from '@/lib/form/form'
 import { useSessionStore } from '@/stores/session-store'
 
 function totalsFromGradingQuantities(rows: ShedGradingQuantityRow[]): LotTotals {
-  let bags = 0
-  let weight = 0
-  for (const row of rows) {
-    const qty = row.qty ?? 0
-    if (qty <= 0) continue
-    bags += qty
-    if (row.weight != null) weight += qty * row.weight
+  return {
+    bags: sumGradingBags(rows),
+    weight: gradingTotalWeightKg(rows),
   }
-  return { bags, weight }
 }
 
 function SelectedChargesCard({
@@ -86,6 +86,9 @@ function SelectedChargesCard({
                   <p className="text-muted-foreground text-xs">
                     {formatInr(item.rate)} {item.unit}
                   </p>
+                  {item.thekedarName ? (
+                    <p className="text-muted-foreground text-xs">Thekedar: {item.thekedarName}</p>
+                  ) : null}
                 </div>
                 <p className="shrink-0 font-medium tabular-nums">
                   {formatInr(item.amount ?? item.rate)}
@@ -153,17 +156,24 @@ export const GradingShedReviewStep = withForm({
                 amount: computed.amount,
               }
             })
-            const labourItems = resolveSelectableCharges(catalogue, values.charges.selectedIds)
+            const labourItems = resolveSelectableCharges(catalogue, values.charges.selectedIds).map(
+              (charge) => ({
+                ...charge,
+                thekedarName: labourChargeThekedarName(
+                  values.charges.thekedarByChargeId,
+                  charge.id,
+                  thekedarsQuery.data ?? [],
+                ),
+              }),
+            )
             const recoveredItems = resolveSelectableCharges(
               catalogue,
               values.farmerBilling.selectedIds,
             )
             const recoveredIds = new Set(values.farmerBilling.selectedIds)
-            const storeBorneItems = labourItems.filter((item) => !recoveredIds.has(item.id))
-            const thekedarName =
-              (thekedarsQuery.data ?? []).find(
-                (ledger) => ledger.id === values.charges.labourThekedarLedgerId,
-              )?.name ?? null
+            const storeBorneItems = labourItems
+              .filter((item) => !recoveredIds.has(item.id))
+              .map((item) => ({ ...item, thekedarName: null }))
 
             return (
               <>
@@ -195,7 +205,6 @@ export const GradingShedReviewStep = withForm({
                   title="Labour charges"
                   icon={ReceiptIcon}
                   items={labourItems}
-                  subtitle={thekedarName ? `Thekedar: ${thekedarName}` : null}
                   onEdit={() => onEdit('charges')}
                 />
                 <SelectedChargesCard

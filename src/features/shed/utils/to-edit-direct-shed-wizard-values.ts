@@ -1,4 +1,5 @@
 import { DEFAULT_BAG_TYPE } from '@/lib/constants'
+import { chargesFromChargeLines } from '@/features/incoming/wizard/charges-form'
 import {
   createDefaultDirectShedQuantities,
   type DirectShedQuantityRow,
@@ -41,11 +42,7 @@ export function toEditDirectShedWizardValues(
   details: DirectEntryToShedDetails,
   bagSizeIds: string[] = [],
 ): DirectShedWizardValues {
-  const chargeIds = details.chargeLines.map((line) => line.chargeId)
-  const recoverIds = details.chargeLines
-    .filter((line) => line.recoveredFromFarmer)
-    .map((line) => line.chargeId)
-  const thekedarId = details.chargeLines[0]?.labourThekedarLedgerId ?? null
+  const { charges, recoverIds } = chargesFromChargeLines(details.chargeLines)
 
   const lotBySize = new Map(
     details.lots.map((lot) => [lot.commoditySizeId, lot] as const),
@@ -104,10 +101,7 @@ export function toEditDirectShedWizardValues(
       remarks: details.remarks ?? '',
       quantities,
     },
-    charges: {
-      selectedIds: chargeIds,
-      labourThekedarLedgerId: thekedarId,
-    },
+    charges,
     farmerBilling: {
       selectedIds: recoverIds,
     },

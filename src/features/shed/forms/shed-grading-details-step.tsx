@@ -34,10 +34,7 @@ import {
 } from '@/features/shed/utils/grading-formatters'
 import type { GradingSourcePass } from '@/features/shed/utils/grading-source-pass'
 import { aggregateGradingSourceSizeLots } from '@/features/shed/utils/grading-source-pass'
-import { BAG_TYPES } from '@/lib/constants'
 import { numericInputProps, parseOptionalNumber } from '@/lib/form-utils'
-
-const bagTypeOptions = BAG_TYPES.map((value) => ({ value, label: value }))
 
 type ShedGradingDetailsStepProps = {
   values: ShedGradingFormValues
@@ -200,12 +197,8 @@ export function ShedGradingDetailsStep({
 
         <div className="border-border mt-5 rounded-lg border">
           <div className="border-border bg-muted/50 hidden border-b px-3 py-2.5 md:grid md:grid-cols-12 md:gap-3">
-            <div className="text-muted-foreground col-span-3 text-sm font-medium">Size</div>
-            <div className="text-muted-foreground col-span-2 text-sm font-medium">Qty</div>
-            <div className="text-muted-foreground col-span-3 text-sm font-medium">Bag type</div>
-            <div className="text-muted-foreground col-span-3 text-right text-sm font-medium">
-              wt (kg)/bag
-            </div>
+            <div className="text-muted-foreground col-span-5 text-sm font-medium">Size</div>
+            <div className="text-muted-foreground col-span-6 text-sm font-medium">Qty</div>
             <div className="col-span-1" aria-hidden />
           </div>
 
@@ -215,7 +208,7 @@ export function ShedGradingDetailsStep({
                 key={index}
                 className="grid grid-cols-1 gap-3 px-3 py-3 md:grid-cols-12 md:items-start md:gap-3 md:py-2.5"
               >
-                <div className="md:col-span-3">
+                <div className="md:col-span-5">
                   {row.isExtra ? (
                     <Field className="gap-1.5">
                       <FieldLabel htmlFor={`shed-grading-qty-size-${index}`} className="md:sr-only">
@@ -252,8 +245,8 @@ export function ShedGradingDetailsStep({
                   )}
                 </div>
 
-                <div className="md:col-span-2">
-                  <Field className="gap-0">
+                <div className="flex gap-2 md:col-span-6 md:gap-0">
+                  <Field className="min-w-0 flex-1 gap-0">
                     <FieldLabel htmlFor={`shed-grading-qty-${index}`} className="md:sr-only">
                       Qty ({bagSizeLabelById.get(row.size) || row.size || `row ${index + 1}`})
                     </FieldLabel>
@@ -267,59 +260,6 @@ export function ShedGradingDetailsStep({
                       onChange={(event) =>
                         updateQuantity(index, {
                           qty: parseOptionalNumber(event.target.value),
-                        })
-                      }
-                    />
-                  </Field>
-                </div>
-
-                <div className="md:col-span-3">
-                  <Field className="gap-0">
-                    <FieldLabel htmlFor={`shed-grading-bag-type-${index}`} className="md:sr-only">
-                      Bag type
-                    </FieldLabel>
-                    <Select
-                      items={bagTypeOptions}
-                      value={row.bagType}
-                      onValueChange={(value) => {
-                        if (value === 'JUTE' || value === 'LENO') {
-                          updateQuantity(index, { bagType: value })
-                        }
-                      }}
-                    >
-                      <SelectTrigger
-                        id={`shed-grading-bag-type-${index}`}
-                        className="h-11 w-full"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {bagTypeOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-
-                <div className="flex gap-2 md:col-span-3 md:gap-0">
-                  <Field className="min-w-0 flex-1 gap-0">
-                    <FieldLabel htmlFor={`shed-grading-weight-${index}`} className="md:sr-only">
-                      Weight kg per bag
-                    </FieldLabel>
-                    <Input
-                      id={`shed-grading-weight-${index}`}
-                      {...numericInputProps}
-                      step="0.01"
-                      inputMode="decimal"
-                      placeholder="kg/bag"
-                      className="tabular-nums md:text-right"
-                      value={row.weight ?? ''}
-                      onChange={(event) =>
-                        updateQuantity(index, {
-                          weight: parseOptionalNumber(event.target.value),
                         })
                       }
                     />
@@ -368,7 +308,7 @@ export function ShedGradingDetailsStep({
         </div>
 
         <FieldDescription className="mt-2">
-          Quantity and weight per bag (kg) by size. Graded output may exceed the original bag
+          Bag counts by size. Each graded bag is 50 kg. Graded output may exceed the original bag
           count after sorting and 50 kg repacking.
         </FieldDescription>
 

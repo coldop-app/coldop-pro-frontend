@@ -4,6 +4,7 @@ import { daybookOrgQueryKey } from '@/features/daybook/hooks/use-daybook-entries
 import { incomingGatePassesOrgQueryKey } from '@/features/incoming/hooks/use-incoming-gate-passes'
 import { voidOutgoingGatePass } from '@/features/outgoing/api'
 import { outgoingGatePassesOrgQueryKey } from '@/features/outgoing/hooks/use-outgoing-gate-passes'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { farmerGatePassesOrgQueryKey } from '@/features/people/hooks/use-farmer-gate-passes'
 import { ApiError } from '@/lib/api/client'
 
@@ -34,6 +35,9 @@ export function useVoidOutgoingGatePass(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: farmerGatePassesOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

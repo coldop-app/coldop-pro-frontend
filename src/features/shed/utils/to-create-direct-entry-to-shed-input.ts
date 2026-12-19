@@ -1,3 +1,4 @@
+import type { LabourChargeInput } from '@/features/incoming/wizard/charges-form'
 import type { DirectShedFormValues } from '@/features/shed/schemas/direct-shed-form-schema'
 import type { CreateDirectEntryToShedInput } from '@/features/shed/types'
 
@@ -18,8 +19,7 @@ function optionalText(value: string | undefined | null): string | undefined {
 }
 
 export type ToCreateDirectEntryToShedInputOptions = {
-  labourThekedarLedgerId?: string | null
-  chargeIds?: string[]
+  labourCharges?: LabourChargeInput[]
   recoverChargeIds?: string[]
   /** When true, include `weightPerBag` from form `weight` (kg per bag). */
   enableWeightTracking?: boolean
@@ -69,11 +69,11 @@ export function toCreateDirectEntryToShedInput(
   const remarks = optionalText(values.remarks)
   if (remarks) input.remarks = remarks
 
-  const chargeIds = options.chargeIds ?? []
-  if (chargeIds.length > 0) {
-    input.charges = chargeIds.map((chargeId) => ({ chargeId }))
-    input.labourThekedarLedgerId = options.labourThekedarLedgerId ?? null
-    const recover = (options.recoverChargeIds ?? []).filter((id) => chargeIds.includes(id))
+  const labourCharges = options.labourCharges ?? []
+  if (labourCharges.length > 0) {
+    input.charges = labourCharges
+    const chargeIdSet = new Set(labourCharges.map((line) => line.chargeId))
+    const recover = (options.recoverChargeIds ?? []).filter((id) => chargeIdSet.has(id))
     if (recover.length > 0) input.recoverChargeIds = recover
   }
 

@@ -5,6 +5,7 @@ import { updateStorageToShed } from '@/features/shed/api'
 import { storageToShedEditLogsOrgQueryKey } from '@/features/shed/hooks/use-storage-to-shed-edit-logs'
 import { storageToShedQueryKey } from '@/features/shed/hooks/use-storage-to-shed'
 import type { UpdateStorageToShedInput } from '@/features/shed/types'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { shedDaybookOrgQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { ApiError } from '@/lib/api/client'
 
@@ -35,6 +36,9 @@ export function useUpdateStorageToShed(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: storageToShedEditLogsOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

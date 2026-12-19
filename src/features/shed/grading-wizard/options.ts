@@ -1,4 +1,5 @@
 import { formOptions, revalidateLogic } from '@tanstack/react-form'
+import { createEmptyChargesState } from '@/features/incoming/wizard/charges-form'
 import { zodFormValidator } from '@/features/incoming/wizard/zod-validator'
 import { createInitialShedGradingValues } from '@/features/shed/schemas/shed-grading-form-types'
 import type { GradingWizardValues } from '@/features/shed/grading-wizard/schema'
@@ -14,7 +15,7 @@ export function createEmptyGradingWizardValues(
       ...createInitialShedGradingValues(bagSizeIds, dateIso),
       commodityId,
     },
-    charges: { selectedIds: [], labourThekedarLedgerId: null },
+    charges: createEmptyChargesState(),
     farmerBilling: { selectedIds: [] },
   }
 }

@@ -12,20 +12,19 @@ import { zodGroupValidator } from '@/features/incoming/wizard/zod-validator'
 import { useCharges } from '@/features/settings/hooks/use-charges'
 import { gradingWizardFormOptions } from '@/features/shed/grading-wizard/options'
 import type { ShedGradingQuantityRow } from '@/features/shed/schemas/shed-grading-form-types'
+import {
+  gradingTotalWeightKg,
+  sumGradingBags,
+} from '@/features/shed/schemas/shed-grading-form-types'
 import { farmerBillingStepSchema } from '@/features/shed/wizard/schema'
 import { withForm } from '@/lib/form/form'
 import { useSessionStore } from '@/stores/session-store'
 
 function totalsFromGradingQuantities(rows: ShedGradingQuantityRow[]): LotTotals {
-  let bags = 0
-  let weight = 0
-  for (const row of rows) {
-    const qty = row.qty ?? 0
-    if (qty <= 0) continue
-    bags += qty
-    if (row.weight != null) weight += qty * row.weight
+  return {
+    bags: sumGradingBags(rows),
+    weight: gradingTotalWeightKg(rows),
   }
-  return { bags, weight }
 }
 
 /**

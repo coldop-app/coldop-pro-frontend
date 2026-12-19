@@ -4,6 +4,7 @@ import {
   createDefaultIncomingQuantities,
   type IncomingQuantityRow,
 } from '@/features/incoming/schemas/incoming-quantities-schema'
+import { chargesFromChargeLines } from '@/features/incoming/wizard/charges-form'
 import type { IncomingWizardValues } from '@/features/incoming/wizard/schema'
 
 /** Local midnight ISO for an `YYYY-MM-DD` entry date (matches the create date picker). */
@@ -60,11 +61,7 @@ export function toEditIncomingWizardValues(
     quantities.push(lotToQuantityRow(lot, true))
   }
 
-  const chargeIds = details.chargeLines.map((line) => line.chargeId)
-  const recoverIds = details.chargeLines
-    .filter((line) => line.recoveredFromFarmer)
-    .map((line) => line.chargeId)
-  const thekedarId = details.chargeLines[0]?.labourThekedarLedgerId ?? null
+  const { charges, recoverIds } = chargesFromChargeLines(details.chargeLines)
 
   return {
     gatePass: {
@@ -78,10 +75,7 @@ export function toEditIncomingWizardValues(
       quantities,
       remarks: details.remarks ?? '',
     },
-    charges: {
-      selectedIds: chargeIds,
-      labourThekedarLedgerId: thekedarId,
-    },
+    charges,
     farmerBilling: {
       selectedIds: recoverIds,
     },

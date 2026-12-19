@@ -2,12 +2,16 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { listShedDaybook } from '@/features/shed-daybook/api'
 import type {
   ShedDaybookDirectEntryToShedItem,
+  ShedDaybookItem,
   ShedDaybookStorageToShedItem,
+  ShedDaybookType,
 } from '@/features/shed-daybook/types'
 
 export type ShedGradingSourceDaybookItem =
   | ShedDaybookStorageToShedItem
   | ShedDaybookDirectEntryToShedItem
+
+const SOURCE_PASS_PAGE_SIZE = 200
 
 /**
  * Posted STS + DES passes for a farmer (grading source picker).
@@ -26,32 +30,46 @@ export function shedGradingSourcePassesQueryKey(
   ] as const
 }
 
+async function fetchAllShedDaybookPages(
+  organizationId: string,
+  farmerAccountId: string,
+  type: Extract<ShedDaybookType, 'incoming' | 'direct-incoming'>,
+) {
+  const items: ShedDaybookItem[] = []
+  let cursor: string | undefined
+
+  do {
+    const page = await listShedDaybook(organizationId, {
+      type,
+      farmerAccountId,
+      status: 'posted',
+      sort: 'latest',
+      limit: SOURCE_PASS_PAGE_SIZE,
+      cursor,
+    })
+    items.push(...page.items)
+    const nextCursor = page.nextCursor ?? undefined
+    if (!nextCursor || nextCursor === cursor) break
+    cursor = nextCursor
+  } while (cursor)
+
+  return items
+}
+
 async function fetchShedGradingSourcePasses(
   organizationId: string,
   farmerAccountId: string,
 ): Promise<ShedGradingSourceDaybookItem[]> {
   const [incoming, direct] = await Promise.all([
-    listShedDaybook(organizationId, {
-      type: 'incoming',
-      farmerAccountId,
-      status: 'posted',
-      sort: 'latest',
-      limit: 200,
-    }),
-    listShedDaybook(organizationId, {
-      type: 'direct-incoming',
-      farmerAccountId,
-      status: 'posted',
-      sort: 'latest',
-      limit: 200,
-    }),
+    fetchAllShedDaybookPages(organizationId, farmerAccountId, 'incoming'),
+    fetchAllShedDaybookPages(organizationId, farmerAccountId, 'direct-incoming'),
   ])
 
   const items: ShedGradingSourceDaybookItem[] = []
-  for (const item of incoming.items) {
+  for (const item of incoming) {
     if (item.kind === 'storage-to-shed') items.push(item)
   }
-  for (const item of direct.items) {
+  for (const item of direct) {
     if (item.kind === 'direct-entry-to-shed') items.push(item)
   }
   return items

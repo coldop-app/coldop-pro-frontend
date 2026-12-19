@@ -23,6 +23,7 @@ import {
   shouldShowCommoditySelect,
   toComboboxOptions,
 } from '@/features/incoming/utils/incoming-preferences'
+import { labourChargesFromForm } from '@/features/incoming/wizard/charges-form'
 import { focusFirstInvalid } from '@/features/incoming/wizard/wizard-utils'
 import { toFarmerStorageLink } from '@/features/people/map-farmer'
 import { useFarmers } from '@/features/people/hooks/use-farmers'
@@ -55,12 +56,14 @@ import { GradingSelectSourcesStep } from '@/features/shed/grading-wizard/select-
 import { useCreateShedGrading } from '@/features/shed/hooks/use-create-shed-grading'
 import { useNextShedGradingNumber } from '@/features/shed/hooks/use-next-shed-grading-number'
 import { useShedGradingSourcePasses } from '@/features/shed/hooks/use-shed-grading-source-passes'
+import { mergeGradingDetailsPatch } from '@/features/shed/grading-wizard/merge-grading-details-patch'
 import { createDefaultGradingQuantities } from '@/features/shed/schemas/shed-grading-form-types'
 import { sourceKey } from '@/features/shed/schemas/shed-grading-form-types'
 import { toCreateShedGradingInput } from '@/features/shed/utils/to-create-shed-grading-input'
 import {
-  toGradingSourceFromDirectEntry,
-  toGradingSourceFromStorageToShed,
+  inferCommodityOptionsFromGradingPasses,
+  inferVarietyOptionsFromGradingPasses,
+  mapGradingSourcePasses,
 } from '@/features/shed/utils/grading-source-pass'
 import { ApiError } from '@/lib/api/client'
 import { useAppForm } from '@/lib/form/form'
@@ -159,19 +162,13 @@ function GradingShedWizardForm({
     [commodities],
   )
   const initialCommodityId = getDefaultCommodityId(activeCommodities)
-  const showCommoditySelect = shouldShowCommoditySelect(activeCommodities)
+  const facilityHasMultipleCommodities = shouldShowCommoditySelect(activeCommodities)
 
   const [selectedCommodityId, setSelectedCommodityId] = useState(initialCommodityId)
   const resolvedCommodityId = selectedCommodityId || initialCommodityId
 
-  const detailsSchema = useMemo(
-    () => createGradingDetailsStepSchema({ requireWeight: enableWeightTracking }),
-    [enableWeightTracking],
-  )
-  const wizardSchema = useMemo(
-    () => createGradingWizardSchema({ requireWeight: enableWeightTracking }),
-    [enableWeightTracking],
-  )
+  const detailsSchema = useMemo(() => createGradingDetailsStepSchema(), [])
+  const wizardSchema = useMemo(() => createGradingWizardSchema(), [])
   const wizardSchemaRef = useRef(wizardSchema)
   wizardSchemaRef.current = wizardSchema
 
@@ -247,9 +244,7 @@ function GradingShedWizardForm({
       try {
         await createShedGrading.mutateAsync(
           toCreateShedGradingInput(payload.gradingDetails, {
-            labourThekedarLedgerId:
-              chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-            chargeIds,
+            labourCharges: labourChargesFromForm(payload.charges, chargeIds),
             recoverChargeIds,
             enableWeightTracking,
           }),
@@ -330,7 +325,7 @@ function GradingShedWizardForm({
       }))
   }, [farmers])
 
-  const commodityOptions = useMemo(
+  const facilityCommodityOptions = useMemo(
     () => toComboboxOptions(activeCommodities),
     [activeCommodities],
   )
@@ -338,9 +333,8 @@ function GradingShedWizardForm({
     () => getCommodityById(activeCommodities, resolvedCommodityId),
     [activeCommodities, resolvedCommodityId],
   )
-  const varietyOptions = useMemo(
-    () =>
-      toComboboxOptions((selectedCommodity?.varieties ?? []).filter((variety) => variety.active)),
+  const facilityVarietyOptions = useMemo(
+    () => toComboboxOptions(selectedCommodity?.varieties ?? []),
     [selectedCommodity],
   )
   const bagSizeOptions = useMemo(
@@ -364,36 +358,123 @@ function GradingShedWizardForm({
     organizationId,
     gradingDetails.farmerAccountId || null,
   )
+  const sourcePassesLoading =
+    Boolean(gradingDetails.farmerAccountId) && sourcePassesQuery.isPending
+
+  const mappedSourcePasses = useMemo(
+    () => mapGradingSourcePasses(sourcePassesQuery.data ?? []),
+    [sourcePassesQuery.data],
+  )
+
+  const commodityOptions = useMemo(() => {
+    if (!gradingDetails.farmerAccountId || sourcePassesLoading) return []
+    return inferCommodityOptionsFromGradingPasses(mappedSourcePasses, activeCommodities)
+  }, [
+    activeCommodities,
+    gradingDetails.farmerAccountId,
+    mappedSourcePasses,
+    sourcePassesLoading,
+  ])
+  const varietyOptions = useMemo(() => {
+    if (!gradingDetails.farmerAccountId || !gradingDetails.commodityId || sourcePassesLoading) {
+      return []
+    }
+    return inferVarietyOptionsFromGradingPasses(
+      mappedSourcePasses,
+      gradingDetails.commodityId,
+    )
+  }, [
+    gradingDetails.commodityId,
+    gradingDetails.farmerAccountId,
+    mappedSourcePasses,
+    sourcePassesLoading,
+  ])
+  const showCommoditySelect =
+    facilityHasMultipleCommodities &&
+    (!gradingDetails.farmerAccountId ||
+      sourcePassesLoading ||
+      commodityOptions.length !== 1)
+
+  useEffect(() => {
+    if (!gradingDetails.farmerAccountId || !sourcePassesQuery.isSuccess) return
+    if (commodityOptions.length !== 1) return
+    const onlyId = commodityOptions[0]?.id
+    if (!onlyId || gradingDetails.commodityId === onlyId) return
+    form.setFieldValue(
+      'gradingDetails',
+      mergeGradingDetailsPatch(
+        form.getFieldValue('gradingDetails'),
+        { commodityId: onlyId },
+        activeCommodities,
+      ),
+    )
+  }, [
+    activeCommodities,
+    commodityOptions,
+    form,
+    gradingDetails.commodityId,
+    gradingDetails.farmerAccountId,
+    sourcePassesQuery.isSuccess,
+  ])
+
+  useEffect(() => {
+    if (!gradingDetails.farmerAccountId || !sourcePassesQuery.isSuccess) return
+    const details = form.getFieldValue('gradingDetails')
+    const commodityStillPresent =
+      !details.commodityId ||
+      commodityOptions.some((option) => option.id === details.commodityId)
+    if (!commodityStillPresent && facilityHasMultipleCommodities) {
+      form.setFieldValue(
+        'gradingDetails',
+        mergeGradingDetailsPatch(
+          details,
+          { commodityId: '', varietyId: '', selectedSources: [] },
+          activeCommodities,
+        ),
+      )
+      return
+    }
+    const varietyStillPresent =
+      !details.varietyId ||
+      varietyOptions.some((option) => option.id === details.varietyId)
+    if (varietyStillPresent) return
+    form.setFieldValue(
+      'gradingDetails',
+      mergeGradingDetailsPatch(
+        details,
+        { varietyId: '', selectedSources: [] },
+        activeCommodities,
+      ),
+    )
+  }, [
+    activeCommodities,
+    commodityOptions,
+    form,
+    gradingDetails.commodityId,
+    gradingDetails.farmerAccountId,
+    facilityHasMultipleCommodities,
+    gradingDetails.varietyId,
+    sourcePassesQuery.isSuccess,
+    varietyOptions,
+  ])
 
   const candidatePasses = useMemo(() => {
     if (!gradingDetails.farmerAccountId || !gradingDetails.commodityId || !gradingDetails.varietyId) {
       return []
     }
-    const matchesScope = (pass: {
-      commodityId: string
-      varietyId: string | null
-      remainingBags: number
-    }) =>
-      pass.commodityId === gradingDetails.commodityId &&
-      pass.varietyId === gradingDetails.varietyId &&
-      pass.remainingBags > 0
-
-    const mapped = (sourcePassesQuery.data ?? []).flatMap((item) => {
-      if (item.kind === 'storage-to-shed') {
-        return [toGradingSourceFromStorageToShed(item)]
-      }
-      if (item.kind === 'direct-entry-to-shed') {
-        return [toGradingSourceFromDirectEntry(item)]
-      }
-      return []
-    })
-
-    return mapped.filter(matchesScope).sort((a, b) => b.gatePassNumber - a.gatePassNumber)
+    return mappedSourcePasses
+      .filter(
+        (pass) =>
+          pass.commodityId === gradingDetails.commodityId &&
+          pass.varietyId === gradingDetails.varietyId &&
+          pass.remainingBags > 0,
+      )
+      .sort((a, b) => b.gatePassNumber - a.gatePassNumber)
   }, [
     gradingDetails.farmerAccountId,
     gradingDetails.commodityId,
     gradingDetails.varietyId,
-    sourcePassesQuery.data,
+    mappedSourcePasses,
   ])
 
   const selectedGatePasses = useMemo(() => {
@@ -407,9 +488,13 @@ function GradingShedWizardForm({
     farmerOptions.find((option) => option.id === gradingDetails.farmerAccountId)?.label ??
     gradingDetails.farmerAccountId
   const varietyLabel =
-    resolveLabel(varietyOptions, gradingDetails.varietyId) || gradingDetails.varietyId
+    resolveLabel(facilityVarietyOptions, gradingDetails.varietyId) ||
+    resolveLabel(varietyOptions, gradingDetails.varietyId) ||
+    gradingDetails.varietyId
   const commodityLabel =
-    resolveLabel(commodityOptions, gradingDetails.commodityId) || gradingDetails.commodityId
+    resolveLabel(facilityCommodityOptions, gradingDetails.commodityId) ||
+    resolveLabel(commodityOptions, gradingDetails.commodityId) ||
+    gradingDetails.commodityId
   const nextGradingLabel = nextGrading
     ? `#${nextGrading.gradingNumber.toLocaleString('en-IN')}`
     : isNextGradingPending
@@ -552,7 +637,8 @@ function GradingShedWizardForm({
                 varietyOptions={varietyOptions}
                 showCommoditySelect={showCommoditySelect}
                 candidatePasses={candidatePasses}
-                candidatesLoading={sourcePassesQuery.isPending}
+                candidatesLoading={sourcePassesLoading}
+                stockLoading={sourcePassesLoading}
                 selectedGatePasses={selectedGatePasses}
                 activeCommodities={activeCommodities}
               />
@@ -568,7 +654,6 @@ function GradingShedWizardForm({
                 bagSizeOptions={bagSizeOptions}
                 bagSizeLabelById={bagSizeLabelById}
                 bagSizeIds={bagSizeIds}
-                requireWeight={enableWeightTracking}
               />
             ) : null}
 

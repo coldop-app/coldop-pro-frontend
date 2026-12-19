@@ -22,6 +22,7 @@ import {
   shouldShowCommoditySelect,
   toComboboxOptions,
 } from '@/features/incoming/utils/incoming-preferences'
+import { labourChargesFromForm } from '@/features/incoming/wizard/charges-form'
 import { focusFirstInvalid } from '@/features/incoming/wizard/wizard-utils'
 import { toFarmerStorageLink } from '@/features/people/map-farmer'
 import { useFarmers } from '@/features/people/hooks/use-farmers'
@@ -281,9 +282,7 @@ function DirectShedWizardForm({
       )
 
       const input = toCreateDirectEntryToShedInput(payload.directShedDetails, {
-        labourThekedarLedgerId:
-          chargeIds.length > 0 ? payload.charges.labourThekedarLedgerId : null,
-        chargeIds,
+        labourCharges: labourChargesFromForm(payload.charges, chargeIds),
         recoverChargeIds,
         enableWeightTracking,
       })

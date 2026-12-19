@@ -19,7 +19,6 @@ export const GradingOutputStep = withForm({
     bagSizeOptions: [] as { value: string; label: string }[],
     bagSizeLabelById: new Map<string, string>(),
     bagSizeIds: [] as string[],
-    requireWeight: false,
   },
   render: function GradingOutputStepRender({
     form,
@@ -29,11 +28,10 @@ export const GradingOutputStep = withForm({
     bagSizeOptions,
     bagSizeLabelById,
     bagSizeIds,
-    requireWeight,
   }) {
     function tryAdvance() {
       const details = form.getFieldValue('gradingDetails')
-      const parsed = createGradingDetailsStepSchema({ requireWeight }).safeParse(details)
+      const parsed = createGradingDetailsStepSchema().safeParse(details)
       if (!parsed.success) {
         focusFirstInvalid()
         return

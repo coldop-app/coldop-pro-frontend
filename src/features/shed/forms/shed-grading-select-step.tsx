@@ -35,6 +35,7 @@ type ShedGradingSelectStepProps = {
   showCommoditySelect: boolean
   candidatePasses: GradingSourcePass[]
   candidatesLoading?: boolean
+  stockLoading?: boolean
 }
 
 export function ShedGradingSelectStep({
@@ -46,6 +47,7 @@ export function ShedGradingSelectStep({
   showCommoditySelect,
   candidatePasses,
   candidatesLoading = false,
+  stockLoading = false,
 }: ShedGradingSelectStepProps) {
   const [farmerSearch, setFarmerSearch] = useState('')
   const [farmerOpen, setFarmerOpen] = useState(false)
@@ -165,14 +167,21 @@ export function ShedGradingSelectStep({
               }
               onBlur={() => undefined}
               isInvalid={false}
-              placeholder="Search commodities…"
-              emptyMessage="No commodities found."
+              placeholder={
+                !values.farmerAccountId
+                  ? 'Select a farmer first…'
+                  : stockLoading
+                    ? 'Loading commodities…'
+                    : 'Search commodities…'
+              }
+              emptyMessage="No remaining shed commodities for this farmer."
               options={commodityOptions}
               sortedOptions={sortedCommodities}
               search={commoditySearch}
               setSearch={setCommoditySearch}
               open={commodityOpen}
               setOpen={setCommodityOpen}
+              disabled={!values.farmerAccountId || stockLoading}
             />
           </Field>
         ) : null}
@@ -192,16 +201,22 @@ export function ShedGradingSelectStep({
             onBlur={() => undefined}
             isInvalid={false}
             placeholder={
-              !values.commodityId ? 'Select a commodity first…' : 'Search varieties…'
+              !values.farmerAccountId
+                ? 'Select a farmer first…'
+                : stockLoading
+                  ? 'Loading varieties…'
+                  : !values.commodityId
+                    ? 'Select a commodity first…'
+                    : 'Search varieties…'
             }
-            emptyMessage="No varieties found."
+            emptyMessage="No remaining shed varieties for this farmer."
             options={varietyOptions}
             sortedOptions={sortedVarieties}
             search={varietySearch}
             setSearch={setVarietySearch}
             open={varietyOpen}
             setOpen={setVarietyOpen}
-            disabled={!values.commodityId}
+            disabled={!values.farmerAccountId || !values.commodityId || stockLoading}
           />
         </Field>
       </FieldGroup>

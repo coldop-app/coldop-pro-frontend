@@ -21,7 +21,13 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import type { IncomingFormValues } from '@/features/incoming/types';
+import {
+  billingAmount,
+  billingQuantity,
+  lotTotalsFromQuantities,
+} from '@/features/incoming/wizard/charge-amount';
 import { formatInr } from '@/features/finances/shared/format-currency';
+import type { RateUnit } from '@/features/people/types';
 import { cn } from '@/lib/utils';
 
 export type IncomingSummaryValues = IncomingFormValues;
@@ -32,6 +38,7 @@ type IncomingSummarySheetProps = {
   values: IncomingSummaryValues | null;
   farmerLabel: string;
   costPerBag?: number;
+  rateUnit?: RateUnit;
   commodityLabel?: string;
   varietyLabel?: string;
   stockFilterLabel?: string;
@@ -122,6 +129,7 @@ export function IncomingReviewSummary({
   values,
   farmerLabel,
   costPerBag,
+  rateUnit = 'bag',
   commodityLabel,
   varietyLabel,
   stockFilterLabel,
@@ -133,6 +141,7 @@ export function IncomingReviewSummary({
   values: IncomingSummaryValues;
   farmerLabel: string;
   costPerBag?: number;
+  rateUnit?: RateUnit;
   commodityLabel?: string;
   varietyLabel?: string;
   stockFilterLabel?: string;
@@ -142,10 +151,12 @@ export function IncomingReviewSummary({
   enableWeightTracking?: boolean;
 }) {
   const rows = activeQuantityRows(values.quantities);
-  const totalBags = rows.reduce((sum, row) => sum + (row.qty ?? 0), 0);
-  const totalWeight = rows.reduce((sum, row) => sum + (row.weight ?? 0), 0);
+  const totals = lotTotalsFromQuantities(values.quantities);
+  const totalBags = totals.bags;
+  const totalWeight = totals.weight;
   const showTotalRent = typeof costPerBag === 'number';
-  const totalRent = showTotalRent ? totalBags * costPerBag : 0;
+  const totalRent = showTotalRent ? billingAmount(costPerBag, rateUnit, totals) : 0;
+  const rentQuantity = billingQuantity(rateUnit, totals);
   const varietyDisplay = varietyLabel || values.variety;
   const stockFilterDisplay = stockFilterLabel || values.stockFilter;
 
@@ -273,7 +284,7 @@ export function IncomingReviewSummary({
                 <>
                   <span className="block font-semibold tabular-nums">{formatInr(totalRent)}</span>
                   <span className="text-muted-foreground mt-0.5 block text-xs font-normal tabular-nums">
-                    ({totalBags.toLocaleString('en-IN')} × {formatInr(costPerBag)})
+                    ({rentQuantity.toLocaleString('en-IN')} {rateUnit} × {formatInr(costPerBag)})
                   </span>
                 </>
               }
@@ -303,6 +314,7 @@ export function IncomingSummarySheet({
   values,
   farmerLabel,
   costPerBag,
+  rateUnit,
   commodityLabel,
   varietyLabel,
   stockFilterLabel,
@@ -344,6 +356,7 @@ export function IncomingSummarySheet({
               values={values}
               farmerLabel={farmerLabel}
               costPerBag={costPerBag}
+              rateUnit={rateUnit}
               commodityLabel={commodityLabel}
               varietyLabel={varietyLabel}
               stockFilterLabel={stockFilterLabel}

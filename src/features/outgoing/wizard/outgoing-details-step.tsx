@@ -56,6 +56,7 @@ export const OutgoingDetailsStep = withForm({
     /** Edit mode locks the farmer and restores stock already on this OGP. */
     farmerLocked: false,
     restoreByLotId: {} as Record<string, number>,
+    restoreWeightByLotId: {} as Record<string, number>,
     onSchemaConfigChange: (_config: OutgoingFormSchemaConfig) => {},
     onPassesChange: (
       _visiblePasses: OutgoingUiIncomingPass[],
@@ -70,6 +71,7 @@ export const OutgoingDetailsStep = withForm({
     farmerOptions,
     farmerLocked,
     restoreByLotId,
+    restoreWeightByLotId,
     onSchemaConfigChange,
     onPassesChange,
   }) {
@@ -106,8 +108,8 @@ export const OutgoingDetailsStep = withForm({
 
     const incomingGatePasses = useMemo(() => {
       const raw = incomingPassesData?.pages.flatMap((page) => page.items) ?? []
-      return restoreOutgoingEditStockOnIncoming(raw, restoreByLotId)
-    }, [incomingPassesData, restoreByLotId])
+      return restoreOutgoingEditStockOnIncoming(raw, restoreByLotId, restoreWeightByLotId)
+    }, [incomingPassesData, restoreByLotId, restoreWeightByLotId])
 
     const commodityOptions = useMemo(
       () => inferCommodityOptionsFromPasses(incomingGatePasses),

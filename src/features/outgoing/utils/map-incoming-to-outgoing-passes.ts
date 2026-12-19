@@ -25,6 +25,7 @@ function mapPassToOutgoingUi(pass: IncomingGatePassSummary): OutgoingUiIncomingP
         sizeLabel: lot.sizeLabel,
         currentQuantity,
         initialQuantity,
+        currentWeight: lot.currentWeight,
         chamberId: lot.chamberId,
         floorId: lot.floorId,
         row: lot.row,
@@ -62,16 +63,24 @@ export function isOutgoingEligibleIncomingPass(pass: IncomingGatePassSummary): b
 export function restoreOutgoingEditStockOnIncoming(
   passes: IncomingGatePassSummary[],
   restoreByLotId: Record<string, number>,
+  restoreWeightByLotId: Record<string, number> = {},
 ): IncomingGatePassSummary[] {
-  if (Object.keys(restoreByLotId).length === 0) return passes
+  if (Object.keys(restoreByLotId).length === 0 && Object.keys(restoreWeightByLotId).length === 0) {
+    return passes
+  }
   return passes.map((pass) => ({
     ...pass,
     lots: pass.lots.map((lot) => {
       const add = restoreByLotId[lot.id] ?? 0
-      if (!add) return lot
+      const addWeight = restoreWeightByLotId[lot.id]
+      if (!add && addWeight == null) return lot
       return {
         ...lot,
         currentQuantity: (lot.currentQuantity ?? 0) + add,
+        currentWeight:
+          addWeight == null
+            ? lot.currentWeight
+            : Number(((lot.currentWeight ?? 0) + addWeight).toFixed(3)),
       }
     }),
   }))

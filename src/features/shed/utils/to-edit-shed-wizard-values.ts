@@ -1,3 +1,4 @@
+import { chargesFromChargeLines } from '@/features/incoming/wizard/charges-form'
 import type { StorageToShedDetails } from '@/features/shed/types'
 import type { ShedWizardValues } from '@/features/shed/wizard/schema'
 
@@ -25,11 +26,7 @@ export function restoreQtyBySourceLotId(
  * Allocations are keyed by source incoming lot id (same as create).
  */
 export function toEditShedWizardValues(details: StorageToShedDetails): ShedWizardValues {
-  const chargeIds = details.chargeLines.map((line) => line.chargeId)
-  const recoverIds = details.chargeLines
-    .filter((line) => line.recoveredFromFarmer)
-    .map((line) => line.chargeId)
-  const thekedarId = details.chargeLines[0]?.labourThekedarLedgerId ?? null
+  const { charges, recoverIds } = chargesFromChargeLines(details.chargeLines)
 
   return {
     shedDetails: {
@@ -42,10 +39,7 @@ export function toEditShedWizardValues(details: StorageToShedDetails): ShedWizar
       remarks: details.remarks ?? '',
       allocations: restoreQtyBySourceLotId(details),
     },
-    charges: {
-      selectedIds: chargeIds,
-      labourThekedarLedgerId: thekedarId,
-    },
+    charges,
     farmerBilling: {
       selectedIds: recoverIds,
     },

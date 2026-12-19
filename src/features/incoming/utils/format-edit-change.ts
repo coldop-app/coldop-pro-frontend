@@ -42,6 +42,9 @@ function humanizePath(path: string): string {
   if (path === 'lot.added') return 'Lot added'
   if (path === 'lot.removed') return 'Lot removed'
 
+  const chargeThekedar = path.match(/^charges\.(.+)\.labourThekedar$/)
+  if (chargeThekedar) return `${chargeThekedar[1]} · Labour thekedar`
+
   // New labeled paths: lot.<sizeLabel>.quantity
   const labeledLot = path.match(/^lot\.(.+)\.(.+)$/)
   if (labeledLot) {

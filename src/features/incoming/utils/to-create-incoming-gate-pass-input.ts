@@ -1,4 +1,5 @@
 import type { CreateIncomingGatePassInput, IncomingFormValues } from '@/features/incoming/types'
+import type { LabourChargeInput } from '@/features/incoming/wizard/charges-form'
 
 /**
  * Local `YYYY-MM-DD` for the picked date.
@@ -30,9 +31,8 @@ function toWeight(value: number | undefined): number | undefined {
 export type ToCreateIncomingGatePassInputOptions = {
   stockFilterEnabled: boolean
   enableWeightTracking: boolean
-  labourThekedarLedgerId?: string | null
-  chargeIds?: string[]
-  /** Subset of `chargeIds` recovered from the farmer. */
+  labourCharges?: LabourChargeInput[]
+  /** Subset of selected charge ids recovered from the farmer. */
   recoverChargeIds?: string[]
 }
 
@@ -91,14 +91,11 @@ export function toCreateIncomingGatePassInput(
   const remarks = optionalText(values.remarks)
   if (remarks) input.remarks = remarks
 
-  const chargeIds = [...new Set(options.chargeIds ?? [])]
-  if (chargeIds.length > 0) {
-    input.charges = chargeIds.map((chargeId) => ({ chargeId }))
+  const labourCharges = options.labourCharges ?? []
+  if (labourCharges.length > 0) {
+    input.charges = labourCharges
 
-    const thekedarId = optionalText(options.labourThekedarLedgerId)
-    if (thekedarId) input.labourThekedarLedgerId = thekedarId
-
-    const chargeIdSet = new Set(chargeIds)
+    const chargeIdSet = new Set(labourCharges.map((line) => line.chargeId))
     const recoverChargeIds = [...new Set(options.recoverChargeIds ?? [])].filter((id) =>
       chargeIdSet.has(id),
     )

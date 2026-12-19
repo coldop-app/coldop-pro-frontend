@@ -127,8 +127,7 @@ export type CreateStorageToShedInput = {
   manualParchiNumber?: string | null
   remarks?: string | null
   lots: CreateStorageToShedLotInput[]
-  labourThekedarLedgerId?: string | null
-  charges?: { chargeId: string }[]
+  charges?: { chargeId: string; labourThekedarLedgerId: string }[]
   recoverChargeIds?: string[]
 }
 
@@ -256,8 +255,7 @@ export type CreateDirectEntryToShedInput = {
   manualParchiNumber?: string | null
   remarks?: string | null
   lots: CreateDirectEntryToShedLotInput[]
-  labourThekedarLedgerId?: string | null
-  charges?: { chargeId: string }[]
+  charges?: { chargeId: string; labourThekedarLedgerId: string }[]
   recoverChargeIds?: string[]
 }
 
@@ -421,8 +419,7 @@ export type CreateShedGradingInput = {
   outputs: CreateShedGradingOutputInput[]
   /** Rotten / damaged bags discarded during grading. Defaults to 0 when omitted. */
   wastageQuantity?: number
-  labourThekedarLedgerId?: string | null
-  charges?: { chargeId: string }[]
+  charges?: { chargeId: string; labourThekedarLedgerId: string }[]
   recoverChargeIds?: string[]
 }
 

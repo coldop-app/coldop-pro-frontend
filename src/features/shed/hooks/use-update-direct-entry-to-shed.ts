@@ -4,6 +4,7 @@ import { updateDirectEntryToShed } from '@/features/shed/api'
 import { directEntryToShedEditLogsOrgQueryKey } from '@/features/shed/hooks/use-direct-entry-to-shed-edit-logs'
 import { directEntryToShedQueryKey } from '@/features/shed/hooks/use-direct-entry-to-shed'
 import type { UpdateDirectEntryToShedInput } from '@/features/shed/types'
+import { financesOrganizationKey } from '@/features/finances/hooks/query-keys'
 import { shedDaybookOrgQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { ApiError } from '@/lib/api/client'
 
@@ -31,6 +32,9 @@ export function useUpdateDirectEntryToShed(organizationId: string | null) {
         })
         void queryClient.invalidateQueries({
           queryKey: directEntryToShedEditLogsOrgQueryKey(organizationId),
+        })
+        void queryClient.invalidateQueries({
+          queryKey: financesOrganizationKey(organizationId),
         })
       }
       toast.add({

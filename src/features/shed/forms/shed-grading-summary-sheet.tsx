@@ -26,8 +26,6 @@ import {
 import type { ShedGradingFormValues } from '@/features/shed/schemas/shed-grading-form-types'
 import {
   getActiveGradingQuantityRows,
-  gradingRowBagWeightKg,
-  gradingRowNetProductKg,
   gradingTotalWeightKg,
   sumGradingBags,
 } from '@/features/shed/schemas/shed-grading-form-types'
@@ -120,8 +118,6 @@ export function ShedGradingReviewContent({
   const rows = getActiveGradingQuantityRows(values.quantities)
   const totalBags = sumGradingBags(rows)
   const totalWeightKg = gradingTotalWeightKg(rows)
-  const totalBardana = rows.reduce((sum, row) => sum + gradingRowBagWeightKg(row), 0)
-  const totalGradedNet = rows.reduce((sum, row) => sum + gradingRowNetProductKg(row), 0)
   const inputSizeLots = aggregateGradingSourceSizeLots(selectedGatePasses)
   const incomingBags = inputSizeLots.reduce((sum, lot) => sum + lot.quantity, 0)
   const hasIncomingWeight = inputSizeLots.some((lot) => lot.weightKg != null)
@@ -287,12 +283,6 @@ export function ShedGradingReviewContent({
                       <th className="text-muted-foreground h-9 px-3 text-right text-xs font-medium">
                         Qty
                       </th>
-                      <th className="text-muted-foreground h-9 px-3 text-left text-xs font-medium">
-                        Type
-                      </th>
-                      <th className="text-muted-foreground h-9 px-3 text-right text-xs font-medium">
-                        wt (kg)/bag
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -306,17 +296,6 @@ export function ShedGradingReviewContent({
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums">
                           {formatGradingCount(row.qty ?? 0)}
-                        </td>
-                        <td className="text-muted-foreground px-3 py-2.5">{row.bagType}</td>
-                        <td className="px-3 py-2.5 text-right tabular-nums">
-                          {row.weight != null ? (
-                            <>
-                              {formatGradingKg(row.weight)}
-                              <span className="text-muted-foreground ml-0.5 text-xs">kg</span>
-                            </>
-                          ) : (
-                            '—'
-                          )}
                         </td>
                       </tr>
                     ))}
@@ -344,26 +323,6 @@ export function ShedGradingReviewContent({
                   </>
                 }
                 valueClassName="font-semibold tabular-nums"
-              />
-              <DetailRow
-                label="Bardana weight"
-                value={
-                  <>
-                    − {formatGradingKg(totalBardana)}
-                    <span className="text-muted-foreground ml-1 text-xs font-normal">kg</span>
-                  </>
-                }
-                valueClassName="text-destructive font-semibold tabular-nums"
-              />
-              <DetailRow
-                label="Net grading weight"
-                value={
-                  <>
-                    {formatGradingKg(totalGradedNet)}
-                    <span className="text-muted-foreground ml-1 text-xs font-normal">kg</span>
-                  </>
-                }
-                valueClassName="text-primary font-semibold tabular-nums"
               />
             </SummaryCard>
           </div>
