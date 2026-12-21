@@ -58,6 +58,8 @@ import {
   type ShedDaybookType,
 } from '@/features/shed-daybook/types'
 import { cn } from '@/lib/utils'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
+import { useSessionStore } from '@/stores/session-store'
 
 const SEARCH_DEBOUNCE_MS = 400
 
@@ -69,33 +71,58 @@ type CreateRoute =
   | '/shed/direct-new'
   | '/shed/grading-new'
   | '/shed/dispatch-new'
+  | '/shed/receiving-new'
+  | '/shed/trading-dispatch-new'
 
-const createActions: {
+function createActionsFor(potatoTradingEnabled: boolean): {
   label: string
   icon: LucideIcon
   to: CreateRoute
   variant?: 'default' | 'secondary' | 'outline'
-}[] = [
-  { label: 'Storage to Shed', icon: WarehouseIcon, to: '/shed/new', variant: 'default' },
-  {
-    label: 'Direct Entry',
-    icon: ClipboardListIcon,
-    to: '/shed/direct-new',
-    variant: 'secondary',
-  },
-  {
-    label: 'Grading',
-    icon: ScaleIcon,
-    to: '/shed/grading-new',
-    variant: 'secondary',
-  },
-  {
-    label: 'Dispatch',
-    icon: TruckIcon,
-    to: '/shed/dispatch-new',
-    variant: 'outline',
-  },
-]
+}[] {
+  return [
+    { label: 'Storage to Shed', icon: WarehouseIcon, to: '/shed/new', variant: 'default' },
+    ...(potatoTradingEnabled
+      ? [
+          {
+            label: 'Receiving',
+            icon: ClipboardListIcon,
+            to: '/shed/receiving-new' as const,
+            variant: 'secondary' as const,
+          },
+        ]
+      : [
+          {
+            label: 'Direct Entry',
+            icon: ClipboardListIcon,
+            to: '/shed/direct-new' as const,
+            variant: 'secondary' as const,
+          },
+        ]),
+    {
+      label: 'Grading',
+      icon: ScaleIcon,
+      to: '/shed/grading-new',
+      variant: 'secondary',
+    },
+    {
+      label: 'Dispatch',
+      icon: TruckIcon,
+      to: '/shed/dispatch-new',
+      variant: 'outline',
+    },
+    ...(potatoTradingEnabled
+      ? [
+          {
+            label: 'Trading dispatch',
+            icon: TruckIcon,
+            to: '/shed/trading-dispatch-new' as const,
+            variant: 'outline' as const,
+          },
+        ]
+      : []),
+  ]
+}
 
 const moreActions: {
   label: string
@@ -199,6 +226,9 @@ export function ShedDaybookFilters({
   const [draftQ, setDraftQ] = useState(query)
 
   const searchRef = useRef<HTMLInputElement>(null)
+  const organizationId = useSessionStore((state) => state.activeOrganizationId)
+  const profileQuery = useFacilityProfile(organizationId)
+  const createActions = createActionsFor(profileQuery.data?.potatoTradingEnabled ?? false)
   const scrollingDown = useScrollingDown()
 
   const placeholder =

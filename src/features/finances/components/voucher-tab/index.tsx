@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  BookOpen,
+  Landmark,
   MoreHorizontal,
   Plus,
   Receipt,
@@ -48,27 +50,29 @@ import { vouchersRootKey } from '@/features/finances/hooks/query-keys'
 import { useLedgers } from '@/features/finances/hooks/use-ledgers'
 import {
   useCancelVoucher,
+  useCreateBankVouchers,
   useCreateVoucher,
   useUpdateVoucher,
 } from '@/features/finances/hooks/use-voucher-mutations'
 import { useVouchers } from '@/features/finances/hooks/use-vouchers'
-import { CASH_BANK_GROUP_KEYS } from '@/features/finances/shared/constants'
+import { isMultiLineJournal } from '@/features/finances/mappers/map-voucher'
+import { isBankLedger, isCashOrBankLedger } from '@/features/finances/mappers/map-ledger'
 import { formatDateKey, parseDateKey, toDateKey } from '@/features/finances/shared/date-keys'
 import type { Ledger, Voucher, VoucherFilters } from '@/features/finances/types'
 import { pressScaleCompact, tapSpring } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
+import { BankVoucherDialog } from './bank-voucher-dialog'
 import { CancelVoucherDialog } from './cancel-voucher-dialog'
 import { DataTable } from './data-table'
+import { JournalVoucherDialog } from './journal-voucher-dialog'
 import { VoucherFormDialog } from './voucher-form-dialog'
 import { VoucherMobileList } from './voucher-mobile-list'
 
 type ComboboxUiState = { search: string; open: boolean }
-type VoucherDialogMode = 'add' | 'general-expense'
+type VoucherDialogMode = 'bank' | 'expense' | 'journal'
 
 const emptyCombobox = (): ComboboxUiState => ({ search: '', open: false })
-
-const cashBankGroupKeys = new Set<string>(CASH_BANK_GROUP_KEYS)
 
 function mapLedgersToOptions(ledgers: Ledger[]): ComboboxOption[] {
   return ledgers.map((ledger) => ({ id: ledger.id, label: ledger.name }))
@@ -83,7 +87,7 @@ function buildFilters(from?: Date, to?: Date, ledgerId?: string): VoucherFilters
 }
 
 export function VoucherTab() {
-  const { organizationId } = useFinancesContext()
+  const { organizationId, readOnly } = useFinancesContext()
   const queryClient = useQueryClient()
   const { data: ledgers } = useLedgers(organizationId)
   const [search, setSearch] = useState('')
@@ -107,6 +111,7 @@ export function VoucherTab() {
   const vouchersQuery = useVouchers(organizationId, appliedFilters)
   const vouchers = vouchersQuery.data
   const createVoucher = useCreateVoucher(organizationId)
+  const createBankVouchers = useCreateBankVouchers(organizationId)
   const updateVoucher = useUpdateVoucher(organizationId)
   const cancelVoucher = useCancelVoucher(organizationId)
 
@@ -125,12 +130,14 @@ export function VoucherTab() {
   const cashBankOptions = useMemo(
     () =>
       mapLedgersToOptions(
-        ledgers.filter(
-          (ledger) =>
-            ledger.active &&
-            ledger.groupSystemKey !== null &&
-            cashBankGroupKeys.has(ledger.groupSystemKey),
-        ),
+        ledgers.filter((ledger) => ledger.active && isCashOrBankLedger(ledger)),
+      ),
+    [ledgers],
+  )
+  const bankOptions = useMemo(
+    () =>
+      mapLedgersToOptions(
+        ledgers.filter((ledger) => ledger.active && isBankLedger(ledger)),
       ),
     [ledgers],
   )
@@ -141,8 +148,32 @@ export function VoucherTab() {
         ? mapLedgersToOptions(
             ledgers.filter(
               (ledger) =>
-                ledger.active ||
-                ledger.id === editVoucher.debitLedgerId ||
+                ledger.active || editVoucher.lines.some((line) => line.ledgerId === ledger.id),
+            ),
+          )
+        : [],
+    [editVoucher, ledgers],
+  )
+  const editExpenseOptions = useMemo(
+    () =>
+      editVoucher
+        ? mapLedgersToOptions(
+            ledgers.filter(
+              (ledger) =>
+                (ledger.active && ledger.nature === 'expense') ||
+                ledger.id === editVoucher.debitLedgerId,
+            ),
+          )
+        : [],
+    [editVoucher, ledgers],
+  )
+  const editCashBankOptions = useMemo(
+    () =>
+      editVoucher
+        ? mapLedgersToOptions(
+            ledgers.filter(
+              (ledger) =>
+                (ledger.active && isCashOrBankLedger(ledger)) ||
                 ledger.id === editVoucher.creditLedgerId,
             ),
           )
@@ -159,7 +190,20 @@ export function VoucherTab() {
     [draftLedgerCombobox.search, ledgerOptions],
   )
 
-  const isGeneralExpense = voucherDialogMode === 'general-expense'
+  const editingJournal = Boolean(
+    editVoucher && (editVoucher.voucherType === 'journal' || isMultiLineJournal(editVoucher)),
+  )
+  const editingExpense = Boolean(
+    editVoucher &&
+      editVoucher.voucherType === 'payment' &&
+      ledgers.some(
+        (ledger) => ledger.id === editVoucher.debitLedgerId && ledger.nature === 'expense',
+      ) &&
+      ledgers.some(
+        (ledger) =>
+          ledger.id === editVoucher.creditLedgerId && isCashOrBankLedger(ledger),
+      ),
+  )
 
   const filteredVouchers = useMemo(() => {
     const rows = vouchers ?? []
@@ -349,25 +393,36 @@ export function VoucherTab() {
             </div>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto lg:shrink-0">
-            <Button
-              type="button"
-              className="w-full min-w-0 sm:w-auto"
-              onClick={() => setVoucherDialogMode('add')}
-            >
-              <Plus />
-              <span className="truncate">Add New</span>
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full min-w-0 sm:w-auto"
-              onClick={() => setVoucherDialogMode('general-expense')}
-            >
-              <Wallet />
-              <span className="truncate">General Expense</span>
-            </Button>
-          </div>
+          {readOnly ? null : (
+            <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto lg:shrink-0">
+              <Button
+                type="button"
+                className="w-full min-w-0 sm:w-auto"
+                onClick={() => setVoucherDialogMode('bank')}
+              >
+                <Landmark />
+                <span className="truncate">Bank voucher</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full min-w-0 sm:w-auto"
+                onClick={() => setVoucherDialogMode('expense')}
+              >
+                <Wallet />
+                <span className="truncate">Expense voucher</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full min-w-0 sm:w-auto"
+                onClick={() => setVoucherDialogMode('journal')}
+              >
+                <BookOpen />
+                <span className="truncate">Journal voucher</span>
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </>
@@ -616,6 +671,8 @@ export function VoucherTab() {
         </Sheet>
 
         {/* Mobile FAB */}
+        {readOnly ? null : (
+          <>
         <AnimatePresence>
           {actionsOpen ? (
             <motion.button
@@ -639,8 +696,9 @@ export function VoucherTab() {
           <AnimatePresence>
             {actionsOpen
               ? [
-                  { label: 'Add New', icon: Plus, mode: 'add' as const },
-                  { label: 'General Expense', icon: Wallet, mode: 'general-expense' as const },
+                  { label: 'Bank voucher', icon: Landmark, mode: 'bank' as const },
+                  { label: 'Expense voucher', icon: Wallet, mode: 'expense' as const },
+                  { label: 'Journal voucher', icon: BookOpen, mode: 'journal' as const },
                 ].map((action, index) => {
                   const Icon = action.icon
                   return (
@@ -692,27 +750,43 @@ export function VoucherTab() {
             </AnimatePresence>
           </motion.button>
         </div>
+          </>
+        )}
 
-        {voucherDialogMode ? (
+        {voucherDialogMode === 'bank' ? (
+          <BankVoucherDialog
+            onOpenChange={(open) => {
+              if (!open && !createBankVouchers.isPending) setVoucherDialogMode(null)
+            }}
+            bankLedgerOptions={bankOptions}
+            ledgerOptions={activeLedgerOptions}
+            isPending={createBankVouchers.isPending}
+            onSubmit={(values) => {
+              createBankVouchers.mutate(values, { onSuccess: () => setVoucherDialogMode(null) })
+            }}
+          />
+        ) : null}
+
+        {voucherDialogMode === 'expense' ? (
           <VoucherFormDialog
-            key={voucherDialogMode}
+            key="expense"
             onOpenChange={(open) => {
               if (!open && !createVoucher.isPending) setVoucherDialogMode(null)
             }}
-            title={isGeneralExpense ? 'General Expense' : 'Add Voucher'}
-            description={
-              isGeneralExpense
-                ? 'Record an expense paid from cash or bank.'
-                : 'Record a debit and credit entry with amount and narration.'
-            }
-            submitLabel={isGeneralExpense ? 'Add Expense' : 'Add Voucher'}
-            debitLedgerOptions={isGeneralExpense ? expenseOptions : activeLedgerOptions}
-            creditLedgerOptions={isGeneralExpense ? cashBankOptions : activeLedgerOptions}
+            title="Expense voucher"
+            description="Record an expense paid from cash or bank."
+            submitLabel="Add Expense"
+            debitLabel="Expenses"
+            creditLabel="Mode of payment"
+            debitPlaceholder="Select expense"
+            creditPlaceholder="Select mode of payment"
+            debitLedgerOptions={expenseOptions}
+            creditLedgerOptions={cashBankOptions}
             isPending={createVoucher.isPending}
             onSubmit={(values) => {
               createVoucher.mutate(
                 {
-                  voucherType: isGeneralExpense ? 'payment' : 'journal',
+                  voucherType: 'payment',
                   voucherDate: values.date,
                   narration: values.narration || undefined,
                   debitLedgerId: values.debitLedgerId,
@@ -725,7 +799,68 @@ export function VoucherTab() {
           />
         ) : null}
 
-        {editVoucher ? (
+        {voucherDialogMode === 'journal' ? (
+          <JournalVoucherDialog
+            onOpenChange={(open) => {
+              if (!open && !createVoucher.isPending) setVoucherDialogMode(null)
+            }}
+            title="Journal voucher"
+            description="Record multiple debit and credit ledgers on a single date."
+            submitLabel="Add Journal"
+            ledgerOptions={activeLedgerOptions}
+            isPending={createVoucher.isPending}
+            onSubmit={(values) => {
+              createVoucher.mutate(
+                {
+                  voucherType: 'journal',
+                  voucherDate: values.date,
+                  narration: values.narration || undefined,
+                  lines: values.lines,
+                },
+                { onSuccess: () => setVoucherDialogMode(null) },
+              )
+            }}
+          />
+        ) : null}
+
+        {editVoucher && editingJournal ? (
+          <JournalVoucherDialog
+            key={editVoucher.id}
+            onOpenChange={(open) => {
+              if (!open && !updateVoucher.isPending) setEditVoucher(null)
+            }}
+            title={`Edit Voucher #${editVoucher.voucherNo}`}
+            description="Update the journal entry details. The date must stay within its financial year."
+            submitLabel="Save changes"
+            ledgerOptions={editLedgerOptions}
+            initialValues={{
+              date: parseDateKey(editVoucher.date),
+              narration: editVoucher.narration,
+              debitLines: editVoucher.lines
+                .filter((line) => line.side === 'debit')
+                .map((line) => ({ ledgerId: line.ledgerId, amount: String(line.amount) })),
+              creditLines: editVoucher.lines
+                .filter((line) => line.side === 'credit')
+                .map((line) => ({ ledgerId: line.ledgerId, amount: String(line.amount) })),
+            }}
+            isPending={updateVoucher.isPending}
+            onSubmit={(values) => {
+              updateVoucher.mutate(
+                {
+                  voucherId: editVoucher.id,
+                  input: {
+                    voucherDate: values.date,
+                    narration: values.narration || null,
+                    lines: values.lines,
+                  },
+                },
+                { onSuccess: () => setEditVoucher(null) },
+              )
+            }}
+          />
+        ) : null}
+
+        {editVoucher && !editingJournal ? (
           <VoucherFormDialog
             key={editVoucher.id}
             onOpenChange={(open) => {
@@ -734,8 +869,12 @@ export function VoucherTab() {
             title={`Edit Voucher #${editVoucher.voucherNo}`}
             description="Update the journal entry details. The date must stay within its financial year."
             submitLabel="Save changes"
-            debitLedgerOptions={editLedgerOptions}
-            creditLedgerOptions={editLedgerOptions}
+            debitLabel={editingExpense ? 'Expenses' : 'Debit ledger'}
+            creditLabel={editingExpense ? 'Mode of payment' : 'Credit ledger'}
+            debitPlaceholder={editingExpense ? 'Select expense' : 'Select debit ledger'}
+            creditPlaceholder={editingExpense ? 'Select mode of payment' : 'Select credit ledger'}
+            debitLedgerOptions={editingExpense ? editExpenseOptions : editLedgerOptions}
+            creditLedgerOptions={editingExpense ? editCashBankOptions : editLedgerOptions}
             initialValues={{
               date: parseDateKey(editVoucher.date),
               debitLedgerId: editVoucher.debitLedgerId,

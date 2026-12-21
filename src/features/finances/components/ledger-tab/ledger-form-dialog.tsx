@@ -16,30 +16,23 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { natureToLedgerType } from '@/features/finances/mappers/map-ledger'
-import type { DebitCreditSide, Ledger, LedgerGroup } from '@/features/finances/types'
+import type { Ledger, LedgerChartType, LedgerType } from '@/features/finances/types'
 
 export type LedgerFormValues = {
   name: string
-  groupId: string
+  type: LedgerType
+  subType: string
+  category: string
   openingBalance: number
-  openingBalanceSide: DebitCreditSide
 }
 
 type LedgerFormDialogProps = {
   onOpenChange: (open: boolean) => void
   mode: 'add' | 'edit'
   ledger?: Ledger | null
-  groups: LedgerGroup[]
+  chart: LedgerChartType[]
   nameEditable?: boolean
+  classificationEditable?: boolean
   isPending: boolean
   onSubmit: (values: LedgerFormValues) => void
 }
@@ -48,52 +41,73 @@ type ComboboxUiState = { search: string; open: boolean }
 
 const emptyCombobox = (): ComboboxUiState => ({ search: '', open: false })
 
-function defaultSideForNature(nature: LedgerGroup['nature']): DebitCreditSide {
-  return nature === 'liability' || nature === 'income' ? 'credit' : 'debit'
-}
-
 /** Mount with a `key` per open so fields start from `ledger`. Parent closes on success. */
 export function LedgerFormDialog({
   onOpenChange,
   mode,
   ledger,
-  groups,
+  chart,
   nameEditable = true,
+  classificationEditable = true,
   isPending,
   onSubmit,
 }: LedgerFormDialogProps) {
   const [name, setName] = useState(ledger?.name ?? '')
-  const [groupId, setGroupId] = useState(ledger?.groupId ?? '')
+  const [type, setType] = useState<LedgerType | ''>(ledger?.type ?? '')
+  const [subType, setSubType] = useState(ledger?.subType ?? '')
+  const [category, setCategory] = useState(ledger?.category ?? '')
   const [openingBalance, setOpeningBalance] = useState(
     ledger && ledger.openingBalance !== 0 ? String(ledger.openingBalance) : '',
   )
-  const [openingBalanceSide, setOpeningBalanceSide] = useState<DebitCreditSide>(
-    ledger?.openingBalanceSide ?? 'debit',
+  const [typeCombobox, setTypeCombobox] = useState(emptyCombobox)
+  const [subTypeCombobox, setSubTypeCombobox] = useState(emptyCombobox)
+  const [categoryCombobox, setCategoryCombobox] = useState(emptyCombobox)
+
+  const typeOptions: ComboboxOption[] = useMemo(
+    () => chart.map((entry) => ({ id: entry.type, label: entry.type })),
+    [chart],
   )
-  const [groupCombobox, setGroupCombobox] = useState(emptyCombobox)
-
-  const childGroups = useMemo(() => groups.filter((group) => group.parentId != null), [groups])
-
-  const groupOptions: ComboboxOption[] = useMemo(
+  const selectedType = chart.find((entry) => entry.type === type)
+  const subTypeOptions: ComboboxOption[] = useMemo(
     () =>
-      childGroups.map((group) => ({
-        id: group.id,
-        label: `${natureToLedgerType(group.nature)} · ${group.parentName ?? ''} › ${group.name}`,
+      (selectedType?.subTypes ?? []).map((entry) => ({
+        id: entry.name,
+        label: entry.name,
       })),
-    [childGroups],
+    [selectedType],
+  )
+  const selectedSubType = selectedType?.subTypes.find((entry) => entry.name === subType)
+  const categoryOptions: ComboboxOption[] = useMemo(
+    () =>
+      (selectedSubType?.categories ?? []).map((entry) => ({
+        id: entry,
+        label: entry,
+      })),
+    [selectedSubType],
   )
 
-  const groupSorted = useMemo(
-    () => filterAndSortOptions(groupCombobox.search, groupOptions),
-    [groupCombobox.search, groupOptions],
+  const typeSorted = useMemo(
+    () => filterAndSortOptions(typeCombobox.search, typeOptions),
+    [typeCombobox.search, typeOptions],
+  )
+  const subTypeSorted = useMemo(
+    () => filterAndSortOptions(subTypeCombobox.search, subTypeOptions),
+    [subTypeCombobox.search, subTypeOptions],
+  )
+  const categorySorted = useMemo(
+    () => filterAndSortOptions(categoryCombobox.search, categoryOptions),
+    [categoryCombobox.search, categoryOptions],
   )
 
-  const selectedGroup = childGroups.find((group) => group.id === groupId)
+  function handleTypeChange(nextType: string) {
+    setType(nextType as LedgerType)
+    setSubType('')
+    setCategory('')
+  }
 
-  function handleGroupChange(nextGroupId: string) {
-    setGroupId(nextGroupId)
-    const group = childGroups.find((item) => item.id === nextGroupId)
-    if (group && mode === 'add') setOpeningBalanceSide(defaultSideForNature(group.nature))
+  function handleSubTypeChange(nextSubType: string) {
+    setSubType(nextSubType)
+    setCategory('')
   }
 
   const openingNumber = openingBalance.trim() === '' ? 0 : Number(openingBalance)
@@ -101,20 +115,19 @@ export function LedgerFormDialog({
     Number.isFinite(openingNumber) &&
     openingNumber >= 0 &&
     Number(openingNumber.toFixed(2)) === openingNumber
+  const classificationReady = Boolean(type && subType && category)
   const canSubmit =
-    name.trim().length > 0 &&
-    Boolean(groupId) &&
-    (mode === 'edit' || Boolean(selectedGroup)) &&
-    openingValid &&
-    !isPending
+    name.trim().length > 0 && classificationReady && openingValid && !isPending
+  const fieldsLocked = !classificationEditable || isPending
 
   function handleSubmit() {
-    if (!canSubmit) return
+    if (!canSubmit || !type) return
     onSubmit({
       name: name.trim(),
-      groupId,
+      type,
+      subType,
+      category,
       openingBalance: openingNumber,
-      openingBalanceSide,
     })
   }
 
@@ -125,10 +138,10 @@ export function LedgerFormDialog({
           <DialogTitle>{mode === 'add' ? 'Add Ledger' : 'Edit Ledger'}</DialogTitle>
           <DialogDescription>
             {mode === 'add'
-              ? 'Create a custom ledger under a chart group.'
+              ? 'Create a new ledger with type, category, and optional opening balance.'
               : nameEditable
-                ? 'Update ledger name or opening balance.'
-                : 'System and farmer ledgers keep their name; you can update the opening balance.'}
+                ? 'Update ledger name, classification, or opening balance.'
+                : 'System, farmer, and party ledgers keep their name and classification; you can update the opening balance.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -146,36 +159,83 @@ export function LedgerFormDialog({
                 id="ledger-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Ledger name"
+                placeholder="e.g. Cash A/c"
                 maxLength={200}
                 disabled={!nameEditable || isPending}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="ledger-group">Group</FieldLabel>
+              <FieldLabel htmlFor="ledger-type">Type</FieldLabel>
               <SearchableOptionCombobox
-                id="ledger-group"
-                name="groupId"
-                value={groupId}
-                onValueChange={handleGroupChange}
+                id="ledger-type"
+                name="type"
+                value={type}
+                onValueChange={handleTypeChange}
                 onBlur={() => {}}
                 isInvalid={false}
-                placeholder="Select ledger group"
-                emptyMessage="No groups found."
-                options={groupOptions}
-                sortedOptions={groupSorted}
-                search={groupCombobox.search}
-                setSearch={(search) => setGroupCombobox((current) => ({ ...current, search }))}
-                open={groupCombobox.open}
-                setOpen={(next) => setGroupCombobox((current) => ({ ...current, open: next }))}
-                disabled={mode === 'edit' || isPending}
+                placeholder="Select type"
+                emptyMessage="No types found."
+                options={typeOptions}
+                sortedOptions={typeSorted}
+                search={typeCombobox.search}
+                setSearch={(search) => setTypeCombobox((current) => ({ ...current, search }))}
+                open={typeCombobox.open}
+                setOpen={(next) => setTypeCombobox((current) => ({ ...current, open: next }))}
+                disabled={fieldsLocked}
               />
-              <FieldDescription>
-                {selectedGroup
-                  ? `${natureToLedgerType(selectedGroup.nature)} · ${selectedGroup.name}`
-                  : 'Only child groups can hold ledgers.'}
-              </FieldDescription>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="ledger-sub-type">Sub type</FieldLabel>
+              <SearchableOptionCombobox
+                id="ledger-sub-type"
+                name="subType"
+                value={subType}
+                onValueChange={handleSubTypeChange}
+                onBlur={() => {}}
+                isInvalid={false}
+                placeholder={type ? 'Select sub type' : 'Select type first'}
+                emptyMessage="No sub types found."
+                options={subTypeOptions}
+                sortedOptions={subTypeSorted}
+                search={subTypeCombobox.search}
+                setSearch={(search) =>
+                  setSubTypeCombobox((current) => ({ ...current, search }))
+                }
+                open={subTypeCombobox.open}
+                setOpen={(next) =>
+                  setSubTypeCombobox((current) => ({ ...current, open: next }))
+                }
+                disabled={fieldsLocked || !type}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="ledger-category">Category</FieldLabel>
+              <SearchableOptionCombobox
+                id="ledger-category"
+                name="category"
+                value={category}
+                onValueChange={setCategory}
+                onBlur={() => {}}
+                isInvalid={false}
+                placeholder={
+                  type && subType ? 'Select category' : 'Select type and sub type first'
+                }
+                emptyMessage="No categories found."
+                options={categoryOptions}
+                sortedOptions={categorySorted}
+                search={categoryCombobox.search}
+                setSearch={(search) =>
+                  setCategoryCombobox((current) => ({ ...current, search }))
+                }
+                open={categoryCombobox.open}
+                setOpen={(next) =>
+                  setCategoryCombobox((current) => ({ ...current, open: next }))
+                }
+                disabled={fieldsLocked || !type || !subType}
+              />
             </Field>
 
             <Field data-invalid={!openingValid || undefined}>
@@ -196,32 +256,9 @@ export function LedgerFormDialog({
                 <FieldDescription className="text-destructive">
                   Enter a non-negative amount with at most 2 decimals.
                 </FieldDescription>
-              ) : null}
-            </Field>
-
-            <Field>
-              <FieldLabel>Opening side</FieldLabel>
-              <Select
-                value={openingBalanceSide}
-                onValueChange={(value) =>
-                  setOpeningBalanceSide((value as DebitCreditSide | null) ?? 'debit')
-                }
-                items={[
-                  { label: 'Debit', value: 'debit' },
-                  { label: 'Credit', value: 'credit' },
-                ]}
-                disabled={isPending}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="debit">Debit</SelectItem>
-                    <SelectItem value="credit">Credit</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              ) : (
+                <FieldDescription>Optional. Leave blank for zero.</FieldDescription>
+              )}
             </Field>
           </FieldGroup>
         </form>

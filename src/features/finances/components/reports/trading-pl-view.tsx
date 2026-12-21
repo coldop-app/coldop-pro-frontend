@@ -1,5 +1,3 @@
-import { Link } from '@tanstack/react-router'
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
@@ -9,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { LedgerStatementLink } from '@/features/finances/components/ledger-statement-link'
 import type { FinancesPeriod } from '@/features/finances/search'
 import { formatDateRange } from '@/features/finances/shared/date-keys'
 import { formatAmount, formatInr } from '@/features/finances/shared/format-currency'
@@ -31,14 +30,13 @@ function ParticularCell({ row, period }: { row?: TradingPlRow; period: FinancesP
       )}
     >
       {row?.ledgerId ? (
-        <Link
-          to="/finances/ledgers/$id"
-          params={{ id: row.ledgerId }}
-          search={{ period }}
+        <LedgerStatementLink
+          ledgerId={row.ledgerId}
+          period={period}
           className="text-primary hover:underline"
         >
           {row.label}
-        </Link>
+        </LedgerStatementLink>
       ) : (
         (row?.label ?? '\u00A0')
       )}

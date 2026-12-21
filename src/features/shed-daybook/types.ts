@@ -9,6 +9,7 @@ export type ShedDaybookType =
   | 'all'
   | 'incoming'
   | 'direct-incoming'
+  | 'receiving'
   | 'grading'
   | 'dispatch'
 
@@ -46,6 +47,10 @@ export type ShedDaybookDirectEntryToShedItem = DirectEntryToShedSummary & {
   kind: 'direct-entry-to-shed'
 }
 
+export type ShedDaybookReceivingGatePassItem = DirectEntryToShedSummary & {
+  kind: 'receiving-gate-pass'
+}
+
 export type ShedDaybookShedGradingItem = ShedGradingSummary & {
   kind: 'shed-grading'
 }
@@ -57,6 +62,7 @@ export type ShedDaybookShedDispatchItem = ShedDispatchSummary & {
 export type ShedDaybookItem =
   | ShedDaybookStorageToShedItem
   | ShedDaybookDirectEntryToShedItem
+  | ShedDaybookReceivingGatePassItem
   | ShedDaybookShedGradingItem
   | ShedDaybookShedDispatchItem
 
@@ -80,13 +86,14 @@ export type ShedGatePassCardLot = {
 export type ShedGatePassCardKind =
   | 'storage-to-shed'
   | 'direct-entry-to-shed'
+  | 'receiving-gate-pass'
   | 'shed-grading'
   | 'shed-dispatch'
 
 export type ShedGradingCardInputLine = {
   id: string
   sourcePassNumber: number
-  sourceKind: 'storage_to_shed' | 'direct_entry_to_shed'
+  sourceKind: 'storage_to_shed' | 'direct_entry_to_shed' | 'receiving_gate_pass'
   sizeLabel: string
   quantityTaken: number
   weightTaken: number | null
@@ -121,6 +128,8 @@ export type ShedGatePassCardView = {
   createdByName: string
   voidedAt: string | null
   voidedReason: string | null
+  commodityId?: string
+  isGradedRestock?: boolean
   /** Grading-only summary counts when kind is shed-grading. */
   gradingTotals?: {
     inputQuantity: number
@@ -154,6 +163,7 @@ export const shedDaybookTypeOptions = [
   { value: 'all', label: 'All' },
   { value: 'incoming', label: 'Incoming' },
   { value: 'direct-incoming', label: 'Direct Incoming' },
+  { value: 'receiving', label: 'Receiving' },
   { value: 'grading', label: 'Grading' },
   { value: 'dispatch', label: 'Dispatch' },
 ] as const

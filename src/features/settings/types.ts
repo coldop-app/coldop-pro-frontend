@@ -56,12 +56,7 @@ export const coldStoragePlans = ['BASE', 'PRO', 'ENTERPRISE'] as const
 
 export type ColdStoragePlan = (typeof coldStoragePlans)[number]
 
-export const coldStorageFeatures = [
-  'FINANCES',
-  'POTATO_TRADING',
-  'SHED',
-  'RBAC',
-] as const
+export const coldStorageFeatures = ['FINANCES', 'SHED', 'RBAC'] as const
 
 export type ColdStorageFeature = (typeof coldStorageFeatures)[number]
 
@@ -123,6 +118,7 @@ export type FacilityProfile = {
   status: boolean
   isPaid: boolean
   enabledFeatures: ColdStorageFeature[]
+  potatoTradingEnabled: boolean
   companyId: string
   companyColdStorageCount: number
   createdAt: string
@@ -231,20 +227,18 @@ export const chargeStatuses = ['active', 'inactive'] as const
 
 export type ChargeStatus = (typeof chargeStatuses)[number]
 
-export const chargeCategories = [
-  'INCOMING',
-  'OUTGOING',
-  'SHED',
-  'POTATO_TRADING',
-] as const
+export const chargeCategories = ['INCOMING', 'OUTGOING', 'SHED'] as const
 
-export type ChargeCategory = (typeof chargeCategories)[number] | 'FARMER_BILLING'
+export type ChargeCategory =
+  | (typeof chargeCategories)[number]
+  | 'POTATO_TRADING'
+  | 'FARMER_BILLING'
 
 export const chargeCategoryLabels: Record<ChargeCategory, string> = {
   INCOMING: 'Incoming',
   OUTGOING: 'Outgoing',
   SHED: 'Shed',
-  POTATO_TRADING: 'Potato trading',
+  POTATO_TRADING: 'Potato trading (legacy)',
   FARMER_BILLING: 'Farmer Billing (legacy)',
 }
 
@@ -270,7 +264,10 @@ export type Charge = {
   createdAt: string
 }
 
-export type ManageableChargeCategory = Exclude<ChargeCategory, 'FARMER_BILLING'>
+export type ManageableChargeCategory = Exclude<
+  ChargeCategory,
+  'FARMER_BILLING' | 'POTATO_TRADING'
+>
 
 export type CreateChargeInput = {
   activity: string

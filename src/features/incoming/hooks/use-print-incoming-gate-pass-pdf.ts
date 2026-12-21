@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactElement } from 'react'
 import { createElement } from 'react'
+import type { DocumentProps } from '@react-pdf/renderer'
 
 import { toast } from '@/components/ui/toast'
 import type { IncomingGatePassSummary } from '@/features/incoming/types'
@@ -37,7 +38,7 @@ export function usePrintIncomingGatePassPdf() {
             coldStorageName,
             coldStorageAddress,
             coldStorageLogo,
-          }),
+          }) as ReactElement<DocumentProps>,
         ).toBlob()
 
         const url = URL.createObjectURL(blob)

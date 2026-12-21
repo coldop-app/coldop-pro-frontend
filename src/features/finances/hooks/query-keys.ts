@@ -12,8 +12,8 @@ export function financialYearsQueryKey(organizationId: string) {
   return [...financesOrganizationKey(organizationId), 'financial-years'] as const
 }
 
-export function ledgerGroupsQueryKey(organizationId: string) {
-  return [...financesOrganizationKey(organizationId), 'ledger-groups'] as const
+export function ledgerChartQueryKey(organizationId: string) {
+  return [...financesOrganizationKey(organizationId), 'ledger-chart'] as const
 }
 
 export function ledgersQueryKey(organizationId: string) {

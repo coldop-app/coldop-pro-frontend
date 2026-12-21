@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
 
 import {
@@ -9,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { LedgerStatementLink } from '@/features/finances/components/ledger-statement-link'
 import type { FinancesPeriod } from '@/features/finances/search'
 import { TYPE_COLORS } from '@/features/finances/shared/constants'
 import { formatAmount } from '@/features/finances/shared/format-currency'
@@ -79,14 +79,13 @@ export function TypeSectionTable({
                   className="border-border bg-muted/20 hover:bg-muted/50 border-b"
                 >
                   <TableCell className="text-muted-foreground px-3 py-2 pl-8 text-sm">
-                    <Link
-                      to="/finances/ledgers/$id"
-                      params={{ id: ledger.id }}
-                      search={{ period }}
+                    <LedgerStatementLink
+                      ledgerId={ledger.id}
+                      period={period}
                       className="text-primary hover:underline"
                     >
                       {ledger.name}
-                    </Link>
+                    </LedgerStatementLink>
                   </TableCell>
                   <TableCell className="px-3 py-2" />
                   <TableCell

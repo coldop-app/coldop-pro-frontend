@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFarmer } from '@/features/people/hooks/use-farmer'
+import { useTradingLedgers } from '@/features/trading/hooks.ts'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -151,6 +152,48 @@ function getBreadcrumbs(pathname: string): BreadcrumbCrumb[] {
 
   if (path === '/shed/direct-new') {
     return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Direct Entry' })
+  }
+
+  if (path === '/shed/receiving-new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Receiving' })
+  }
+
+  if (path === '/shed/trading-dispatch-new') {
+    return crumbs({ label: 'Shed', path: '/shed' }, { label: 'Trading dispatch' })
+  }
+
+  if (path === '/trading/ledgers') {
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' }, { label: 'Trading ledgers' })
+  }
+
+  if (path.startsWith('/trading/ledgers/')) {
+    return crumbs(
+      { label: 'Owner dashboard', path: '/dashboard' },
+      { label: 'Trading ledgers' },
+      { label: 'Party' },
+    )
+  }
+
+  if (path === '/trading/purchases') {
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' }, { label: 'Purchases' })
+  }
+
+  if (path === '/trading/sales') {
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' }, { label: 'Sales' })
+  }
+
+  if (path === '/trading/linking') {
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' }, { label: 'Linking' })
+  }
+
+  if (path === '/trading/books' || path.startsWith('/trading/books/')) {
+    if (path.startsWith('/trading/books/ledgers/')) {
+      return crumbs(
+        { label: 'Finances', path: '/trading/books' },
+        { label: 'Ledger statement' },
+      )
+    }
+    return crumbs({ label: 'Owner dashboard', path: '/dashboard' }, { label: 'Finances' })
   }
 
   if (path === '/shed/direct-edit') {
@@ -666,6 +709,29 @@ function UserMenu() {
   )
 }
 
+function TradingLedgerProfileTitle({ ledgerId }: { ledgerId: string }) {
+  const ledgersQuery = useTradingLedgers()
+  const name = (ledgersQuery.data ?? []).find((row) => row.id === ledgerId)?.name.trim() || ''
+
+  if (!name) {
+    return (
+      <Skeleton
+        className="h-5 w-36 max-w-full"
+        aria-label="Loading trading ledger name"
+      />
+    )
+  }
+
+  return (
+    <h1
+      className="font-heading text-foreground truncate text-sm font-medium"
+      title={name}
+    >
+      {name}
+    </h1>
+  )
+}
+
 function FarmerProfileTitle({
   farmerAccountId,
   prefix,
@@ -710,6 +776,11 @@ export function AppTopbar() {
   })
   const farmerAccountId =
     stockLedgerMatch?.params.id ?? farmerMatch?.params.id
+  const tradingLedgerMatch = useMatch({
+    from: '/_authenticated/trading/ledgers_/$id',
+    shouldThrow: false,
+  })
+  const tradingLedgerId = tradingLedgerMatch?.params.id
   const items = getBreadcrumbs(pathname)
 
   return (
@@ -726,6 +797,8 @@ export function AppTopbar() {
             farmerAccountId={farmerAccountId}
             prefix={stockLedgerMatch ? 'Stock Ledger' : undefined}
           />
+        ) : tradingLedgerId ? (
+          <TradingLedgerProfileTitle ledgerId={tradingLedgerId} />
         ) : (
           <PageBreadcrumb items={items} />
         )}

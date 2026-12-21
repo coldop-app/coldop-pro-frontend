@@ -45,9 +45,11 @@ export const TYPE_COLORS: Record<LedgerType, TypeColorVariant> = {
     header: 'bg-muted/50',
     total: 'bg-muted/70',
   },
+  Equity: {
+    band: 'bg-primary/80 text-primary-foreground',
+    header: 'bg-primary/10',
+    total: 'bg-primary/15',
+  },
 }
 
-export const LEDGER_TYPES: LedgerType[] = ['Asset', 'Liability', 'Income', 'Expense']
-
-/** Ledger groups a General Expense may be paid from. */
-export const CASH_BANK_GROUP_KEYS = ['cash', 'bank'] as const
+export const LEDGER_TYPES: LedgerType[] = ['Asset', 'Liability', 'Income', 'Expense', 'Equity']

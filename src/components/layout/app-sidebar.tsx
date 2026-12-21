@@ -62,6 +62,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { toast } from '@/components/ui/toast'
 import { useOwnerDashboardSelected } from '@/features/auth/session.ts'
+import { useCompanyProfile } from '@/features/trading/hooks.ts'
 import { useFacilityOptions } from '@/features/owner/hooks/use-facility-options.ts'
 import { switchWorkspace } from '@/features/owner/switch-workspace.ts'
 import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
@@ -84,6 +85,11 @@ type AppPath =
   | '/reports/shed-grading'
   | '/reports/shed-dispatch'
   | '/dashboard'
+  | '/trading/ledgers'
+  | '/trading/purchases'
+  | '/trading/sales'
+  | '/trading/linking'
+  | '/trading/books'
 
 type NavItem = {
   name: string
@@ -543,6 +549,8 @@ function NavMain() {
 }
 
 function OwnerNavMain() {
+  const company = useCompanyProfile(true)
+  const tradingOn = company.data?.enabledFeatures.includes('POTATO_TRADING') ?? false
   return (
     <MotionConfig reducedMotion="user">
       <PendingNavProvider>
@@ -563,6 +571,40 @@ function OwnerNavMain() {
                   label="Dashboard"
                   exact
                 />
+                {tradingOn ? (
+                  <>
+                    <SidebarNavItem
+                      to="/trading/ledgers"
+                      tooltip="Trading ledgers"
+                      icon={Users}
+                      label="Trading ledgers"
+                    />
+                    <SidebarNavItem
+                      to="/trading/purchases"
+                      tooltip="Purchases"
+                      icon={Warehouse}
+                      label="Purchases"
+                    />
+                    <SidebarNavItem
+                      to="/trading/sales"
+                      tooltip="Sales"
+                      icon={BookOpen}
+                      label="Sales"
+                    />
+                    <SidebarNavItem
+                      to="/trading/linking"
+                      tooltip="Linking"
+                      icon={FileBarChart}
+                      label="Linking"
+                    />
+                    <SidebarNavItem
+                      to="/trading/books"
+                      tooltip="Finances"
+                      icon={Wallet}
+                      label="Finances"
+                    />
+                  </>
+                ) : null}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>

@@ -5,6 +5,8 @@ import { CreateDirectShedFormSkeleton } from '@/features/shed/components/create-
 import { nextDirectEntryToShedNumberQueryOptions } from '@/features/shed/hooks/use-next-direct-entry-to-shed-number'
 import { STEPS } from '@/features/shed/direct-wizard/schema'
 import { requireShedAccess } from '@/features/shed/route-guard'
+import { facilityProfileQueryOptions } from '@/features/settings/hooks/use-facility-profile'
+import { redirect } from '@tanstack/react-router'
 import { thekedarLedgersQueryOptions } from '@/features/incoming/hooks/use-thekedar-ledgers'
 import { farmersQueryOptions } from '@/features/people/hooks/use-farmers'
 import { chargesQueryOptions } from '@/features/settings/hooks/use-charges'
@@ -18,7 +20,16 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_authenticated/shed/direct-new')({
   validateSearch: searchSchema,
-  beforeLoad: ({ context }) => requireShedAccess(context.queryClient),
+  beforeLoad: async ({ context }) => {
+    const access = await requireShedAccess(context.queryClient)
+    const profile = await context.queryClient.ensureQueryData(
+      facilityProfileQueryOptions(access.organizationId),
+    )
+    if (profile.potatoTradingEnabled) {
+      throw redirect({ to: '/shed', replace: true })
+    }
+    return access
+  },
   loader: ({ context }) => {
     const { activeOrganizationId } = useSessionStore.getState()
     if (!activeOrganizationId) return

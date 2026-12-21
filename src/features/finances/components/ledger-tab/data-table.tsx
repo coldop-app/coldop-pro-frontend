@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -11,7 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { LedgerStatementLink } from '@/features/finances/components/ledger-statement-link'
 import { LedgerBalance, LedgerKindBadge } from '@/features/finances/components/ledger-tab/ledger-badges'
+import { useFinancesContext } from '@/features/finances/hooks/finances-context'
 import { ListPaginationFooter } from '@/features/finances/components/list-pagination-footer'
 import {
   getCellClassName,
@@ -21,7 +22,7 @@ import {
   type TableColumnMeta,
 } from '@/features/finances/components/table-styles'
 import { PAGE_SIZE_OPTIONS, usePagination } from '@/features/finances/hooks/use-pagination'
-import { canDeleteLedger } from '@/features/finances/mappers/map-ledger'
+import { canDeleteLedger, canEditLedger } from '@/features/finances/mappers/map-ledger'
 import type { FinancesPeriod } from '@/features/finances/search'
 import { formatBalance } from '@/features/finances/shared/format-currency'
 import type { Ledger } from '@/features/finances/types'
@@ -48,6 +49,7 @@ const META = {
 }
 
 export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTableProps) {
+  const { readOnly } = useFinancesContext()
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
   const sorted = useMemo(() => {
@@ -130,14 +132,13 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
                   className="even:bg-muted/20 hover:bg-muted/40 border-0"
                 >
                   <TableCell className={getCellClassName(META.name)}>
-                    <Link
-                      to="/finances/ledgers/$id"
-                      params={{ id: ledger.id }}
-                      search={{ period }}
+                    <LedgerStatementLink
+                      ledgerId={ledger.id}
+                      period={period}
                       className="text-primary font-medium hover:underline"
                     >
                       {ledger.name}
-                    </Link>
+                    </LedgerStatementLink>
                   </TableCell>
                   <TableCell className={getCellClassName(META.type)}>
                     {ledger.type}
@@ -165,28 +166,31 @@ export function DataTable({ data, resetKey, period, onEdit, onDelete }: DataTabl
                     <LedgerKindBadge ledger={ledger} />
                   </TableCell>
                   <TableCell className={getCellClassName(META.actions)}>
-                    <div className="flex items-center gap-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit ledger ${ledger.name}`}
-                        onClick={() => onEdit(ledger)}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-destructive"
-                        disabled={!canDeleteLedger(ledger)}
-                        aria-label={`Delete ledger ${ledger.name}`}
-                        onClick={() => onDelete(ledger)}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
+                    {readOnly ? null : (
+                      <div className="flex items-center gap-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={!canEditLedger(ledger)}
+                          aria-label={`Edit ledger ${ledger.name}`}
+                          onClick={() => onEdit(ledger)}
+                        >
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="text-muted-foreground hover:text-destructive"
+                          disabled={!canDeleteLedger(ledger)}
+                          aria-label={`Delete ledger ${ledger.name}`}
+                          onClick={() => onDelete(ledger)}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    )}
                   </TableCell>
                 </TableRow>
               ))

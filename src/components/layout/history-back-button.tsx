@@ -7,7 +7,13 @@ import { cn } from '@/lib/utils'
 
 type HistoryBackButtonProps = {
   /** Used when there is no in-app history entry to return to. */
-  fallbackTo?: '/dashboard' | '/daybook' | '/settings' | '/people' | '/shed'
+  fallbackTo?:
+    | '/dashboard'
+    | '/daybook'
+    | '/settings'
+    | '/people'
+    | '/shed'
+    | '/trading/ledgers'
   /**
    * Always navigate to `fallbackTo` instead of `history.back()`.
    * Use when the logical parent is fixed (e.g. farmer profile → people)

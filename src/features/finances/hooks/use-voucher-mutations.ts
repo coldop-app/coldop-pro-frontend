@@ -1,13 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast'
-import { cancelVoucher, createVoucher, updateVoucher } from '@/features/finances/api'
+import {
+  cancelVoucher,
+  createBankVouchers,
+  createVoucher,
+  updateVoucher,
+} from '@/features/finances/api'
 import { toastMutationError } from '@/features/finances/hooks/mutation-error'
 import {
   financesReportsKey,
   ledgersQueryKey,
   vouchersRootKey,
 } from '@/features/finances/hooks/query-keys'
-import type { CreateVoucherInput, UpdateVoucherInput } from '@/features/finances/types'
+import type {
+  CreateBankVoucherInput,
+  CreateVoucherInput,
+  UpdateVoucherInput,
+} from '@/features/finances/types'
 
 function useInvalidateVoucherRelated(organizationId: string) {
   const queryClient = useQueryClient()
@@ -28,6 +37,21 @@ export function useCreateVoucher(organizationId: string) {
       toast.add({ type: 'success', title: 'Voucher created' })
     },
     onError: (error) => toastMutationError(error, 'Could not create voucher'),
+  })
+}
+
+export function useCreateBankVouchers(organizationId: string) {
+  const invalidate = useInvalidateVoucherRelated(organizationId)
+  return useMutation({
+    mutationFn: (input: CreateBankVoucherInput) => createBankVouchers(organizationId, input),
+    onSuccess: (created) => {
+      void invalidate()
+      toast.add({
+        type: 'success',
+        title: created.length === 1 ? 'Voucher created' : `${created.length} vouchers created`,
+      })
+    },
+    onError: (error) => toastMutationError(error, 'Could not create bank voucher'),
   })
 }
 

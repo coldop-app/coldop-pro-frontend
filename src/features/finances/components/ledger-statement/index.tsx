@@ -30,8 +30,17 @@ import { formatBalance } from '@/features/finances/shared/format-currency'
 import { pressScaleCompact, tapSpring } from '@/lib/motion'
 
 const ledgerStatementRouteApi = getRouteApi('/_authenticated/finances_/ledgers/$id')
+const companyLedgerStatementRouteApi = getRouteApi(
+  '/_authenticated/trading/books_/ledgers/$id',
+)
 
-function LedgerStatementBackButton({ period }: { period: FinancesPeriod }) {
+function LedgerStatementBackButton({
+  period,
+  homeTo,
+}: {
+  period: FinancesPeriod
+  homeTo: '/finances' | '/trading/books'
+}) {
   const router = useRouter()
   const navigate = useNavigate()
   const canGoBack = useCanGoBack()
@@ -41,7 +50,7 @@ function LedgerStatementBackButton({ period }: { period: FinancesPeriod }) {
       router.history.back()
       return
     }
-    void navigate({ to: '/finances', search: { tab: 'ledgers', period } })
+    void navigate({ to: homeTo, search: { tab: 'ledgers', period } })
   }
 
   return (
@@ -106,10 +115,39 @@ export function LedgerStatementPage() {
   const { organizationId } = ledgerStatementRouteApi.useRouteContext()
   const { id: ledgerId } = ledgerStatementRouteApi.useParams()
   const search = ledgerStatementRouteApi.useSearch()
+  const navigate = ledgerStatementRouteApi.useNavigate()
 
   return (
     <PageContent>
-      <LedgerStatement organizationId={organizationId} ledgerId={ledgerId} search={search} />
+      <LedgerStatement
+        organizationId={organizationId}
+        ledgerId={ledgerId}
+        search={search}
+        homeTo="/finances"
+        onPeriodChange={(period) => {
+          void navigate({ search: (current) => ({ ...current, period }) })
+        }}
+      />
+    </PageContent>
+  )
+}
+
+export function CompanyLedgerStatementPage() {
+  const { id: ledgerId } = companyLedgerStatementRouteApi.useParams()
+  const search = companyLedgerStatementRouteApi.useSearch()
+  const navigate = companyLedgerStatementRouteApi.useNavigate()
+
+  return (
+    <PageContent>
+      <LedgerStatement
+        organizationId="company"
+        ledgerId={ledgerId}
+        search={search}
+        homeTo="/trading/books"
+        onPeriodChange={(period) => {
+          void navigate({ search: (current) => ({ ...current, period }) })
+        }}
+      />
     </PageContent>
   )
 }
@@ -118,26 +156,25 @@ function LedgerStatement({
   organizationId,
   ledgerId,
   search,
+  homeTo,
+  onPeriodChange,
 }: {
   organizationId: string
   ledgerId: string
   search: LedgerStatementSearch
+  homeTo: '/finances' | '/trading/books'
+  onPeriodChange: (period: FinancesPeriod) => void
 }) {
-  const navigate = ledgerStatementRouteApi.useNavigate()
   const { data: report } = useLedgerStatement(organizationId, ledgerId, search.period)
   const [groupByDate, setGroupByDate] = useState(true)
 
   const periodLabel = `${PERIOD_LABELS[search.period]} (${formatDateRange(report.from, report.to)})`
   const closingBalance = formatBalance(report.closingBalance, report.closingBalanceSide)
 
-  function handlePeriodChange(nextPeriod: FinancesPeriod) {
-    void navigate({ search: (current) => ({ ...current, period: nextPeriod }) })
-  }
-
   const toolbar = (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <LedgerStatementBackButton period={search.period} />
-      <PeriodMenu period={search.period} onChange={handlePeriodChange} />
+      <LedgerStatementBackButton period={search.period} homeTo={homeTo} />
+      <PeriodMenu period={search.period} onChange={onPeriodChange} />
     </div>
   )
 
@@ -182,9 +219,7 @@ function LedgerStatement({
 
           <div className="border-border bg-muted flex flex-col gap-2 border-b px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
             <span className="text-sm font-medium">
-              {report.ledger.parentGroupName
-                ? `${report.ledger.parentGroupName} › ${report.ledger.groupName}`
-                : report.ledger.groupName}{' '}
+              {`${report.ledger.subType} › ${report.ledger.category}`}{' '}
               [{report.ledger.type}]
             </span>
             <div className="flex flex-wrap items-center gap-3">
@@ -236,7 +271,23 @@ export function LedgerStatementRouteError({ error }: ErrorComponentProps) {
     <PageContent>
       <MotionConfig reducedMotion="user">
         <div className="flex flex-col gap-4">
-          <LedgerStatementBackButton period={period} />
+          <LedgerStatementBackButton period={period} homeTo="/finances" />
+          <ReportStateCard variant="error" message={message} />
+        </div>
+      </MotionConfig>
+    </PageContent>
+  )
+}
+
+export function CompanyLedgerStatementRouteError({ error }: ErrorComponentProps) {
+  const { period } = companyLedgerStatementRouteApi.useSearch()
+  const message = error instanceof Error ? error.message : 'Failed to load ledger statement'
+
+  return (
+    <PageContent>
+      <MotionConfig reducedMotion="user">
+        <div className="flex flex-col gap-4">
+          <LedgerStatementBackButton period={period} homeTo="/trading/books" />
           <ReportStateCard variant="error" message={message} />
         </div>
       </MotionConfig>

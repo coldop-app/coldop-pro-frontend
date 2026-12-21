@@ -45,9 +45,18 @@ import { Route as AuthenticatedShedEditRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedShedEditHistoryRouteImport } from './routes/_authenticated/shed/edit-history'
 import { Route as AuthenticatedShedGradingNewRouteImport } from './routes/_authenticated/shed/grading-new'
 import { Route as AuthenticatedShedNewRouteImport } from './routes/_authenticated/shed/new'
+import { Route as AuthenticatedShedReceivingNewRouteImport } from './routes/_authenticated/shed.receiving-new'
+import { Route as AuthenticatedShedTradingDispatchNewRouteImport } from './routes/_authenticated/shed.trading-dispatch-new'
+import { Route as AuthenticatedTradingBooksRouteImport } from './routes/_authenticated/trading.books'
+import { Route as AuthenticatedTradingLedgersRouteImport } from './routes/_authenticated/trading.ledgers'
+import { Route as AuthenticatedTradingLinkingRouteImport } from './routes/_authenticated/trading.linking'
+import { Route as AuthenticatedTradingPurchasesRouteImport } from './routes/_authenticated/trading.purchases'
+import { Route as AuthenticatedTradingSalesRouteImport } from './routes/_authenticated/trading.sales'
 import { Route as AuthenticatedTransferNewRouteImport } from './routes/_authenticated/transfer/new'
 import { Route as AuthenticatedFinancesLedgersIdRouteImport } from './routes/_authenticated/finances_.ledgers.$id'
 import { Route as AuthenticatedPeopleIdStockLedgerRouteImport } from './routes/_authenticated/people_.$id_.stock-ledger'
+import { Route as AuthenticatedTradingLedgersIdRouteImport } from './routes/_authenticated/trading.ledgers_.$id'
+import { Route as AuthenticatedTradingBooksLedgersIdRouteImport } from './routes/_authenticated/trading.books_.ledgers.$id'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -249,6 +258,48 @@ const AuthenticatedShedNewRoute = AuthenticatedShedNewRouteImport.update({
   path: '/shed/new',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedShedReceivingNewRoute =
+  AuthenticatedShedReceivingNewRouteImport.update({
+    id: '/shed/receiving-new',
+    path: '/shed/receiving-new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedShedTradingDispatchNewRoute =
+  AuthenticatedShedTradingDispatchNewRouteImport.update({
+    id: '/shed/trading-dispatch-new',
+    path: '/shed/trading-dispatch-new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingBooksRoute =
+  AuthenticatedTradingBooksRouteImport.update({
+    id: '/trading/books',
+    path: '/trading/books',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingLedgersRoute =
+  AuthenticatedTradingLedgersRouteImport.update({
+    id: '/trading/ledgers',
+    path: '/trading/ledgers',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingLinkingRoute =
+  AuthenticatedTradingLinkingRouteImport.update({
+    id: '/trading/linking',
+    path: '/trading/linking',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingPurchasesRoute =
+  AuthenticatedTradingPurchasesRouteImport.update({
+    id: '/trading/purchases',
+    path: '/trading/purchases',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingSalesRoute =
+  AuthenticatedTradingSalesRouteImport.update({
+    id: '/trading/sales',
+    path: '/trading/sales',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTransferNewRoute =
   AuthenticatedTransferNewRouteImport.update({
     id: '/transfer/new',
@@ -265,6 +316,18 @@ const AuthenticatedPeopleIdStockLedgerRoute =
   AuthenticatedPeopleIdStockLedgerRouteImport.update({
     id: '/people_/$id_/stock-ledger',
     path: '/people/$id/stock-ledger',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingLedgersIdRoute =
+  AuthenticatedTradingLedgersIdRouteImport.update({
+    id: '/trading/ledgers_/$id',
+    path: '/trading/ledgers/$id',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedTradingBooksLedgersIdRoute =
+  AuthenticatedTradingBooksLedgersIdRouteImport.update({
+    id: '/trading/books_/ledgers/$id',
+    path: '/trading/books/ledgers/$id',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 
@@ -301,11 +364,20 @@ export interface FileRoutesByFullPath {
   '/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/shed/new': typeof AuthenticatedShedNewRoute
+  '/shed/receiving-new': typeof AuthenticatedShedReceivingNewRoute
+  '/shed/trading-dispatch-new': typeof AuthenticatedShedTradingDispatchNewRoute
+  '/trading/books': typeof AuthenticatedTradingBooksRoute
+  '/trading/ledgers': typeof AuthenticatedTradingLedgersRoute
+  '/trading/linking': typeof AuthenticatedTradingLinkingRoute
+  '/trading/purchases': typeof AuthenticatedTradingPurchasesRoute
+  '/trading/sales': typeof AuthenticatedTradingSalesRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings/': typeof AuthenticatedSettingsIndexRoute
   '/shed/': typeof AuthenticatedShedIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
+  '/trading/ledgers/$id': typeof AuthenticatedTradingLedgersIdRoute
+  '/trading/books/ledgers/$id': typeof AuthenticatedTradingBooksLedgersIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
@@ -340,11 +412,20 @@ export interface FileRoutesByTo {
   '/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/shed/new': typeof AuthenticatedShedNewRoute
+  '/shed/receiving-new': typeof AuthenticatedShedReceivingNewRoute
+  '/shed/trading-dispatch-new': typeof AuthenticatedShedTradingDispatchNewRoute
+  '/trading/books': typeof AuthenticatedTradingBooksRoute
+  '/trading/ledgers': typeof AuthenticatedTradingLedgersRoute
+  '/trading/linking': typeof AuthenticatedTradingLinkingRoute
+  '/trading/purchases': typeof AuthenticatedTradingPurchasesRoute
+  '/trading/sales': typeof AuthenticatedTradingSalesRoute
   '/transfer/new': typeof AuthenticatedTransferNewRoute
   '/settings': typeof AuthenticatedSettingsIndexRoute
   '/shed': typeof AuthenticatedShedIndexRoute
   '/finances/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/people/$id/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
+  '/trading/ledgers/$id': typeof AuthenticatedTradingLedgersIdRoute
+  '/trading/books/ledgers/$id': typeof AuthenticatedTradingBooksLedgersIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -382,11 +463,20 @@ export interface FileRoutesById {
   '/_authenticated/shed/edit-history': typeof AuthenticatedShedEditHistoryRoute
   '/_authenticated/shed/grading-new': typeof AuthenticatedShedGradingNewRoute
   '/_authenticated/shed/new': typeof AuthenticatedShedNewRoute
+  '/_authenticated/shed/receiving-new': typeof AuthenticatedShedReceivingNewRoute
+  '/_authenticated/shed/trading-dispatch-new': typeof AuthenticatedShedTradingDispatchNewRoute
+  '/_authenticated/trading/books': typeof AuthenticatedTradingBooksRoute
+  '/_authenticated/trading/ledgers': typeof AuthenticatedTradingLedgersRoute
+  '/_authenticated/trading/linking': typeof AuthenticatedTradingLinkingRoute
+  '/_authenticated/trading/purchases': typeof AuthenticatedTradingPurchasesRoute
+  '/_authenticated/trading/sales': typeof AuthenticatedTradingSalesRoute
   '/_authenticated/transfer/new': typeof AuthenticatedTransferNewRoute
   '/_authenticated/settings/': typeof AuthenticatedSettingsIndexRoute
   '/_authenticated/shed/': typeof AuthenticatedShedIndexRoute
   '/_authenticated/finances_/ledgers/$id': typeof AuthenticatedFinancesLedgersIdRoute
   '/_authenticated/people_/$id_/stock-ledger': typeof AuthenticatedPeopleIdStockLedgerRoute
+  '/_authenticated/trading/ledgers_/$id': typeof AuthenticatedTradingLedgersIdRoute
+  '/_authenticated/trading/books_/ledgers/$id': typeof AuthenticatedTradingBooksLedgersIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -423,11 +513,20 @@ export interface FileRouteTypes {
     | '/shed/edit-history'
     | '/shed/grading-new'
     | '/shed/new'
+    | '/shed/receiving-new'
+    | '/shed/trading-dispatch-new'
+    | '/trading/books'
+    | '/trading/ledgers'
+    | '/trading/linking'
+    | '/trading/purchases'
+    | '/trading/sales'
     | '/transfer/new'
     | '/settings/'
     | '/shed/'
     | '/finances/ledgers/$id'
     | '/people/$id/stock-ledger'
+    | '/trading/ledgers/$id'
+    | '/trading/books/ledgers/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -462,11 +561,20 @@ export interface FileRouteTypes {
     | '/shed/edit-history'
     | '/shed/grading-new'
     | '/shed/new'
+    | '/shed/receiving-new'
+    | '/shed/trading-dispatch-new'
+    | '/trading/books'
+    | '/trading/ledgers'
+    | '/trading/linking'
+    | '/trading/purchases'
+    | '/trading/sales'
     | '/transfer/new'
     | '/settings'
     | '/shed'
     | '/finances/ledgers/$id'
     | '/people/$id/stock-ledger'
+    | '/trading/ledgers/$id'
+    | '/trading/books/ledgers/$id'
   id:
     | '__root__'
     | '/_authenticated'
@@ -503,11 +611,20 @@ export interface FileRouteTypes {
     | '/_authenticated/shed/edit-history'
     | '/_authenticated/shed/grading-new'
     | '/_authenticated/shed/new'
+    | '/_authenticated/shed/receiving-new'
+    | '/_authenticated/shed/trading-dispatch-new'
+    | '/_authenticated/trading/books'
+    | '/_authenticated/trading/ledgers'
+    | '/_authenticated/trading/linking'
+    | '/_authenticated/trading/purchases'
+    | '/_authenticated/trading/sales'
     | '/_authenticated/transfer/new'
     | '/_authenticated/settings/'
     | '/_authenticated/shed/'
     | '/_authenticated/finances_/ledgers/$id'
     | '/_authenticated/people_/$id_/stock-ledger'
+    | '/_authenticated/trading/ledgers_/$id'
+    | '/_authenticated/trading/books_/ledgers/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -769,6 +886,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedShedNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/shed/receiving-new': {
+      id: '/_authenticated/shed/receiving-new'
+      path: '/shed/receiving-new'
+      fullPath: '/shed/receiving-new'
+      preLoaderRoute: typeof AuthenticatedShedReceivingNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/shed/trading-dispatch-new': {
+      id: '/_authenticated/shed/trading-dispatch-new'
+      path: '/shed/trading-dispatch-new'
+      fullPath: '/shed/trading-dispatch-new'
+      preLoaderRoute: typeof AuthenticatedShedTradingDispatchNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/books': {
+      id: '/_authenticated/trading/books'
+      path: '/trading/books'
+      fullPath: '/trading/books'
+      preLoaderRoute: typeof AuthenticatedTradingBooksRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/ledgers': {
+      id: '/_authenticated/trading/ledgers'
+      path: '/trading/ledgers'
+      fullPath: '/trading/ledgers'
+      preLoaderRoute: typeof AuthenticatedTradingLedgersRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/linking': {
+      id: '/_authenticated/trading/linking'
+      path: '/trading/linking'
+      fullPath: '/trading/linking'
+      preLoaderRoute: typeof AuthenticatedTradingLinkingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/purchases': {
+      id: '/_authenticated/trading/purchases'
+      path: '/trading/purchases'
+      fullPath: '/trading/purchases'
+      preLoaderRoute: typeof AuthenticatedTradingPurchasesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/sales': {
+      id: '/_authenticated/trading/sales'
+      path: '/trading/sales'
+      fullPath: '/trading/sales'
+      preLoaderRoute: typeof AuthenticatedTradingSalesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/transfer/new': {
       id: '/_authenticated/transfer/new'
       path: '/transfer/new'
@@ -788,6 +954,20 @@ declare module '@tanstack/react-router' {
       path: '/people/$id/stock-ledger'
       fullPath: '/people/$id/stock-ledger'
       preLoaderRoute: typeof AuthenticatedPeopleIdStockLedgerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/ledgers_/$id': {
+      id: '/_authenticated/trading/ledgers_/$id'
+      path: '/trading/ledgers/$id'
+      fullPath: '/trading/ledgers/$id'
+      preLoaderRoute: typeof AuthenticatedTradingLedgersIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/trading/books_/ledgers/$id': {
+      id: '/_authenticated/trading/books_/ledgers/$id'
+      path: '/trading/books/ledgers/$id'
+      fullPath: '/trading/books/ledgers/$id'
+      preLoaderRoute: typeof AuthenticatedTradingBooksLedgersIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
   }
@@ -824,11 +1004,20 @@ interface AuthenticatedRouteChildren {
   AuthenticatedShedEditHistoryRoute: typeof AuthenticatedShedEditHistoryRoute
   AuthenticatedShedGradingNewRoute: typeof AuthenticatedShedGradingNewRoute
   AuthenticatedShedNewRoute: typeof AuthenticatedShedNewRoute
+  AuthenticatedShedReceivingNewRoute: typeof AuthenticatedShedReceivingNewRoute
+  AuthenticatedShedTradingDispatchNewRoute: typeof AuthenticatedShedTradingDispatchNewRoute
+  AuthenticatedTradingBooksRoute: typeof AuthenticatedTradingBooksRoute
+  AuthenticatedTradingLedgersRoute: typeof AuthenticatedTradingLedgersRoute
+  AuthenticatedTradingLinkingRoute: typeof AuthenticatedTradingLinkingRoute
+  AuthenticatedTradingPurchasesRoute: typeof AuthenticatedTradingPurchasesRoute
+  AuthenticatedTradingSalesRoute: typeof AuthenticatedTradingSalesRoute
   AuthenticatedTransferNewRoute: typeof AuthenticatedTransferNewRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
   AuthenticatedShedIndexRoute: typeof AuthenticatedShedIndexRoute
   AuthenticatedFinancesLedgersIdRoute: typeof AuthenticatedFinancesLedgersIdRoute
   AuthenticatedPeopleIdStockLedgerRoute: typeof AuthenticatedPeopleIdStockLedgerRoute
+  AuthenticatedTradingLedgersIdRoute: typeof AuthenticatedTradingLedgersIdRoute
+  AuthenticatedTradingBooksLedgersIdRoute: typeof AuthenticatedTradingBooksLedgersIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -865,11 +1054,22 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedShedEditHistoryRoute: AuthenticatedShedEditHistoryRoute,
   AuthenticatedShedGradingNewRoute: AuthenticatedShedGradingNewRoute,
   AuthenticatedShedNewRoute: AuthenticatedShedNewRoute,
+  AuthenticatedShedReceivingNewRoute: AuthenticatedShedReceivingNewRoute,
+  AuthenticatedShedTradingDispatchNewRoute:
+    AuthenticatedShedTradingDispatchNewRoute,
+  AuthenticatedTradingBooksRoute: AuthenticatedTradingBooksRoute,
+  AuthenticatedTradingLedgersRoute: AuthenticatedTradingLedgersRoute,
+  AuthenticatedTradingLinkingRoute: AuthenticatedTradingLinkingRoute,
+  AuthenticatedTradingPurchasesRoute: AuthenticatedTradingPurchasesRoute,
+  AuthenticatedTradingSalesRoute: AuthenticatedTradingSalesRoute,
   AuthenticatedTransferNewRoute: AuthenticatedTransferNewRoute,
   AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   AuthenticatedShedIndexRoute: AuthenticatedShedIndexRoute,
   AuthenticatedFinancesLedgersIdRoute: AuthenticatedFinancesLedgersIdRoute,
   AuthenticatedPeopleIdStockLedgerRoute: AuthenticatedPeopleIdStockLedgerRoute,
+  AuthenticatedTradingLedgersIdRoute: AuthenticatedTradingLedgersIdRoute,
+  AuthenticatedTradingBooksLedgersIdRoute:
+    AuthenticatedTradingBooksLedgersIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

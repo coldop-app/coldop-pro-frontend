@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { COMPANY_BOOKS_ID } from '@/features/finances/books-source'
 import { ClosingBalancesTab } from '@/features/finances/components/closing-balances-tab'
 import { FinancialStatementsTab } from '@/features/finances/components/financial-statements-tab'
 import { LedgerTab } from '@/features/finances/components/ledger-tab'
@@ -30,6 +31,7 @@ import { PERIOD_FILTER_VALUES, PERIOD_LABELS } from '@/features/finances/shared/
 import { indicatorSpring } from '@/lib/motion'
 
 const financesRouteApi = getRouteApi('/_authenticated/finances')
+const companyFinancesRouteApi = getRouteApi('/_authenticated/trading/books')
 
 const REPORT_TABS: FinancesTab[] = ['financial-statements', 'closing-balances']
 
@@ -42,12 +44,58 @@ const TABS = [
 
 export function FinancesPage() {
   const { organizationId } = financesRouteApi.useRouteContext()
-  return <FinancesWorkspace key={organizationId} organizationId={organizationId} />
-}
-
-function FinancesWorkspace({ organizationId }: { organizationId: string }) {
   const { tab, period } = financesRouteApi.useSearch()
   const navigate = financesRouteApi.useNavigate()
+  return (
+    <FinancesWorkspace
+      key={organizationId}
+      organizationId={organizationId}
+      tab={tab}
+      period={period}
+      onTabChange={(next) => {
+        void navigate({ search: (current) => ({ ...current, tab: next }) })
+      }}
+      onPeriodChange={(next) => {
+        void navigate({ search: (current) => ({ ...current, period: next }) })
+      }}
+    />
+  )
+}
+
+export function CompanyFinancesPage() {
+  const { tab, period } = companyFinancesRouteApi.useSearch()
+  const navigate = companyFinancesRouteApi.useNavigate()
+  return (
+    <FinancesWorkspace
+      key={COMPANY_BOOKS_ID}
+      organizationId={COMPANY_BOOKS_ID}
+      tab={tab}
+      period={period}
+      onTabChange={(next) => {
+        void navigate({ search: (current) => ({ ...current, tab: next }) })
+      }}
+      onPeriodChange={(next) => {
+        void navigate({ search: (current) => ({ ...current, period: next }) })
+      }}
+    />
+  )
+}
+
+function FinancesWorkspace({
+  organizationId,
+  readOnly = false,
+  tab,
+  period,
+  onTabChange,
+  onPeriodChange,
+}: {
+  organizationId: string
+  readOnly?: boolean
+  tab: FinancesTab
+  period: FinancesPeriod
+  onTabChange: (tab: FinancesTab) => void
+  onPeriodChange: (period: FinancesPeriod) => void
+}) {
   const queryClient = useQueryClient()
   const { mutate: ensureCurrentFinancialYear, data: currentFinancialYear } =
     useEnsureCurrentFinancialYear(organizationId)
@@ -65,14 +113,6 @@ function FinancesWorkspace({ organizationId }: { organizationId: string }) {
     void queryClient.prefetchQuery(tradingPlQueryOptions(organizationId, period))
   }, [isReportTab, organizationId, period, queryClient])
 
-  function handleTabChange(value: string) {
-    void navigate({ search: (current) => ({ ...current, tab: value as FinancesTab }) })
-  }
-
-  function handlePeriodChange(nextPeriod: FinancesPeriod) {
-    void navigate({ search: (current) => ({ ...current, period: nextPeriod }) })
-  }
-
   const fyLabel = currentFinancialYear?.label
   const fyChip = fyLabel ? (
     <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-1 text-xs font-medium">
@@ -82,10 +122,14 @@ function FinancesWorkspace({ organizationId }: { organizationId: string }) {
   ) : null
 
   return (
-    <FinancesContext.Provider value={{ organizationId, period }}>
+    <FinancesContext.Provider value={{ organizationId, period, readOnly }}>
       <MotionConfig reducedMotion="user">
         <PageContent>
-          <Tabs value={tab} onValueChange={handleTabChange} className="w-full gap-3">
+          <Tabs
+            value={tab}
+            onValueChange={(value) => onTabChange(value as FinancesTab)}
+            className="w-full gap-3"
+          >
             <div className="bg-background/90 sticky top-0 z-20 -mx-4 space-y-2 px-4 pb-2 backdrop-blur-md md:static md:mx-0 md:space-y-3 md:bg-transparent md:px-0 md:pb-0 md:backdrop-blur-none">
               {isReportTab || fyChip ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -108,7 +152,7 @@ function FinancesWorkspace({ organizationId }: { organizationId: string }) {
                           <DropdownMenuCheckboxItem
                             key={value}
                             checked={period === value}
-                            onCheckedChange={() => handlePeriodChange(value)}
+                            onCheckedChange={() => onPeriodChange(value)}
                           >
                             {PERIOD_LABELS[value]}
                           </DropdownMenuCheckboxItem>

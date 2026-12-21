@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { Pencil, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { Button } from '@/components/ui/button'
+import { LedgerStatementLink } from '@/features/finances/components/ledger-statement-link'
 import { LedgerBalance, LedgerKindBadge } from '@/features/finances/components/ledger-tab/ledger-badges'
-import { canDeleteLedger } from '@/features/finances/mappers/map-ledger'
+import { useFinancesContext } from '@/features/finances/hooks/finances-context'
+import { canDeleteLedger, canEditLedger } from '@/features/finances/mappers/map-ledger'
 import type { FinancesPeriod } from '@/features/finances/search'
 import type { Ledger } from '@/features/finances/types'
 
@@ -19,6 +20,7 @@ type LedgerMobileListProps = {
 }
 
 export function LedgerMobileList({ data, period, onEdit, onDelete }: LedgerMobileListProps) {
+  const { readOnly } = useFinancesContext()
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   const sorted = useMemo(
@@ -47,14 +49,13 @@ export function LedgerMobileList({ data, period, onEdit, onDelete }: LedgerMobil
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <Link
-                  to="/finances/ledgers/$id"
-                  params={{ id: ledger.id }}
-                  search={{ period }}
+                <LedgerStatementLink
+                  ledgerId={ledger.id}
+                  period={period}
                   className="text-primary font-medium hover:underline"
                 >
                   {ledger.name}
-                </Link>
+                </LedgerStatementLink>
                 <p className="text-muted-foreground mt-0.5 text-xs">
                   {ledger.type} · {ledger.subType} · {ledger.category}
                 </p>
@@ -64,28 +65,31 @@ export function LedgerMobileList({ data, period, onEdit, onDelete }: LedgerMobil
 
             <div className="flex items-center justify-between gap-2">
               <LedgerKindBadge ledger={ledger} />
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Edit ledger ${ledger.name}`}
-                  onClick={() => onEdit(ledger)}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  disabled={!canDeleteLedger(ledger)}
-                  aria-label={`Delete ledger ${ledger.name}`}
-                  onClick={() => onDelete(ledger)}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
+              {readOnly ? null : (
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={!canEditLedger(ledger)}
+                    aria-label={`Edit ledger ${ledger.name}`}
+                    onClick={() => onEdit(ledger)}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-destructive"
+                    disabled={!canDeleteLedger(ledger)}
+                    aria-label={`Delete ledger ${ledger.name}`}
+                    onClick={() => onDelete(ledger)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              )}
             </div>
           </motion.article>
         ))}

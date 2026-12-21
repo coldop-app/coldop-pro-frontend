@@ -1,16 +1,16 @@
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
-import { listLedgerGroups } from '@/features/finances/api'
-import { ledgerGroupsQueryKey } from '@/features/finances/hooks/query-keys'
+import { listLedgerChart } from '@/features/finances/api'
+import { ledgerChartQueryKey } from '@/features/finances/hooks/query-keys'
 import { settingsListStaleTime } from '@/lib/query-client'
 
-export function ledgerGroupsQueryOptions(organizationId: string) {
+export function ledgerChartQueryOptions(organizationId: string) {
   return queryOptions({
-    queryKey: ledgerGroupsQueryKey(organizationId),
-    queryFn: () => listLedgerGroups(organizationId),
+    queryKey: ledgerChartQueryKey(organizationId),
+    queryFn: () => listLedgerChart(organizationId),
     staleTime: settingsListStaleTime,
   })
 }
 
-export function useLedgerGroups(organizationId: string) {
-  return useSuspenseQuery(ledgerGroupsQueryOptions(organizationId))
+export function useLedgerChart(organizationId: string) {
+  return useSuspenseQuery(ledgerChartQueryOptions(organizationId))
 }

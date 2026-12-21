@@ -227,6 +227,8 @@ export type DirectEntryToShedSummary = {
   voidedAt: string | null
   voidedReason: string | null
   lots: DirectEntryToShedLotDetails[]
+  /** Present on receiving gate pass daybook rows. */
+  isGradedRestock?: boolean
 }
 
 /** Full details including charge lines. */
@@ -300,7 +302,10 @@ export type ListDirectEntryToShedEditLogsParams = {
 
 // --- Shed Grading ---
 
-export type ShedGradingSourceKind = 'storage_to_shed' | 'direct_entry_to_shed'
+export type ShedGradingSourceKind =
+  | 'storage_to_shed'
+  | 'direct_entry_to_shed'
+  | 'receiving_gate_pass'
 
 export type ShedGradingInputDetails = {
   id: string
@@ -430,7 +435,10 @@ export type VoidShedGradingInput = {
 // --- Shed Dispatch ---
 
 export type ShedDispatchKind = 'farmer' | 'owner'
-export type ShedDispatchSourceType = 'storage_to_shed' | 'direct_entry_to_shed'
+export type ShedDispatchSourceType =
+  | 'storage_to_shed'
+  | 'direct_entry_to_shed'
+  | 'receiving_gate_pass'
 
 export type ShedDispatchLineDetails = {
   id: string

@@ -1,6 +1,6 @@
-export type LedgerNature = 'asset' | 'liability' | 'income' | 'expense'
+export type LedgerNature = 'asset' | 'liability' | 'income' | 'expense' | 'equity'
 
-export type LedgerType = 'Asset' | 'Liability' | 'Income' | 'Expense'
+export type LedgerType = 'Asset' | 'Liability' | 'Income' | 'Expense' | 'Equity'
 
 export type DebitCreditSide = 'debit' | 'credit'
 
@@ -18,24 +18,26 @@ export type FinancialYear = {
   label: string
 }
 
-export type LedgerGroup = {
-  id: string
+export type LedgerChartSubType = {
   name: string
+  categories: string[]
+}
+
+export type LedgerChartType = {
+  type: LedgerType
   nature: LedgerNature
-  parentId: string | null
-  parentName: string | null
-  systemKey: string | null
+  subTypes: LedgerChartSubType[]
 }
 
 export type LedgerApiRecord = {
   id: string
-  groupId: string
-  groupName: string
-  groupSystemKey: string | null
-  parentGroupName: string | null
   nature: LedgerNature
+  type: LedgerType
+  subType: string
+  category: string
   name: string
   farmerAccountId: string | null
+  tradingLedgerId: string | null
   normalBalance: DebitCreditSide
   openingBalance: number
   openingBalanceSide: DebitCreditSide
@@ -54,6 +56,13 @@ export type VoucherSide = {
   amount: number
 }
 
+export type VoucherLine = {
+  ledgerId: string
+  name: string
+  side: DebitCreditSide
+  amount: number
+}
+
 export type VoucherApiRecord = {
   id: string
   financialYearId: string
@@ -68,6 +77,7 @@ export type VoucherApiRecord = {
   farmerAccountId: string | null
   debit: VoucherSide
   credit: VoucherSide
+  lines: VoucherLine[]
   createdByUserId: string
   createdAt: string
   cancelledAt: string | null
@@ -80,15 +90,18 @@ export type CreateFinancialYearInput = {
 
 export type CreateLedgerInput = {
   name: string
-  groupId: string
+  type: LedgerType
+  subType: string
+  category: string
   openingBalance?: number
-  openingBalanceSide?: DebitCreditSide
 }
 
 export type UpdateLedgerInput = {
   name?: string
+  type?: LedgerType
+  subType?: string
+  category?: string
   openingBalance?: number
-  openingBalanceSide?: DebitCreditSide
   active?: boolean
 }
 
@@ -96,9 +109,10 @@ export type CreateVoucherInput = {
   voucherType: VoucherType
   voucherDate: string
   narration?: string
-  debitLedgerId: string
-  creditLedgerId: string
-  amount: number
+  debitLedgerId?: string
+  creditLedgerId?: string
+  amount?: number
+  lines?: { ledgerId: string; side: DebitCreditSide; amount: number }[]
 }
 
 export type UpdateVoucherInput = {
@@ -108,6 +122,17 @@ export type UpdateVoucherInput = {
   debitLedgerId?: string
   creditLedgerId?: string
   amount?: number
+  lines?: { ledgerId: string; side: DebitCreditSide; amount: number }[]
+}
+
+export type CreateBankVoucherInput = {
+  bankLedgerId: string
+  rows: {
+    voucherDate: string
+    ledgerId: string
+    receipt?: number
+    payment?: number
+  }[]
 }
 
 export type VoucherFilters = {
@@ -129,12 +154,8 @@ export type Ledger = {
   name: string
   type: LedgerType
   nature: LedgerNature
-  /** Parent group (e.g. Assets) when present, else the group itself. */
   subType: string
-  /** Leaf group the ledger sits in (e.g. Cash). */
   category: string
-  groupId: string
-  groupSystemKey: string | null
   normalBalance: DebitCreditSide
   openingBalance: number
   openingBalanceSide: DebitCreditSide
@@ -143,6 +164,7 @@ export type Ledger = {
   transactionCount: number
   createdAt: string
   farmerAccountId: string | null
+  tradingLedgerId: string | null
   isSystem: boolean
   active: boolean
 }
@@ -158,6 +180,7 @@ export type Voucher = {
   credit: string
   debitLedgerId: string
   creditLedgerId: string
+  lines: VoucherLine[]
   amount: number
   narration: string
   sourceType: string | null
@@ -178,7 +201,6 @@ export type ClosingBalanceGroup = {
   groupId: string
   category: string
   subType: string
-  groupSystemKey: string | null
   ledgers: ClosingBalanceLedger[]
   total: number
 }
@@ -269,8 +291,8 @@ export type LedgerStatementReport = {
     name: string
     nature: LedgerNature
     type: LedgerType
-    groupName: string
-    parentGroupName: string | null
+    category: string
+    subType: string
     farmerAccountId: string | null
   }
   openingBalance: number

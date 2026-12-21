@@ -213,9 +213,12 @@ function ChargeRow({ charge, onRemove }: { charge: Charge; onRemove: () => void 
     !statusUpdate.isPending
 
   const rowCategoryOptions =
-    charge.category === 'FARMER_BILLING'
+    charge.category === 'FARMER_BILLING' || charge.category === 'POTATO_TRADING'
       ? [
-          { value: 'FARMER_BILLING' as const, label: chargeCategoryLabels.FARMER_BILLING },
+          {
+            value: charge.category,
+            label: chargeCategoryLabels[charge.category],
+          },
           ...categoryOptions,
         ]
       : categoryOptions
@@ -503,7 +506,7 @@ function ChargeDraft({ onDone, showLabels }: { onDone: () => void; showLabels: b
   const create = useCreateCharge(useFacilityOrgId())
   const activityRef = useRef<HTMLInputElement>(null)
   const [activity, setActivity] = useState('')
-  const [category, setCategory] = useState<ChargeCategory>('INCOMING')
+  const [category, setCategory] = useState<ManageableChargeCategory>('INCOMING')
   const [rate, setRate] = useState('')
   const [rateUnit, setRateUnit] = useState<ChargeRateUnit>('bag')
   const [activityError, setActivityError] = useState<string | null>(null)

@@ -44,6 +44,10 @@ type VoucherFormDialogProps = {
   submitLabel: string
   debitLedgerOptions: ComboboxOption[]
   creditLedgerOptions: ComboboxOption[]
+  debitLabel?: string
+  creditLabel?: string
+  debitPlaceholder?: string
+  creditPlaceholder?: string
   initialValues?: VoucherFormInitialValues
   isPending: boolean
   onSubmit: (values: VoucherFormSubmitValues) => void
@@ -65,6 +69,10 @@ export function VoucherFormDialog({
   submitLabel,
   debitLedgerOptions,
   creditLedgerOptions,
+  debitLabel = 'Debit ledger',
+  creditLabel = 'Credit ledger',
+  debitPlaceholder = 'Select debit ledger',
+  creditPlaceholder = 'Select credit ledger',
   initialValues,
   isPending,
   onSubmit,
@@ -140,7 +148,7 @@ export function VoucherFormDialog({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="voucher-debit">Debit ledger</FieldLabel>
+              <FieldLabel htmlFor="voucher-debit">{debitLabel}</FieldLabel>
               <SearchableOptionCombobox
                 id="voucher-debit"
                 name="debitLedger"
@@ -148,7 +156,7 @@ export function VoucherFormDialog({
                 onValueChange={setDebitLedgerId}
                 onBlur={() => {}}
                 isInvalid={false}
-                placeholder="Select debit ledger"
+                placeholder={debitPlaceholder}
                 emptyMessage="No ledgers found."
                 options={debitLedgerOptions}
                 sortedOptions={debitSorted}
@@ -161,7 +169,7 @@ export function VoucherFormDialog({
             </Field>
 
             <Field data-invalid={sameLedger || undefined}>
-              <FieldLabel htmlFor="voucher-credit">Credit ledger</FieldLabel>
+              <FieldLabel htmlFor="voucher-credit">{creditLabel}</FieldLabel>
               <SearchableOptionCombobox
                 id="voucher-credit"
                 name="creditLedger"
@@ -169,7 +177,7 @@ export function VoucherFormDialog({
                 onValueChange={setCreditLedgerId}
                 onBlur={() => {}}
                 isInvalid={sameLedger}
-                placeholder="Select credit ledger"
+                placeholder={creditPlaceholder}
                 emptyMessage="No ledgers found."
                 options={creditLedgerOptions}
                 sortedOptions={creditSorted}
@@ -181,7 +189,7 @@ export function VoucherFormDialog({
               />
               {sameLedger ? (
                 <FieldDescription className="text-destructive">
-                  Debit and credit ledgers must be different.
+                  {debitLabel} and {creditLabel} must be different.
                 </FieldDescription>
               ) : null}
             </Field>

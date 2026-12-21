@@ -18,7 +18,6 @@ import type { ColdStorageFeature, FacilityProfile } from '@/features/settings/ty
 
 const featureLabels: Record<ColdStorageFeature, string> = {
   FINANCES: 'Finances',
-  POTATO_TRADING: 'Potato trading',
   SHED: 'Shed',
   RBAC: 'RBAC',
 }
@@ -106,6 +105,9 @@ function ColdStorageBody({
                   {featureLabels[feature]}
                 </Badge>
               ))}
+              {storage.potatoTradingEnabled ? (
+                <Badge variant="secondary">Potato trading</Badge>
+              ) : null}
             </div>
           )}
         </CardFooter>

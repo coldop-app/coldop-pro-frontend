@@ -41,6 +41,7 @@ type DispatchDetailsStepProps = {
   onRetryStockSummary: () => void
   onDispatchKindChange: (kind: 'farmer' | 'owner') => void
   onNext: () => void
+  hideOwnerDispatch?: boolean
 }
 
 /** Step 1: kind, farmer, truck/route, bag lines. */
@@ -55,6 +56,7 @@ export function DispatchDetailsStep({
   onRetryStockSummary,
   onDispatchKindChange,
   onNext,
+  hideOwnerDispatch = false,
 }: DispatchDetailsStepProps) {
   const [farmerSearch, setFarmerSearch] = useState('')
   const [farmerOpen, setFarmerOpen] = useState(false)
@@ -86,16 +88,18 @@ export function DispatchDetailsStep({
           >
             Farmer
           </Button>
-          <Button
-            type="button"
-            variant={values.dispatchKind === 'owner' ? 'default' : 'outline'}
-            onClick={() => {
-              onChange({ dispatchKind: 'owner', farmerAccountId: '' })
-              onDispatchKindChange('owner')
-            }}
-          >
-            Owner (Owned stock)
-          </Button>
+          {hideOwnerDispatch ? null : (
+            <Button
+              type="button"
+              variant={values.dispatchKind === 'owner' ? 'default' : 'outline'}
+              onClick={() => {
+                onChange({ dispatchKind: 'owner', farmerAccountId: '' })
+                onDispatchKindChange('owner')
+              }}
+            >
+              Owner (Owned stock)
+            </Button>
+          )}
         </FieldGroup>
       </FieldSet>
 

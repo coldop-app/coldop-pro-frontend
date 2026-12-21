@@ -17,7 +17,9 @@ export function mapShedDispatchToCardView(pass: ShedDispatchSummary): ShedGatePa
     manualParchiNumber: pass.manualGatePassNo,
     status: pass.status,
     farmerName:
-      pass.dispatchKind === 'owner' ? 'Owned stock' : (pass.farmerName ?? '—'),
+      pass.dispatchKind === 'owner'
+        ? (pass.farmerName ?? 'Owned stock')
+        : (pass.farmerName ?? '—'),
     accountNumber: pass.accountNumber ?? '—',
     farmerPhone: null,
     farmerAddress: '—',

@@ -46,14 +46,18 @@ import { toast } from '@/components/ui/toast'
 import { ActiveFilterChip } from '@/features/finances/components/active-filter-chip'
 import { useFinancesContext } from '@/features/finances/hooks/finances-context'
 import { ledgersQueryKey } from '@/features/finances/hooks/query-keys'
-import { useLedgerGroups } from '@/features/finances/hooks/use-ledger-groups'
+import { useLedgerChart } from '@/features/finances/hooks/use-ledger-groups'
 import {
   useCreateLedger,
   useDeleteLedger,
   useUpdateLedger,
 } from '@/features/finances/hooks/use-ledger-mutations'
 import { useLedgers } from '@/features/finances/hooks/use-ledgers'
-import { canDeleteLedger, canEditLedgerName } from '@/features/finances/mappers/map-ledger'
+import {
+  canDeleteLedger,
+  canEditLedgerClassification,
+  canEditLedgerName,
+} from '@/features/finances/mappers/map-ledger'
 import { LEDGER_TYPES } from '@/features/finances/shared/constants'
 import {
   formatDateKey,
@@ -115,10 +119,10 @@ function TypeSelect({
 }
 
 export function LedgerTab() {
-  const { organizationId, period } = useFinancesContext()
+  const { organizationId, period, readOnly } = useFinancesContext()
   const queryClient = useQueryClient()
   const { data: ledgers } = useLedgers(organizationId)
-  const { data: groups } = useLedgerGroups(organizationId)
+  const { data: chart } = useLedgerChart(organizationId)
   const createLedger = useCreateLedger(organizationId)
   const updateLedger = useUpdateLedger(organizationId)
   const deleteLedgerMutation = useDeleteLedger(organizationId)
@@ -433,10 +437,12 @@ export function LedgerTab() {
               </div>
             </div>
 
-            <Button type="button" className="w-full sm:w-auto" onClick={() => setAddOpen(true)}>
-              <Plus />
-              Add Ledger
-            </Button>
+            {readOnly ? null : (
+              <Button type="button" className="w-full sm:w-auto" onClick={() => setAddOpen(true)}>
+                <Plus />
+                Add Ledger
+              </Button>
+            )}
           </div>
         </div>
 
@@ -509,22 +515,24 @@ export function LedgerTab() {
           </SheetContent>
         </Sheet>
 
-        <div
-          data-motion-press=""
-          className="fixed right-4 z-40 select-none md:hidden"
-          style={{ bottom: 'var(--mobile-tab-bar-clearance, 0px)' }}
-        >
-          <motion.button
-            type="button"
-            aria-label="Add ledger"
-            whileTap={{ scale: pressScaleCompact }}
-            transition={tapSpring}
-            onClick={() => setAddOpen(true)}
-            className="bg-primary text-primary-foreground flex h-14 min-w-14 items-center justify-center rounded-full px-4 shadow-lg"
+        {readOnly ? null : (
+          <div
+            data-motion-press=""
+            className="fixed right-4 z-40 select-none md:hidden"
+            style={{ bottom: 'var(--mobile-tab-bar-clearance, 0px)' }}
           >
-            <Plus className="size-6" />
-          </motion.button>
-        </div>
+            <motion.button
+              type="button"
+              aria-label="Add ledger"
+              whileTap={{ scale: pressScaleCompact }}
+              transition={tapSpring}
+              onClick={() => setAddOpen(true)}
+              className="bg-primary text-primary-foreground flex h-14 min-w-14 items-center justify-center rounded-full px-4 shadow-lg"
+            >
+              <Plus className="size-6" />
+            </motion.button>
+          </div>
+        )}
 
         {addOpen ? (
           <LedgerFormDialog
@@ -532,7 +540,7 @@ export function LedgerTab() {
               if (!open && !createLedger.isPending) setAddOpen(false)
             }}
             mode="add"
-            groups={groups}
+            chart={chart}
             isPending={createLedger.isPending}
             onSubmit={(values) => {
               createLedger.mutate(values, { onSuccess: () => setAddOpen(false) })
@@ -548,8 +556,9 @@ export function LedgerTab() {
             }}
             mode="edit"
             ledger={editLedger}
-            groups={groups}
+            chart={chart}
             nameEditable={canEditLedgerName(editLedger)}
+            classificationEditable={canEditLedgerClassification(editLedger)}
             isPending={updateLedger.isPending}
             onSubmit={(values) => {
               updateLedger.mutate(
@@ -559,8 +568,14 @@ export function LedgerTab() {
                     ...(canEditLedgerName(editLedger) && values.name !== editLedger.name
                       ? { name: values.name }
                       : {}),
+                    ...(canEditLedgerClassification(editLedger)
+                      ? {
+                          type: values.type,
+                          subType: values.subType,
+                          category: values.category,
+                        }
+                      : {}),
                     openingBalance: values.openingBalance,
-                    openingBalanceSide: values.openingBalanceSide,
                   },
                 },
                 { onSuccess: () => setEditLedger(null) },

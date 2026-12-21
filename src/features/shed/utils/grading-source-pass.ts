@@ -14,7 +14,7 @@ export type GradingSourceSizeLot = {
 }
 
 export type GradingSourcePass = {
-  kind: ShedGradingSourceKind
+  kind: Exclude<ShedGradingSourceKind, 'receiving_gate_pass'>
   id: string
   gatePassNumber: number
   manualParchiNumber: string | null

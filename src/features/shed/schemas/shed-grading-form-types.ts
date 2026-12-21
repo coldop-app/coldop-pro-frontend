@@ -2,7 +2,7 @@ import { BAG_SIZES } from '@/lib/constants'
 import type { ShedGradingSourceKind } from '@/features/shed/types'
 
 export type ShedGradingSelectedSource = {
-  kind: ShedGradingSourceKind
+  kind: Exclude<ShedGradingSourceKind, 'receiving_gate_pass'>
   id: string
 }
 

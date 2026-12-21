@@ -15,11 +15,16 @@ import { useVoidStorageToShed } from '@/features/shed/hooks/use-void-storage-to-
 import { ShedDaybookFilters } from '@/features/shed-daybook/components/shed-daybook-filters'
 import { ShedDaybookSummary } from '@/features/shed-daybook/components/shed-daybook-summary'
 import {
+  ReceivingGradeDialog,
+  ReceivingMoveDialog,
+} from '@/features/shed-daybook/components/receiving-stock-dialogs'
+import {
   ShedGatePassCard,
   ShedGatePassCardSkeleton,
 } from '@/features/shed-daybook/components/shed-gate-pass-card'
 import { useShedDaybookEntries } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 import { mapDirectEntryToShedToCardView } from '@/features/shed-daybook/map-direct-entry-to-shed-card'
+import { mapReceivingGatePassToCardView } from '@/features/shed-daybook/map-receiving-gate-pass-card'
 import { mapShedDispatchToCardView } from '@/features/shed-daybook/map-shed-dispatch-card'
 import { mapShedGradingToCardView } from '@/features/shed-daybook/map-shed-grading-card'
 import { mapStorageToShedToCardView } from '@/features/shed-daybook/map-storage-to-shed-card'
@@ -30,16 +35,35 @@ import {
 import {
   DEFAULT_SHED_DAYBOOK_LIST_QUERY,
   type ShedDaybookListQuery,
+  type ShedGatePassCardView,
 } from '@/features/shed-daybook/types'
 import { ApiError } from '@/lib/api/client'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
 import { useSessionStore } from '@/stores/session-store'
+import { voidReceivingGatePass } from '@/features/trading/api.ts'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { shedDaybookQueryKey } from '@/features/shed-daybook/hooks/use-shed-daybook-entries'
 
 export function ShedDaybookPage() {
   const organizationId = useSessionStore((state) => state.activeOrganizationId)
+  const profileQuery = useFacilityProfile(organizationId)
+  const potatoTradingEnabled = profileQuery.data?.potatoTradingEnabled ?? false
+  const queryClient = useQueryClient()
   const [listQuery, setListQuery] = useState<ShedDaybookListQuery>(
     DEFAULT_SHED_DAYBOOK_LIST_QUERY,
   )
   const [voidTarget, setVoidTarget] = useState<VoidableGatePass | null>(null)
+  const [gradeTarget, setGradeTarget] = useState<ShedGatePassCardView | null>(null)
+  const [moveTarget, setMoveTarget] = useState<ShedGatePassCardView | null>(null)
+  const voidReceiving = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) => {
+      if (!organizationId) throw new Error('No cold storage selected')
+      return voidReceivingGatePass(organizationId, id, reason)
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: shedDaybookQueryKey })
+    },
+  })
 
   const normalizedQ = normalizeSearchQuery(listQuery.q)
   const appliedQ = shouldApplySearch(normalizedQ, listQuery.searchBy)
@@ -90,6 +114,13 @@ export function ShedDaybookPage() {
     if (gatePass.kind === 'shed-dispatch') {
       voidShedDispatch.mutate(
         { shedDispatchId: gatePass.id, reason },
+        { onSuccess: () => setVoidTarget(null) },
+      )
+      return
+    }
+    if (gatePass.kind === 'receiving-gate-pass') {
+      voidReceiving.mutate(
+        { id: gatePass.id, reason },
         { onSuccess: () => setVoidTarget(null) },
       )
       return
@@ -153,14 +184,25 @@ export function ShedDaybookPage() {
             <Button nativeButton={false} size="sm" render={<Link to="/shed/new" />}>
               Storage to Shed
             </Button>
-            <Button
-              nativeButton={false}
-              size="sm"
-              variant="outline"
-              render={<Link to="/shed/direct-new" />}
-            >
-              Direct Entry
-            </Button>
+            {potatoTradingEnabled ? (
+              <Button
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+                render={<Link to="/shed/receiving-new" />}
+              >
+                Receiving
+              </Button>
+            ) : (
+              <Button
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+                render={<Link to="/shed/direct-new" />}
+              >
+                Direct Entry
+              </Button>
+            )}
             <Button
               nativeButton={false}
               size="sm"
@@ -177,6 +219,16 @@ export function ShedDaybookPage() {
             >
               Dispatch
             </Button>
+            {potatoTradingEnabled ? (
+              <Button
+                nativeButton={false}
+                size="sm"
+                variant="outline"
+                render={<Link to="/shed/trading-dispatch-new" />}
+              >
+                Trading dispatch
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
@@ -217,6 +269,32 @@ export function ShedDaybookPage() {
                       kind: 'direct-entry-to-shed',
                     })
                   }
+                />
+              )
+            }
+            if (entry.kind === 'receiving-gate-pass') {
+              const card = mapReceivingGatePassToCardView(entry)
+              const remaining = card.lots.reduce((sum, lot) => sum + lot.currentQuantity, 0)
+              const canGrade =
+                card.status === 'posted' &&
+                !card.isGradedRestock &&
+                remaining > 0 &&
+                remaining === card.totalBags
+              const canMove = card.status === 'posted' && remaining > 0
+              return (
+                <ShedGatePassCard
+                  key={`receiving-gate-pass-${entry.id}`}
+                  entry={card}
+                  onVoid={(gatePass) =>
+                    setVoidTarget({
+                      id: gatePass.id,
+                      gatePassNumber: gatePass.gatePassNumber,
+                      farmerName: gatePass.farmerName,
+                      kind: 'receiving-gate-pass',
+                    })
+                  }
+                  onGrade={canGrade ? setGradeTarget : undefined}
+                  onMoveToChamber={canMove ? setMoveTarget : undefined}
                 />
               )
             }
@@ -278,7 +356,8 @@ export function ShedDaybookPage() {
     voidStorageToShed.isPending ||
     voidDirectEntryToShed.isPending ||
     voidShedGrading.isPending ||
-    voidShedDispatch.isPending
+    voidShedDispatch.isPending ||
+    voidReceiving.isPending
 
   return (
     <PageContent>
@@ -299,6 +378,30 @@ export function ShedDaybookPage() {
         onConfirm={handleVoid}
         isPending={isVoidPending}
       />
+      {organizationId ? (
+        <>
+          <ReceivingGradeDialog
+            entry={gradeTarget}
+            organizationId={organizationId}
+            onOpenChange={(open) => {
+              if (!open) setGradeTarget(null)
+            }}
+            onSaved={() => {
+              void queryClient.invalidateQueries({ queryKey: shedDaybookQueryKey })
+            }}
+          />
+          <ReceivingMoveDialog
+            entry={moveTarget}
+            organizationId={organizationId}
+            onOpenChange={(open) => {
+              if (!open) setMoveTarget(null)
+            }}
+            onSaved={() => {
+              void queryClient.invalidateQueries({ queryKey: shedDaybookQueryKey })
+            }}
+          />
+        </>
+      ) : null}
     </PageContent>
   )
 }

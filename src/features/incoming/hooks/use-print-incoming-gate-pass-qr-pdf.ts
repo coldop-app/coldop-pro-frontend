@@ -1,4 +1,5 @@
-import { createElement, useCallback, useState } from 'react'
+import { createElement, useCallback, useState, type ReactElement } from 'react'
+import type { DocumentProps } from '@react-pdf/renderer'
 
 import { toast } from '@/components/ui/toast'
 import type { IncomingGatePassSummary } from '@/features/incoming/types'
@@ -47,7 +48,7 @@ export function usePrintIncomingGatePassQrPdf() {
             farmerName: gatePass.farmerName,
             lotNo: buildLotNoLabel(gatePass),
             qr,
-          }),
+          }) as ReactElement<DocumentProps>,
         ).toBlob()
 
         const url = URL.createObjectURL(blob)

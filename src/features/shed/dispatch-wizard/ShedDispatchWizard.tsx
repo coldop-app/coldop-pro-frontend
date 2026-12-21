@@ -61,6 +61,7 @@ import {
 import { ApiError } from '@/lib/api/client'
 import { useAppForm } from '@/lib/form/form'
 import { cn } from '@/lib/utils'
+import { useFacilityProfile } from '@/features/settings/hooks/use-facility-profile'
 import { useSessionStore } from '@/stores/session-store'
 
 type Props = {
@@ -74,6 +75,8 @@ export function ShedDispatchWizard(props: Props) {
   const organizationId = useSessionStore((state) => state.activeOrganizationId)
   const commoditiesQuery = useCommodities(organizationId)
   const farmersQuery = useFarmers(organizationId)
+  const profileQuery = useFacilityProfile(organizationId)
+  const hideOwnerDispatch = profileQuery.data?.potatoTradingEnabled ?? false
 
   if (!organizationId) {
     return (
@@ -110,6 +113,7 @@ export function ShedDispatchWizard(props: Props) {
       organizationId={organizationId}
       commodities={commoditiesQuery.data ?? []}
       farmers={farmersQuery.data ?? []}
+      hideOwnerDispatch={hideOwnerDispatch}
     />
   )
 }
@@ -121,10 +125,12 @@ function ShedDispatchWizardLoaded({
   organizationId,
   commodities,
   farmers,
+  hideOwnerDispatch,
 }: Props & {
   organizationId: string
   commodities: NonNullable<ReturnType<typeof useCommodities>['data']>
   farmers: NonNullable<ReturnType<typeof useFarmers>['data']>
+  hideOwnerDispatch: boolean
 }) {
   const createDispatch = useCreateShedDispatch(organizationId)
   const nextNumberQuery = useNextShedDispatchNumber(organizationId)
@@ -478,6 +484,7 @@ function ShedDispatchWizardLoaded({
                     onRetryStockSummary={() => {
                       void eligibleLotsQuery.refetch()
                     }}
+                    hideOwnerDispatch={hideOwnerDispatch}
                     onDispatchKindChange={() => {
                       setAllocations([])
                       setShortfalls([])

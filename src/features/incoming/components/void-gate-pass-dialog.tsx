@@ -25,6 +25,7 @@ export type VoidableGatePass = {
     | 'outgoing'
     | 'storage-to-shed'
     | 'direct-entry-to-shed'
+    | 'receiving-gate-pass'
     | 'shed-grading'
     | 'shed-dispatch'
 }

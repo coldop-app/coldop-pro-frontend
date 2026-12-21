@@ -2,6 +2,7 @@ import { Ban, Lock, Pencil } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useFinancesContext } from '@/features/finances/hooks/finances-context'
 import {
   canEditVoucher,
   sourceTypeLabel,
@@ -16,7 +17,8 @@ type VoucherRowActionsProps = {
 }
 
 export function VoucherRowActions({ voucher, size, onEdit, onCancel }: VoucherRowActionsProps) {
-  if (!canEditVoucher(voucher)) {
+  const { readOnly } = useFinancesContext()
+  if (readOnly || !canEditVoucher(voucher)) {
     return voucher.sourceType ? (
       <Badge
         variant="secondary"
