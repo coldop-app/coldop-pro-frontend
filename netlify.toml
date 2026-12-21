@@ -1,0 +1,9 @@
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+# Serve the SPA for client-side routes so a refresh does not 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
